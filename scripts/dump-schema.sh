@@ -33,9 +33,11 @@ trap 'dropdb --if-exists "$db"' EXIT
 
 {
   echo "-- shinonome の db/schema.rb から scripts/dump-schema.sh で作った。手で編集しない。"
-  # \restrict / \unrestrict は pg_dump が毎回違う乱数を付ける行。差分が安定するよう除く。
+  # 差分が環境で変わらないよう、次の行を除く。
+  #   \restrict / \unrestrict : pg_dump が毎回違う乱数を付ける。
+  #   -- Dumped from / by ... : サーバーと pg_dump の版 (17.11 と 17.12 など) が入る。
   pg_dump --schema-only --no-owner --no-privileges --no-comments "$base_url/$db" \
-    | grep -v '^\\\(un\)\{0,1\}restrict '
+    | grep -v -e '^\\\(un\)\{0,1\}restrict ' -e '^-- Dumped \(from\|by\) '
 } >"$out"
 
 echo "wrote $out ($(grep -c '^CREATE TABLE' "$out") tables)"
