@@ -17,6 +17,9 @@ default_jobs = 8
 [database]
 url = "postgres://localhost/shinonome_development"
 
+# 開発用の設定。css_dir / images_dir / card_images_dir は、隣に Ruby 版の komadome が
+# あるときに、その public/ から CSS と画像を取り込む（`make parity` の比較用）。
+# 隣になければ警告を出して飛ばす。本番（deploy/komadome.production.toml）は持たない。
 [assets]
 css_dir = "../komadome/public/assets"
 images_dir = "../komadome/public/images"
