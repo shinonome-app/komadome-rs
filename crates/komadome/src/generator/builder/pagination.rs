@@ -6,7 +6,7 @@
 //! `<nav>` HTML is rendered template-side (see `templates/indexes/works.ntzr` and the
 //! whatsnew templates); this module only produces the structured data they consume.
 
-use serde_json::{Value, json};
+use serde::Serialize;
 
 /// Number of works/entries per index page. Single source of truth for both the
 /// row-number offset in the builders and the page-series math here.
@@ -18,10 +18,10 @@ pub const PAGE_SIZE: usize = 50;
 /// - If total <= size, show all pages
 /// - Otherwise, show `size` consecutive pages centered on current, with first/last pages
 ///   and gaps when ends=true and size >= 7
-pub fn build_pagination(current: usize, total: usize) -> Vec<Value> {
+pub fn build_pagination(current: usize, total: usize) -> Vec<PageLink> {
     build_pagination_series(current, total, 13)
         .iter()
-        .map(PageItem::to_json)
+        .map(PageItem::to_link)
         .collect()
 }
 
@@ -32,24 +32,26 @@ enum PageItem {
     Gap,
 }
 
+/// One entry of the page series, as the templates read it (`pagination` in the
+/// contracts): a page number, the current page, or a gap (`page` is null).
+#[derive(Debug, Serialize)]
+pub struct PageLink {
+    pub page: Option<usize>,
+    pub is_current: bool,
+    pub is_gap: bool,
+}
+
 impl PageItem {
-    fn to_json(&self) -> Value {
-        match self {
-            PageItem::Page(p) => json!({
-                "page": p,
-                "is_current": false,
-                "is_gap": false,
-            }),
-            PageItem::Current(p) => json!({
-                "page": p,
-                "is_current": true,
-                "is_gap": false,
-            }),
-            PageItem::Gap => json!({
-                "page": null,
-                "is_current": false,
-                "is_gap": true,
-            }),
+    fn to_link(&self) -> PageLink {
+        let (page, is_current, is_gap) = match *self {
+            PageItem::Page(p) => (Some(p), false, false),
+            PageItem::Current(p) => (Some(p), true, false),
+            PageItem::Gap => (None, false, true),
+        };
+        PageLink {
+            page,
+            is_current,
+            is_gap,
         }
     }
 }
@@ -193,17 +195,13 @@ mod tests {
 
     /// Helper: extract page series as a string like Pagy's series output
     /// Page numbers as integers, current page as "N" (string), :gap as :gap
-    fn series_to_string(pagination: &[Value]) -> String {
+    fn series_to_string(pagination: &[PageLink]) -> String {
         pagination
             .iter()
-            .map(|item| {
-                if item["is_gap"].as_bool().unwrap_or(false) {
-                    ":gap".to_string()
-                } else if item["is_current"].as_bool().unwrap_or(false) {
-                    format!("\"{}\"", item["page"].as_u64().unwrap())
-                } else {
-                    format!("{}", item["page"].as_u64().unwrap())
-                }
+            .map(|item| match (item.is_gap, item.is_current) {
+                (true, _) => ":gap".to_string(),
+                (false, true) => format!("\"{}\"", item.page.unwrap()),
+                (false, false) => format!("{}", item.page.unwrap()),
             })
             .collect::<Vec<_>>()
             .join(", ")

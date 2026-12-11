@@ -1,6 +1,8 @@
 pub mod builder;
 pub mod contracts;
 pub mod kana;
+#[cfg(test)]
+mod snapshots;
 pub mod templates;
 
 use anyhow::Result;

@@ -1,44 +1,59 @@
 use anyhow::Result;
 use chrono::NaiveDate;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
 use crate::data::models::NewsData;
 
 const BEGIN_YEAR: i32 = 1997;
 
+/// The data of a soramoyou page (`contracts/soramoyou/{index,year}.ntzc`).
+#[derive(Serialize)]
+struct SoramoyouContext {
+    page_title: &'static str,
+    bgcolor: &'static str,
+    entries: Vec<Entry>,
+    year_links: Vec<YearLink>,
+}
+
+#[derive(Serialize)]
+struct Entry {
+    id: i64,
+    anchor: String,
+    title: String,
+    published_on_display: String,
+    body_html: String,
+}
+
+#[derive(Serialize)]
+struct YearLink {
+    year: i32,
+}
+
 /// Build soramoyou index page context (current year)
 pub fn build_soramoyou_index_context(data: &NewsData, current_year: i32) -> Result<Value> {
-    let year_links: Vec<Value> = (BEGIN_YEAR..current_year)
-        .map(|y| json!({"year": y}))
-        .collect();
-
-    let ctx = json!({
-        "page_title": "そらもよう | 青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::WHITE,
-        "entries": build_entries(&data.entries),
-        "year_links": year_links,
-    });
-
-    Ok(ctx)
+    page_context(data, current_year)
 }
 
 /// Build soramoyou year page context (past year)
 pub fn build_soramoyou_year_context(data: &NewsData) -> Result<Value> {
-    let year_links: Vec<Value> = (BEGIN_YEAR..data.year)
-        .map(|y| json!({"year": y}))
-        .collect();
-
-    let ctx = json!({
-        "page_title": "そらもよう | 青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::WHITE,
-        "entries": build_entries(&data.entries),
-        "year_links": year_links,
-    });
-
-    Ok(ctx)
+    page_context(data, data.year)
 }
 
-fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Value> {
+/// Both pages link the years from the first one up to (not including) `until_year`.
+fn page_context(data: &NewsData, until_year: i32) -> Result<Value> {
+    let ctx = SoramoyouContext {
+        page_title: "そらもよう | 青空文庫",
+        bgcolor: crate::tailwind::bgcolor::WHITE,
+        entries: build_entries(&data.entries),
+        year_links: (BEGIN_YEAR..until_year)
+            .map(|year| YearLink { year })
+            .collect(),
+    };
+    Ok(serde_json::to_value(ctx)?)
+}
+
+fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Entry> {
     entries
         .iter()
         .map(|e| {
@@ -53,13 +68,13 @@ fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Value> {
 
             let anchor = super::news_anchor(e.id);
 
-            json!({
-                "id": e.id,
-                "anchor": anchor,
-                "title": e.title,
-                "published_on_display": published_on_display,
-                "body_html": body_html,
-            })
+            Entry {
+                id: e.id,
+                anchor,
+                title: e.title.clone(),
+                published_on_display,
+                body_html,
+            }
         })
         .collect()
 }
