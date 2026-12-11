@@ -7,6 +7,8 @@ mod config;
 mod data;
 mod generator;
 mod tailwind;
+#[cfg(test)]
+mod test_support;
 
 use anyhow::Result;
 use clap::Parser;

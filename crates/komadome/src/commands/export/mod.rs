@@ -71,3 +71,99 @@ async fn export_one(target: ExportTarget, pool: &PgPool, output_dir: &Path) -> R
     };
     Ok(())
 }
+
+/// Every export runs against a real database holding `tests/db/data.sql`, and each file
+/// it writes is compared with the stored copy in `tests/golden/export/`.
+///
+/// `#[sqlx::test]` makes a fresh database per test on the server `DATABASE_URL` points to,
+/// loads `db/schema.sql` (shinonome's schema) and the fixture, and drops it afterwards.
+/// Run: `DATABASE_URL=postgres://localhost/postgres cargo test export_`.
+/// After a deliberate change: `UPDATE_GOLDEN=1 DATABASE_URL=... cargo test export_`, then read the diff.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_support::{check_golden, manifest};
+    use chrono::NaiveDate;
+
+    fn pin_today() {
+        let today = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
+        crate::clock::init(Some(today));
+        // Another test may have read the clock first; the fixture's dates assume this day.
+        assert_eq!(
+            crate::clock::build_date(),
+            today,
+            "the build date is already pinned to another day"
+        );
+    }
+
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn export_matches_its_snapshots(pool: PgPool) -> Result<()> {
+        pin_today();
+        let dir = tempfile::TempDir::new()?;
+        for &target in ExportTarget::value_variants() {
+            export_one(target, &pool, dir.path()).await?;
+        }
+
+        let mut names: Vec<String> = fs::read_dir(dir.path())?
+            .map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()))
+            .collect::<std::io::Result<_>>()?;
+        names.sort();
+        assert!(!names.is_empty(), "the exports wrote no file");
+
+        let golden = manifest("tests/golden/export");
+        let failures: Vec<String> = names
+            .iter()
+            .filter_map(|name| {
+                let actual =
+                    fs::read_to_string(dir.path().join(name)).expect("an export file is UTF-8");
+                check_golden(
+                    name,
+                    &golden.join(name),
+                    &actual,
+                    "UPDATE_GOLDEN=1 DATABASE_URL=... cargo test export_",
+                )
+            })
+            .collect();
+        assert!(
+            failures.is_empty(),
+            "export output differs from the snapshots:\n{}",
+            failures.join("\n")
+        );
+        Ok(())
+    }
+
+    /// スナップショットを `UPDATE_GOLDEN=1` で作り直しても、NULL の経路が黙って消えないよう、
+    /// 著者のいない作品と、定本のない作品が、NULL のまま出ることを直接確かめる。
+    /// (sqlx は外部結合の列を NULL にならないと誤推定する。docs/sql.md)
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn works_without_author_or_teihon_export_nulls(pool: PgPool) -> Result<()> {
+        pin_today();
+        let dir = tempfile::TempDir::new()?;
+        work_indexes::export(&pool, dir.path()).await?;
+        wip_work_indexes::export(&pool, dir.path()).await?;
+
+        let work = |file: &str, id: i64| -> serde_json::Value {
+            let text = fs::read_to_string(dir.path().join(file)).unwrap();
+            text.lines()
+                .flat_map(|line| {
+                    let page: serde_json::Value = serde_json::from_str(line).unwrap();
+                    page["works"].as_array().unwrap().clone()
+                })
+                .find(|w| w["id"] == id)
+                .unwrap_or_else(|| panic!("work {id} is not in {file}"))
+        };
+
+        // 作品 2: 公開済みで、著者がいない。
+        let published = work("work_indexes.jsonl", 2);
+        assert!(published["person_id"].is_null());
+        assert!(published["card_person_id"].is_null());
+        assert!(published["author_text"].is_null());
+
+        // 作品 6: 作業中で、著者も定本もいない。
+        let wip = work("wip_work_indexes.jsonl", 6);
+        assert!(wip["author_id"].is_null());
+        assert!(wip["teihon_title"].is_null());
+        assert!(wip["inputer_text"].is_null());
+        Ok(())
+    }
+}

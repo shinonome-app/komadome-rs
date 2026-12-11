@@ -33,6 +33,19 @@ SQL かスキーマを変えたら、メタデータを作り直してコミッ�
 `cargo sqlx prepare --workspace --check` は、`.sqlx/` が古いと失敗する。CI (ci.yml の sqlx ジョブ) は、
 db/schema.sql を入れた Postgres 17 に対して実行する。
 
+## テスト (本物の Postgres で export を試す)
+
+`commands/export/mod.rs` のテストは、`#[sqlx::test]` で、テストごとに新しい DB を作り、`db/schema.sql` と
+`crates/komadome/tests/db/data.sql` を入れて、すべての export を実行する。出力の各ファイルを
+`tests/golden/export/` の保存したものと比べ、NULL の経路 (著者のいない作品など) は、別に直接確かめる。
+
+    DATABASE_URL=postgres://localhost/postgres cargo test export_      # DATABASE_URL は、DB を作れるサーバーを指す
+    UPDATE_GOLDEN=1 DATABASE_URL=postgres://localhost/postgres cargo test export_   # 意図した変更のあと。差分を読む
+
+`DATABASE_URL` がないと、これらのテストは失敗する (CI は Postgres を用意している)。
+データは、少ない行で SQL の分かれ目を通すように書いてある (先頭のコメントを参照)。
+SQL を変えたら、まず `?` と `!` の印と、このテストの出力の差を見る。
+
 ## 移行の状況
 
 `export` と `generate_zip` の、`format!` で組み立てていた SQL は、すべて `queries/` のファイルになった。

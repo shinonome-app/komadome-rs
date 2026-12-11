@@ -18,10 +18,26 @@ env:
   SQLX_OFFLINE: "true"
 
 jobs:
-  rust:
-    name: Rust (fmt, clippy, test, validate)
-    runs-on: ubuntu-latest
-    steps:
+rust:
+  name: Rust (fmt, clippy, test, validate)
+  runs-on: ubuntu-latest
+  # export の SQL を、本物の Postgres で試すテスト (#[sqlx::test]) がある。テストごとに
+  # このサーバーに新しい DB を作り、db/schema.sql とフィクスチャを入れて、終われば消す。
+  env:
+    DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+  services:
+    postgres:
+      image: postgres:17
+      env:
+        POSTGRES_PASSWORD: postgres
+      ports:
+        - 5432:5432
+      options: >-
+        --health-cmd pg_isready
+        --health-interval 10s
+        --health-timeout 5s
+        --health-retries 5
+  steps:
       - uses: actions/checkout@v6
 
       - uses: dtolnay/rust-toolchain@stable
