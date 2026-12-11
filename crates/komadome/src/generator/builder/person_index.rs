@@ -1,78 +1,90 @@
 use anyhow::Result;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
-use super::build_column_nav;
+use super::{ColumnNav, KanaAnchor, Section, build_column_nav};
 use crate::data::models::PersonIndexData;
+
+/// A person of a 公開中 作家リスト page.
+#[derive(Serialize)]
+struct Person<'a> {
+    id: i64,
+    name: &'a str,
+    name_kana: &'a str,
+    work_count: usize,
+    copyright_flag: bool,
+    published_works_count: usize,
+    person_path: String,
+}
+
+/// The data of a 公開中 作家リスト page (`contracts/indexes/people.ntzc`).
+#[derive(Serialize)]
+struct PersonIndexContext<'a> {
+    page_title: String,
+    bgcolor: &'static str,
+    kana_column: &'a str,
+    display_char: &'a str,
+    kana_all: Vec<KanaAnchor<'a>>,
+    sections: Vec<Section<'a, Person<'a>>>,
+    column_nav: Vec<ColumnNav>,
+}
 
 /// Build person index page context
 pub fn build_person_index_context(data: &PersonIndexData) -> Result<Value> {
-    let display_char = &data.column_display;
-
     // For "zz" column, Rails renders empty kana_all and no sections
     // because Kana.new(:zz).to_chars returns []
     let is_zz = data.kana_column == "zz";
 
     // Build kana_all (array of kana characters for anchor nav)
-    let kana_all: Vec<Value> = if is_zz {
+    let kana_all = if is_zz {
         vec![]
     } else {
         data.sections
             .iter()
-            .map(|s| {
-                json!({
-                    "char": &s.kana_char,
-                    "section_index": s.section_index,
-                })
+            .map(|s| KanaAnchor {
+                char: &s.kana_char,
+                section_index: s.section_index,
             })
             .collect()
     };
 
     // Build sections with people
-    let sections: Vec<Value> = if is_zz {
+    let sections = if is_zz {
         vec![]
     } else {
         data.sections
             .iter()
-            .map(|s| {
-                let people: Vec<Value> = s
+            .map(|s| Section {
+                kana_char: &s.kana_char,
+                section_index: s.section_index,
+                people: s
                     .people
                     .iter()
                     .filter(|p| p.published_works_count > 0)
-                    .map(|p| {
-                        json!({
-                            "id": p.id,
-                            "name": &p.name,
-                            "name_kana": &p.name_kana,
-                            "work_count": p.work_count,
-                            "copyright_flag": p.copyright_flag,
-                            "published_works_count": p.published_works_count,
-                            "person_path": format!("person{}.html#sakuhin_list_1", p.id),
-                        })
+                    .map(|p| Person {
+                        id: p.id,
+                        name: &p.name,
+                        name_kana: &p.name_kana,
+                        work_count: p.work_count,
+                        copyright_flag: p.copyright_flag,
+                        published_works_count: p.published_works_count,
+                        person_path: format!("person{}.html#sakuhin_list_1", p.id),
                     })
-                    .collect();
-                json!({
-                    "kana_char": &s.kana_char,
-                    "section_index": s.section_index,
-                    "people": people,
-                })
+                    .collect(),
             })
             .collect()
     };
 
-    // かな列フッター nav (現在列を is_current でハイライト)。people.ntzr が描画する。
-    let column_nav = build_column_nav(Some(&data.kana_column));
-
-    let ctx = json!({
-        "page_title": format!("公開中　作家リスト：{}行 | 青空文庫", display_char),
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "kana_column": data.kana_column,
-        "display_char": display_char,
-        "kana_all": kana_all,
-        "sections": sections,
-        "column_nav": column_nav,
-    });
-
-    Ok(ctx)
+    Ok(serde_json::to_value(PersonIndexContext {
+        page_title: format!("公開中　作家リスト：{}行 | 青空文庫", data.column_display),
+        bgcolor: crate::tailwind::bgcolor::DEFAULT,
+        kana_column: &data.kana_column,
+        display_char: &data.column_display,
+        kana_all,
+        sections,
+        // かな列フッター nav (現在列を is_current でハイライト)。people.ntzr が描画する。
+        column_nav: build_column_nav(Some(&data.kana_column)),
+    })?)
 }
 
 /// Generate the output filename for a person index page
@@ -83,6 +95,7 @@ pub fn person_index_filename(kana_column: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     /// people.ntzr のかな列フッター部分 (動的版)。
     const FOOTER: &str = r#"      <span class="pr-3">●作家リスト：公開中</span>{[#each column_nav as nav]}{[#if nav.is_current]}

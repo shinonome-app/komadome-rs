@@ -12,7 +12,7 @@ pub mod wip_person_index;
 pub mod wip_work_index;
 pub mod work_index;
 
-use serde_json::{Value, json};
+use serde::Serialize;
 
 use crate::generator::kana::{COLUMN_CHARS, column_display};
 
@@ -51,39 +51,54 @@ pub fn card_relative_path(person_id: i64, work_id: i64) -> String {
     format!("cards/{}/card{}.html", card_person_dir(person_id), work_id)
 }
 
+/// One kana column of the footer navigation of the 作家リスト pages.
+#[derive(Serialize)]
+pub struct ColumnNav {
+    column: &'static str,
+    display: &'static str,
+    /// Absent (not null) on the consolidated pages, which have no current column.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_current: Option<bool>,
+}
+
 /// Build the kana column footer navigation shared by the 作家リスト pages.
 ///
 /// Pass `Some(column)` to mark the current column with `is_current`; pass `None`
 /// for the consolidated pages that have no single "current" column.
-pub fn build_column_nav(current: Option<&str>) -> Vec<Value> {
+pub fn build_column_nav(current: Option<&str>) -> Vec<ColumnNav> {
     COLUMN_CHARS
         .iter()
-        .map(|(col, _)| {
-            let display = column_display(col);
-            match current {
-                Some(cur) => json!({
-                    "column": col,
-                    "display": display,
-                    "is_current": *col == cur,
-                }),
-                None => json!({
-                    "column": col,
-                    "display": display,
-                }),
-            }
+        .map(|(col, _)| ColumnNav {
+            column: col,
+            display: column_display(col),
+            is_current: current.map(|cur| *col == cur),
         })
         .collect()
 }
 
-/// Build the kana anchor list (`kana_all`) from already-built section values.
-pub fn build_kana_all(sections: &[Value]) -> Vec<Value> {
+/// A section of a 作家リスト page: the people under one kana character.
+/// `P` is the page's person entry, which differs by page.
+#[derive(Serialize)]
+pub struct Section<'a, P> {
+    pub kana_char: &'a str,
+    pub section_index: usize,
+    pub people: Vec<P>,
+}
+
+/// An entry of the kana anchor list (`kana_all`) that links to a section.
+#[derive(Serialize)]
+pub struct KanaAnchor<'a> {
+    pub char: &'a str,
+    pub section_index: usize,
+}
+
+/// Build the kana anchor list (`kana_all`) from already-built sections.
+pub fn build_kana_all<'a, P>(sections: &[Section<'a, P>]) -> Vec<KanaAnchor<'a>> {
     sections
         .iter()
-        .map(|s| {
-            json!({
-                "char": s["kana_char"],
-                "section_index": s["section_index"],
-            })
+        .map(|s| KanaAnchor {
+            char: s.kana_char,
+            section_index: s.section_index,
         })
         .collect()
 }
