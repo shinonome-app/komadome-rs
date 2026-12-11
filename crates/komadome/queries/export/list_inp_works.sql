@@ -1,0 +1,45 @@
+-- 作業中の作品を、人物ごとにまとめて取り出す (人物ごとの問い合わせを避ける)。
+-- $1: 人物 ID の配列。
+-- $2: 基準日。
+SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle AS "subtitle?",
+       kt.name AS "kana_type_name?",
+       translators.translator_text AS "translator_text?",
+       inputers.inputer_text AS "inputer_text?",
+       proofreaders.proofreader_text AS "proofreader_text?",
+       ws.name AS "work_status_name?",
+       w.started_on AS "started_on?",
+       teihon.title AS "teihon_title?",
+       teihon.publisher AS "teihon_publisher?",
+       teihon.input_edition AS "teihon_input_edition?",
+       w.sortkey AS "sortkey?", w.subtitle_kana AS "subtitle_kana?"
+FROM works w
+JOIN work_people wp ON wp.work_id = w.id AND wp.person_id = ANY($1)
+LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
+LEFT JOIN work_statuses ws ON ws.id = w.work_status_id
+LEFT JOIN LATERAL (
+    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, '')), ', ') AS translator_text
+    FROM work_people wp2
+    JOIN people pe ON pe.id = wp2.person_id
+    WHERE wp2.work_id = w.id AND wp2.role_id = 2
+) translators ON true
+LEFT JOIN LATERAL (
+    SELECT string_agg(wk.name, '、') AS inputer_text
+    FROM work_workers ww
+    JOIN workers wk ON wk.id = ww.worker_id
+    WHERE ww.work_id = w.id AND ww.worker_role_id = 1
+) inputers ON true
+LEFT JOIN LATERAL (
+    SELECT string_agg(wk.name, '、') AS proofreader_text
+    FROM work_workers ww
+    JOIN workers wk ON wk.id = ww.worker_id
+    WHERE ww.work_id = w.id AND ww.worker_role_id = 2
+) proofreaders ON true
+LEFT JOIN LATERAL (
+    SELECT ob.title, ob.publisher, ob.input_edition
+    FROM original_books ob
+    WHERE ob.work_id = w.id AND ob.booktype_id = 1
+    ORDER BY ob.id
+    LIMIT 1
+) teihon ON true
+WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $2))
+ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id

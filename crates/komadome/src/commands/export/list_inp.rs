@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::data::models::{ListInpData, ListInpWorkItem, Pagination};
 
-use super::db_helpers::{group_by, wip_work_predicate};
+use super::db_helpers::group_by;
 use super::export_helpers::{PAGE_SIZE, calculate_total_pages, write_jsonl_line};
 
 #[derive(sqlx::FromRow)]
@@ -43,25 +43,13 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let today = crate::clock::build_date();
 
     // Find all persons who have unpublished works (any role)
-    let wip = wip_work_predicate("$1");
-    let persons_sql = format!(
-        r#"
-        SELECT p.id,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-               COUNT(DISTINCT w.id) AS work_count
-        FROM people p
-        JOIN work_people wp ON wp.person_id = p.id
-        JOIN works w ON w.id = wp.work_id
-        WHERE {wip}
-        GROUP BY p.id, p.last_name, p.first_name
-        HAVING COUNT(DISTINCT w.id) > 0
-        ORDER BY p.id
-        "#
-    );
-    let persons: Vec<PersonWithCountRow> = sqlx::query_as(sqlx::AssertSqlSafe(persons_sql))
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let persons: Vec<PersonWithCountRow> = sqlx::query_file_as!(
+        PersonWithCountRow,
+        "queries/export/list_inp_persons.sql",
+        today
+    )
+    .fetch_all(pool)
+    .await?;
 
     // Fetch every person's unpublished works in a single batched query (avoids N+1),
     // then group in memory by person_id. Rows are ordered by person_id first so each
@@ -123,58 +111,14 @@ async fn fetch_persons_wip_works(
     person_ids: &[i64],
     today: chrono::NaiveDate,
 ) -> Result<Vec<WorkRow>> {
-    let wip = wip_work_predicate("$2");
-    let sql = format!(
-        r#"
-        SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle,
-               kt.name AS kana_type_name,
-               translators.translator_text,
-               inputers.inputer_text,
-               proofreaders.proofreader_text,
-               ws.name AS work_status_name,
-               w.started_on,
-               teihon.title AS teihon_title,
-               teihon.publisher AS teihon_publisher,
-               teihon.input_edition AS teihon_input_edition,
-               w.sortkey, w.subtitle_kana
-        FROM works w
-        JOIN work_people wp ON wp.work_id = w.id AND wp.person_id = ANY($1)
-        LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-        LEFT JOIN work_statuses ws ON ws.id = w.work_status_id
-        LEFT JOIN LATERAL (
-            SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, '')), ', ') AS translator_text
-            FROM work_people wp2
-            JOIN people pe ON pe.id = wp2.person_id
-            WHERE wp2.work_id = w.id AND wp2.role_id = 2
-        ) translators ON true
-        LEFT JOIN LATERAL (
-            SELECT string_agg(wk.name, '、') AS inputer_text
-            FROM work_workers ww
-            JOIN workers wk ON wk.id = ww.worker_id
-            WHERE ww.work_id = w.id AND ww.worker_role_id = 1
-        ) inputers ON true
-        LEFT JOIN LATERAL (
-            SELECT string_agg(wk.name, '、') AS proofreader_text
-            FROM work_workers ww
-            JOIN workers wk ON wk.id = ww.worker_id
-            WHERE ww.work_id = w.id AND ww.worker_role_id = 2
-        ) proofreaders ON true
-        LEFT JOIN LATERAL (
-            SELECT ob.title, ob.publisher, ob.input_edition
-            FROM original_books ob
-            WHERE ob.work_id = w.id AND ob.booktype_id = 1
-            ORDER BY ob.id
-            LIMIT 1
-        ) teihon ON true
-        WHERE {wip}
-        ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
-        "#
-    );
-    let works = sqlx::query_as::<_, WorkRow>(sqlx::AssertSqlSafe(sql))
-        .bind(person_ids)
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let works = sqlx::query_file_as!(
+        WorkRow,
+        "queries/export/list_inp_works.sql",
+        person_ids,
+        today
+    )
+    .fetch_all(pool)
+    .await?;
 
     Ok(works)
 }

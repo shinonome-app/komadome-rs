@@ -1,0 +1,145 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作家ページに載せる作品。公開済みか、作業中かを、$3 で選ぶ。\n--\n-- $1: 人物 ID の配列。\n-- $2: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\n--     作業中 = 作業中のステータス (3〜11)、または公開日がこの日より後の公開済み。\n-- $3: true なら公開済みの作品、false なら作業中の作品。\nSELECT wp.person_id, w.id AS work_id, w.title, w.title_kana AS \"title_kana?\", w.subtitle AS \"subtitle?\",\n       w.sortkey AS \"sortkey?\", w.subtitle_kana AS \"subtitle_kana?\",\n       r.name AS \"role_name?\", wp.role_id,\n       kt.name AS \"kana_type_name?\",\n       (SELECT wp2.person_id FROM work_people wp2\n        WHERE wp2.work_id = w.id AND wp2.role_id = 1\n        ORDER BY wp2.id LIMIT 1) AS \"card_person_id?\"\nFROM work_people wp\nJOIN works w ON w.id = wp.work_id\nLEFT JOIN roles r ON r.id = wp.role_id\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nWHERE wp.person_id = ANY($1)\n  AND (($3::bool AND w.work_status_id = 1 AND w.started_on <= $2)\n    OR (NOT $3::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11)\n                          OR (w.work_status_id = 1 AND w.started_on > $2))))\nORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "work_people",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "title_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "sortkey?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "sortkey"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "subtitle_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "role_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roles",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "role_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "work_people",
+            "name": "role_id"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "kana_type_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "card_person_id?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array",
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      null
+    ]
+  },
+  "hash": "02165f0a3961c13ad1b8726a228adf3f96db23bc67e4cf60c096e37034bd6a8c"
+}

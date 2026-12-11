@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 登録全作家の かな列ごとの 作家リスト。\n-- $1: sortkey に当てる式。$3 が true なら LIKE の式 (「か%」)、false なら !~ の正規表現 (かな以外 = \"zz\" 列)。\n-- $2: 基準日。\n-- $3: 上のとおり。sortkey が NULL の人物は、どちらでも対象外。\nSELECT p.id AS \"id!\",\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"name!\",\n       (SELECT COUNT(DISTINCT w.id)\n        FROM work_people wp\n        JOIN works w ON w.id = wp.work_id\n        WHERE wp.person_id = p.id\n          AND w.work_status_id = 1 AND w.started_on <= $2\n       ) AS \"published_count!\",\n       (SELECT COUNT(DISTINCT w.id)\n        FROM work_people wp\n        JOIN works w ON w.id = wp.work_id\n        WHERE wp.person_id = p.id\n          AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $2))\n       ) AS \"unpublished_count!\",\n       (SELECT COUNT(DISTINCT w.id)\n        FROM work_people wp\n        JOIN works w ON w.id = wp.work_id\n        WHERE wp.person_id = p.id\n       ) AS \"total_count!\",\n       p.copyright_flag\nFROM people p\nWHERE CASE WHEN $3::bool THEN p.sortkey LIKE $1 ELSE p.sortkey !~ $1 END\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "published_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "unpublished_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "total_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "copyright_flag",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "copyright_flag"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "82a274df7818b7f807ba51d2b9a92f46b971dd90acfbdd074bc376019e17865d"
+}

@@ -10,7 +10,6 @@ use sqlx::PgPool;
 use std::path::Path;
 
 use super::{headers, make_csv_writer, write_header, write_pair};
-use crate::commands::export::db_helpers::{published_work_predicate, wip_work_predicate};
 
 /// 基本版 CSV の種別。未公開作品 (inp) と公開作品 (finished) の差分を表す。
 #[derive(Clone, Copy)]
@@ -43,12 +42,9 @@ impl BasicKind {
         }
     }
 
-    /// 対象作品を絞り込む WHERE 述語。`$1` は基準日。
-    fn where_predicate(self) -> String {
-        match self {
-            BasicKind::Inp => wip_work_predicate("$1"),
-            BasicKind::Finished => published_work_predicate("$1"),
-        }
+    /// 公開済みの作品か (false なら作業中の作品)。SQL (`queries/generate_zip/basic.sql`) の述語を選ぶ。
+    fn is_finished(self) -> bool {
+        matches!(self, BasicKind::Finished)
     }
 
     /// 「校正に使用した版」列を CSV に出力するか。
@@ -85,67 +81,14 @@ pub async fn generate(
 
     // proof_edition は両版とも SELECT する (inp 版では CSV に出さないだけ)。
     // これにより Row と SQL を 1 つに保てる。
-    let where_predicate = kind.where_predicate();
-    let sql = format!(
-        r#"
-        SELECT
-            p.id AS person_id,
-            CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS person_name,
-            w.id AS work_id,
-            w.title AS work_title,
-            kt.name AS kana_type_name,
-            COALESCE(
-                (SELECT string_agg(
-                    CONCAT(COALESCE(p2.last_name, ''), ' ', COALESCE(p2.first_name, '')),
-                    '、' ORDER BY wp2.id
-                 )
-                 FROM work_people wp2
-                 JOIN people p2 ON p2.id = wp2.person_id
-                 WHERE wp2.work_id = w.id AND wp2.role_id <> 1),
-                ''
-            ) AS not_author_text,
-            COALESCE(
-                (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
-                 FROM work_workers ww
-                 JOIN workers wkr ON wkr.id = ww.worker_id
-                 WHERE ww.work_id = w.id AND ww.worker_role_id = 1),
-                ''
-            ) AS inputer_text,
-            COALESCE(
-                (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
-                 FROM work_workers ww
-                 JOIN workers wkr ON wkr.id = ww.worker_id
-                 WHERE ww.work_id = w.id AND ww.worker_role_id = 2),
-                ''
-            ) AS proofreader_text,
-            ws.name AS work_status_name,
-            w.started_on,
-            ob.title AS teihon_title,
-            ob.publisher AS teihon_publisher,
-            ob.input_edition AS teihon_input_edition,
-            ob.proof_edition AS teihon_proof_edition
-        FROM works w
-        JOIN work_statuses ws ON ws.id = w.work_status_id
-        LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-        JOIN work_people wp ON wp.work_id = w.id
-        JOIN people p ON p.id = wp.person_id
-        LEFT JOIN LATERAL (
-            SELECT title, publisher, input_edition, proof_edition
-            FROM original_books
-            WHERE work_id = w.id AND booktype_id = 1
-            ORDER BY id
-            LIMIT 1
-        ) ob ON TRUE
-        WHERE {where_predicate}
-        -- Ruby: order(:sortkey, :sortkey2, :id, 'people.sortkey')
-        -- works has no sortkey2; AR が unqualified にして Postgres が people.sortkey2 に解決する。
-        ORDER BY w.sortkey, p.sortkey2, w.id, p.sortkey
-        "#
-    );
-    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let rows: Vec<Row> = sqlx::query_file_as!(
+        Row,
+        "queries/generate_zip/basic.sql",
+        today,
+        kind.is_finished()
+    )
+    .fetch_all(pool)
+    .await?;
 
     println!("  -> {} rows", rows.len());
 

@@ -6,27 +6,6 @@ use std::hash::Hash;
 pub const KANA_PATTERN: &str =
     "^[あいうえおか-もやゆよら-ろわをんアイウエオカ-モヤユヨラ-ロワヲンヴ]";
 
-/// 作業中(WIP=未公開)とみなす work_status_id の一覧。
-/// 公開済み (work_status_id = 1 かつ started_on <= 基準日) 以外の進行中ステータス。
-pub const WIP_WORK_STATUS_IDS: &str = "3,4,5,6,7,8,9,10,11";
-
-/// 作業中(未公開)作品を表す SQL 述語を組み立てる。
-/// `date_param` には基準日のバインドプレースホルダ (例: "$1") を渡す。
-/// works テーブルが `w` エイリアスである前提。全体が括弧で囲まれるため
-/// `AND <predicate>` や `CASE WHEN <predicate> THEN ...` にそのまま埋め込める。
-pub fn wip_work_predicate(date_param: &str) -> String {
-    format!(
-        "(w.work_status_id IN ({WIP_WORK_STATUS_IDS}) \
-         OR (w.work_status_id = 1 AND w.started_on > {date_param}))"
-    )
-}
-
-/// 公開済み作品を表す SQL 述語を組み立てる。
-/// `date_param` には基準日のバインドプレースホルダを渡す。works テーブルが `w` エイリアス前提。
-pub fn published_work_predicate(date_param: &str) -> String {
-    format!("w.work_status_id = 1 AND w.started_on <= {date_param}")
-}
-
 /// Group a slice of items by a key extracted by the given function
 pub fn group_by<T, K, F>(items: &[T], key_fn: F) -> HashMap<K, Vec<&T>>
 where
@@ -76,5 +55,54 @@ mod tests {
         assert_eq!(result[&1].len(), 2);
         assert_eq!(result[&2].len(), 2);
         assert_eq!(result[&3].len(), 1);
+    }
+    /// 「公開済み」「作業中」の規則は、各 `queries/**/*.sql` に直接書かれている。
+    /// 規則 (公開済み = work_status_id 1 で公開日が基準日以前、作業中 = ステータス 3〜11、
+    /// または公開日が基準日より後の 1) を変えるときに、書き換え漏れが残らないよう、
+    /// `work_status_id` を使う述語が、この 3 つの形のどれかであることを確かめる。
+    #[test]
+    fn queries_state_the_publication_rule_in_one_of_three_forms() {
+        const FORMS: [&str; 3] = [
+            "= 1 AND w.started_on <= $",
+            "IN (3,4,5,6,7,8,9,10,11)",
+            "= 1 AND w.started_on > $",
+        ];
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("queries");
+        let mut seen = 0;
+        let mut stack = vec![dir];
+        while let Some(path) = stack.pop() {
+            for entry in std::fs::read_dir(&path).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    stack.push(path);
+                    continue;
+                }
+                let sql = std::fs::read_to_string(&path).unwrap();
+                let code: String = sql
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with("--"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
+                for (i, _) in code.match_indices("w.work_status_id ") {
+                    // `ON ws.id = w.work_status_id` は結合の条件で、規則ではない。
+                    if code[..i].trim_end().ends_with('=') {
+                        continue;
+                    }
+                    let rest = &code[i + "w.work_status_id ".len()..];
+                    assert!(
+                        FORMS.iter().any(|form| rest.starts_with(form)),
+                        "{}: unexpected work_status_id predicate: {}",
+                        path.display(),
+                        &rest[..rest.len().min(60)]
+                    );
+                    seen += 1;
+                }
+            }
+        }
+        assert!(
+            seen > 0,
+            "no work_status_id predicate found; is the queries/ path right?"
+        );
     }
 }
