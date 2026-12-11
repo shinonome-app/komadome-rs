@@ -1,6 +1,6 @@
-/// Kana processing utilities for Japanese text sorting
-///
-/// Ported from Ruby komadome/app/lib/kana.rb
+//! Kana processing utilities for Japanese text sorting
+//!
+//! Ported from Ruby komadome/app/lib/kana.rb
 
 /// Roman letter to kana mapping
 pub const ROMA2KANA: &[(&str, Option<&str>)] = &[
@@ -122,16 +122,6 @@ impl Kana {
             .and_then(|(_, k)| *k)
     }
 
-    /// Get column symbol for this kana
-    pub fn column_symbol(&self) -> &'static str {
-        for (col_symbol, chars) in COLUMN_CHARS {
-            if chars.contains(self.display_char().unwrap_or("")) {
-                return col_symbol;
-            }
-        }
-        "zz"
-    }
-
     /// Get column symbol and index within that column for this kana
     /// Equivalent to Ruby's Kana#to_symbol_and_index
     /// Returns (column_symbol, index_within_column)
@@ -148,19 +138,6 @@ impl Kana {
             }
         }
         ("zz", 0)
-    }
-
-    /// Generate sortkey pattern for database queries (if needed)
-    pub fn sortkey_pattern(&self) -> String {
-        if self.symbol == "zz" {
-            return "^[^あ-ん]".to_string();
-        }
-
-        if let Some(kana) = self.display_char() {
-            format!("^{kana}")
-        } else {
-            "^[^あ-ん]".to_string()
-        }
     }
 }
 
@@ -184,24 +161,6 @@ pub fn column_display(column: &str) -> &'static str {
     }
 }
 
-/// Get all symbols for a column (a, ka, sa, ...)
-pub fn symbols_in_column(column: &str) -> Vec<&'static str> {
-    match column {
-        "a" => vec!["a", "i", "u", "e", "o"],
-        "ka" => vec!["ka", "ki", "ku", "ke", "ko"],
-        "sa" => vec!["sa", "si", "su", "se", "so"],
-        "ta" => vec!["ta", "ti", "tu", "te", "to"],
-        "na" => vec!["na", "ni", "nu", "ne", "no"],
-        "ha" => vec!["ha", "hi", "hu", "he", "ho"],
-        "ma" => vec!["ma", "mi", "mu", "me", "mo"],
-        "ya" => vec!["ya", "yu", "yo"],
-        "ra" => vec!["ra", "ri", "ru", "re", "ro"],
-        "wa" => vec!["wa", "wo", "nn"],
-        "zz" => vec!["zz"],
-        _ => vec![],
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -211,17 +170,5 @@ mod tests {
         let kana = Kana::from_symbol("ka").unwrap();
         assert_eq!(kana.symbol, "ka");
         assert_eq!(kana.display_char(), Some("か"));
-    }
-
-    #[test]
-    fn test_column_symbol() {
-        let kana = Kana::from_symbol("ki").unwrap();
-        assert_eq!(kana.column_symbol(), "ka");
-    }
-
-    #[test]
-    fn test_symbols_in_column() {
-        let syms = symbols_in_column("ka");
-        assert_eq!(syms, vec!["ka", "ki", "ku", "ke", "ko"]);
     }
 }

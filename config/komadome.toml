@@ -13,7 +13,6 @@ directory = "data"
 
 [build]
 default_jobs = 8
-page_size = 50
 
 [database]
 url = "postgres://localhost/shinonome_development"
