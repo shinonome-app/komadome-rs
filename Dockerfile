@@ -10,6 +10,8 @@
 FROM rust:1.88-bookworm AS builder
 WORKDIR /build
 COPY . .
+# DB なしでビルドする: sqlx のマクロは、コミットした .sqlx/ のメタデータで SQL を検査する。
+ENV SQLX_OFFLINE=true
 RUN cargo build --release --locked -p komadome
 
 ### 2) add Tailwind CLI

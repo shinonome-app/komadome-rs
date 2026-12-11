@@ -14,6 +14,8 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # sqlx のマクロは、DB に問い合わせず、コミットした .sqlx/ のメタデータで SQL を検査する。
+  SQLX_OFFLINE: "true"
 
 jobs:
   rust:
