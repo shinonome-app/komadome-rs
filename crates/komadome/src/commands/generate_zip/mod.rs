@@ -17,6 +17,8 @@ use std::io::{Cursor, Write};
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use sqlx::PgPool;
+
 use crate::commands::export::db;
 use crate::config::Config;
 
@@ -36,14 +38,25 @@ pub async fn run(config: &Config) -> Result<()> {
     let pool = db::connect(config).await?;
     let today = crate::clock::build_date();
 
-    basic::generate(&pool, &zip_dir, today, basic::BasicKind::Finished).await?;
-    finished_extended::generate(&pool, &zip_dir, today, &config.output.main_site_url).await?;
-    basic::generate(&pool, &zip_dir, today, basic::BasicKind::Inp).await?;
+    generate_all(&pool, &zip_dir, today, &config.output.main_site_url).await?;
 
     pool.close().await;
 
     let elapsed = start.elapsed();
     println!("\nGenerated 6 zip files in {:.2}s", elapsed.as_secs_f64());
+    Ok(())
+}
+
+/// 3 系統 (公開作品の基本版、公開作品の拡充版、未公開作品の基本版) の zip を作る。
+async fn generate_all(
+    pool: &PgPool,
+    zip_dir: &Path,
+    today: chrono::NaiveDate,
+    main_site_url: &str,
+) -> Result<()> {
+    basic::generate(pool, zip_dir, today, basic::BasicKind::Finished).await?;
+    finished_extended::generate(pool, zip_dir, today, main_site_url).await?;
+    basic::generate(pool, zip_dir, today, basic::BasicKind::Inp).await?;
     Ok(())
 }
 
@@ -224,5 +237,55 @@ mod tests {
         let mut content = Vec::new();
         std::io::copy(&mut entry, &mut content).unwrap();
         assert!(content.starts_with(UTF8_BOM));
+    }
+}
+
+/// 6 つの zip を本物の Postgres とフィクスチャ (`tests/db/data.sql`) で作り、UTF-8 の 3 つの
+/// CSV を `tests/golden/zip/` の保存したものと比べる (SJIS の zip は、中身が同じ CSV の別の文字コード)。
+/// 実行の仕方は `commands/export/mod.rs` のテストと同じ (docs/sql.md)。
+#[cfg(test)]
+mod db_tests {
+    use super::*;
+    use crate::test_support::{check_golden, manifest, pin_today};
+    use std::io::Read;
+
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn zips_match_their_snapshots(pool: PgPool) -> Result<()> {
+        let today = pin_today();
+        let dir = tempfile::TempDir::new()?;
+        generate_all(&pool, dir.path(), today, "https://www.aozora.gr.jp").await?;
+
+        let mut zips: Vec<String> = fs::read_dir(dir.path())?
+            .map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()))
+            .collect::<std::io::Result<_>>()?;
+        zips.sort();
+        assert_eq!(zips.len(), 6, "expected 6 zip files, got {zips:?}");
+
+        let golden = manifest("tests/golden/zip");
+        let mut failures = Vec::new();
+        for name in zips.iter().filter(|n| n.ends_with("_utf8.zip")) {
+            let mut archive = zip::ZipArchive::new(fs::File::open(dir.path().join(name))?)?;
+            assert_eq!(archive.len(), 1, "{name} should hold one CSV");
+            let mut entry = archive.by_index(0)?;
+            let csv_name = entry.name().to_string();
+            let mut text = String::new();
+            entry.read_to_string(&mut text)?;
+            failures.extend(check_golden(
+                &csv_name,
+                &golden.join(&csv_name),
+                &text,
+                "UPDATE_GOLDEN=1 DATABASE_URL=... cargo test zips_match",
+            ));
+        }
+        assert!(
+            failures.is_empty(),
+            "zip contents differ from the snapshots:
+{}",
+            failures.join(
+                "
+"
+            )
+        );
+        Ok(())
     }
 }

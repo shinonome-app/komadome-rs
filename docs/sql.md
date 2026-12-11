@@ -35,9 +35,9 @@ db/schema.sql を入れた Postgres 17 に対して実行する。
 
 ## テスト (本物の Postgres で export を試す)
 
-`commands/export/mod.rs` のテストは、`#[sqlx::test]` で、テストごとに新しい DB を作り、`db/schema.sql` と
-`crates/komadome/tests/db/data.sql` を入れて、すべての export を実行する。出力の各ファイルを
-`tests/golden/export/` の保存したものと比べ、NULL の経路 (著者のいない作品など) は、別に直接確かめる。
+`commands/export/mod.rs` と `commands/generate_zip/mod.rs` のテストは、`#[sqlx::test]` で、テストごとに新しい
+DB を作り、`db/schema.sql` と `crates/komadome/tests/db/data.sql` を入れて、すべての export と zip を実行する。
+出力の各ファイルを `tests/golden/export/`、`tests/golden/zip/` の保存したものと比べ、NULL の経路 (著者のいない作品など) は、別に直接確かめる。
 
     DATABASE_URL=postgres://localhost/postgres cargo test export_      # DATABASE_URL は、DB を作れるサーバーを指す
     UPDATE_GOLDEN=1 DATABASE_URL=postgres://localhost/postgres cargo test export_   # 意図した変更のあと。差分を読む
@@ -46,11 +46,23 @@ db/schema.sql を入れた Postgres 17 に対して実行する。
 データは、少ない行で SQL の分かれ目を通すように書いてある (先頭のコメントを参照)。
 SQL を変えたら、まず `?` と `!` の印と、このテストの出力の差を見る。
 
+## 書き方
+
+- 短いクエリ (数行まで) は、`sqlx::query_as!(Row, "SELECT ...")` のように、Rust の中に直接書く。
+- 長いものは、`queries/` の `.sql` ファイルにして、`sqlx::query_file_as!` で読む。ファイルの先頭に、
+  `$n` の意味と、規則 (公開済み、作業中) を、コメントで書く。
+- 値を 1 つ返すものは `query_scalar!` / `query_file_scalar!`、型を名づけない行は `query!` / `query_file!`。
+- 年の比較 (`extract(year FROM ...)`) は、結果が NUMERIC なので `::int` を付ける。付けないと、
+  パラメータが NUMERIC と推定されて、コンパイルが通らない。
+- `ORDER BY` は、行が一意に決まるように、最後に主キーなどを足す (同順位の行が、実行のたびに入れ替わり、
+  出力が変わるのを防ぐ。`rsync` が、変わっていないファイルまで送ってしまう)。
+- 列が `Option` でも、外部結合も式も通さず、テーブルの列をそのまま選ぶだけなら、`?` は要らない
+  (sqlx は、テーブルの NOT NULL から、正しく推定できる)。それ以外は、上のとおり、明示する。
+
 ## 移行の状況
 
-`export` と `generate_zip` の、`format!` で組み立てていた SQL は、すべて `queries/` のファイルになった。
-残りの `export/cards.rs`、`masters.rs`、`top.rs`、`whatsnew.rs` などは、まだ `sqlx::query_as` に
-文字列で渡している (これらも `query_file_as!` に移せる)。
+`export` と `generate_zip` の SQL は、すべて、コンパイル時に検査される形になった (`sqlx::query_as` などに、
+実行時の文字列を渡している所は、残っていない)。
 
 「公開済み」「作業中」の規則 (`work_status_id` の述語) は、各 SQL に直接書いてある。
 `export/db_helpers.rs` のテストが、3 つの形のどれかであることを確かめる。

@@ -45,3 +45,16 @@ pub fn check_golden(label: &str, path: &Path, actual: &str, hint: &str) -> Optio
         )),
     }
 }
+
+/// Pins the build date to the day the DB fixture (`tests/db/data.sql`) assumes, and returns it.
+/// Panics if another test already read the clock and pinned a different day.
+pub fn pin_today() -> chrono::NaiveDate {
+    let today = chrono::NaiveDate::from_ymd_opt(2026, 6, 15).expect("a valid date");
+    crate::clock::init(Some(today));
+    assert_eq!(
+        crate::clock::build_date(),
+        today,
+        "the build date is already pinned to another day"
+    );
+    today
+}

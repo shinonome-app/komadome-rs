@@ -82,19 +82,7 @@ async fn export_one(target: ExportTarget, pool: &PgPool, output_dir: &Path) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::{check_golden, manifest};
-    use chrono::NaiveDate;
-
-    fn pin_today() {
-        let today = NaiveDate::from_ymd_opt(2026, 6, 15).unwrap();
-        crate::clock::init(Some(today));
-        // Another test may have read the clock first; the fixture's dates assume this day.
-        assert_eq!(
-            crate::clock::build_date(),
-            today,
-            "the build date is already pinned to another day"
-        );
-    }
+    use crate::test_support::{check_golden, manifest, pin_today};
 
     #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
     async fn export_matches_its_snapshots(pool: PgPool) -> Result<()> {
