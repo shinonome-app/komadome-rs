@@ -25,6 +25,7 @@ on:
 env:
   DATE: ${{ inputs.date || '' }}
   SKIP_TEST_DATABASE: 'true'
+  SQLX_OFFLINE: 'true'
 
 jobs:
   parity-fixture:
