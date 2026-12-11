@@ -1,0 +1,79 @@
+name: Schema drift
+
+# komadome-rs は shinonome の DB を直接読む。shinonome のスキーマが変わったのに
+# db/schema.sql を更新しないと、SQL の検査 (ci.yml の sqlx ジョブ) が古いスキーマに
+# 対して通ってしまい、本番の export で初めて落ちる。それを毎日調べる。
+#
+# 失敗したら、ローカルで次を実行して、db/schema.sql と .sqlx/ を更新する (docs/sql.md):
+#   scripts/dump-schema.sh <shinonome のチェックアウト>
+#   DATABASE_URL=... cargo sqlx prepare --workspace
+
+on:
+  schedule:
+    - cron: '17 19 * * *' # 毎日 04:17 JST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'db/schema.sql'
+      - 'scripts/dump-schema.sh'
+      - '.github/workflows/schema-drift.yml'
+
+jobs:
+  drift:
+    name: db/schema.sql matches shinonome
+    runs-on: ubuntu-latest
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      BASE_URL: postgres://postgres:postgres@localhost:5432
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - name: Checkout komadome-rs
+        uses: actions/checkout@v6
+        with:
+          path: komadome-rs
+
+      - name: Checkout shinonome
+        uses: actions/checkout@v6
+        with:
+          repository: shinonome-app/shinonome
+          path: shinonome
+
+      - name: Install Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: shinonome
+
+      # pg_dump は、サーバー (17) より古い版では動かない。ランナーのクライアントは版が違うことがあるので 17 を入れる。
+      - name: Install the Postgres 17 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Dump the schema from shinonome
+        working-directory: komadome-rs
+        run: scripts/dump-schema.sh ../shinonome "$RUNNER_TEMP/schema.sql"
+
+      - name: Compare with db/schema.sql
+        working-directory: komadome-rs
+        run: |
+          if ! diff -u db/schema.sql "$RUNNER_TEMP/schema.sql"; then
+            echo "::error::db/schema.sql differs from shinonome's schema. Run scripts/dump-schema.sh and commit db/schema.sql (and .sqlx/)."
+            exit 1
+          fi

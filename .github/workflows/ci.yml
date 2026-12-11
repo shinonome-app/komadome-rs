@@ -42,3 +42,52 @@ jobs:
       # templates/*.ntzr が contracts/*.ntzc に収まっているか（DB は要らない）。
       - name: Validate templates against contracts
         run: cargo run --locked -- validate
+
+  # .sqlx/ (sqlx のマクロが DB なしで SQL を検査するためのメタデータ) が、今の SQL と
+  # スキーマ (db/schema.sql) に対して古くないかを調べる。SQL を変えたのに
+  # `cargo sqlx prepare --workspace` を忘れると、ここで失敗する (docs/sql.md)。
+  sqlx:
+    name: SQL metadata (.sqlx)
+    runs-on: ubuntu-latest
+    env:
+      # prepare --check は DB を見る。
+      SQLX_OFFLINE: "false"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/komadome_check
+      PGPASSWORD: postgres
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: komadome_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # sqlx-cli の版は、Cargo.lock の sqlx に合わせる。
+      - name: Cache sqlx-cli
+        id: sqlx-cli
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-sqlx
+          key: sqlx-cli-0.8.6
+
+      - name: Install sqlx-cli
+        if: steps.sqlx-cli.outputs.cache-hit != 'true'
+        run: cargo install sqlx-cli --version 0.8.6 --no-default-features --features postgres,rustls --locked
+
+      - name: Load the schema
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U postgres -d komadome_check -f db/schema.sql
+
+      - name: Check .sqlx is up to date
+        run: cargo sqlx prepare --workspace --check
