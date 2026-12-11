@@ -53,7 +53,6 @@ impl BasicKind {
     }
 }
 
-#[derive(sqlx::FromRow)]
 struct Row {
     person_id: i64,
     person_name: String,

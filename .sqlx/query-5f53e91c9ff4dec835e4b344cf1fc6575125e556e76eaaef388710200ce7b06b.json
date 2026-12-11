@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- トピック (flag の立ったお知らせの、新しい 10 件)。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE flag = true AND published_on IS NOT NULL\nORDER BY published_on DESC\nLIMIT 10\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "published_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "published_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "5f53e91c9ff4dec835e4b344cf1fc6575125e556e76eaaef388710200ce7b06b"
+}

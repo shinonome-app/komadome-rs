@@ -8,7 +8,6 @@ use crate::data::models::{ListInpData, ListInpWorkItem, Pagination};
 use super::db_helpers::group_by;
 use super::export_helpers::{PAGE_SIZE, calculate_total_pages, write_jsonl_line};
 
-#[derive(sqlx::FromRow)]
 struct PersonWithCountRow {
     id: i64,
     name: String,
@@ -16,7 +15,6 @@ struct PersonWithCountRow {
     work_count: i64,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkRow {
     person_id: i64,
     id: i64,

@@ -12,7 +12,6 @@ use crate::data::models::WhatsnewEntry;
 
 use crate::commands::WHATSNEW_FIRST_YEAR as FIRST_YEAR;
 
-#[derive(sqlx::FromRow)]
 struct WorkRow {
     id: i64,
     title: String,
@@ -20,14 +19,12 @@ struct WorkRow {
     started_on: Option<chrono::NaiveDate>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkPersonRow {
     work_id: i64,
     role_id: i64,
     person_name: String,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkWorkerRow {
     work_id: i64,
     worker_role_id: i64,
@@ -65,19 +62,12 @@ async fn build_year_entries(
     until_date: chrono::NaiveDate,
 ) -> Result<Vec<WhatsnewEntry>> {
     // Fetch works for this year
-    let works: Vec<WorkRow> = sqlx::query_as(
-        r#"
-        SELECT id, title, subtitle, started_on
-        FROM works
-        WHERE work_status_id = 1
-          AND started_on IS NOT NULL
-          AND extract(year FROM started_on) = $1
-          AND started_on <= $2
-        ORDER BY started_on DESC, id ASC
-        "#,
+    let works: Vec<WorkRow> = sqlx::query_file_as!(
+        WorkRow,
+        "queries/export/whatsnew_works.sql",
+        year,
+        until_date
     )
-    .bind(year)
-    .bind(until_date)
     .fetch_all(pool)
     .await?;
 
@@ -88,48 +78,30 @@ async fn build_year_entries(
     let work_ids: Vec<i64> = works.iter().map(|w| w.id).collect();
 
     // Fetch work_people (authors role_id=1, translators role_id=2)
-    let work_people: Vec<WorkPersonRow> = sqlx::query_as(
-        r#"
-        SELECT wp.work_id, wp.role_id,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS person_name
-        FROM work_people wp
-        JOIN people p ON p.id = wp.person_id
-        WHERE wp.work_id = ANY($1)
-        ORDER BY wp.work_id, wp.role_id, wp.person_id
-        "#,
+    let work_people: Vec<WorkPersonRow> = sqlx::query_file_as!(
+        WorkPersonRow,
+        "queries/export/whatsnew_work_people.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 
     // Fetch first author person_id for card path
     let card_person_ids: HashMap<i64, i64> = {
-        let rows: Vec<(i64, i64)> = sqlx::query_as(
-            r#"
-            SELECT DISTINCT ON (wp.work_id) wp.work_id, wp.person_id
-            FROM work_people wp
-            WHERE wp.work_id = ANY($1) AND wp.role_id = 1
-            ORDER BY wp.work_id, wp.id
-            "#,
-        )
-        .bind(&work_ids)
-        .fetch_all(pool)
-        .await?;
-        rows.into_iter().collect()
+        sqlx::query_file!("queries/export/whatsnew_card_people.sql", &work_ids)
+            .fetch_all(pool)
+            .await?
+            .into_iter()
+            .map(|r| (r.work_id, r.person_id))
+            .collect()
     };
 
     // Fetch work_workers (inputers worker_role_id=1, proofreaders worker_role_id=2)
-    let work_workers: Vec<WorkWorkerRow> = sqlx::query_as(
-        r#"
-        SELECT ww.work_id, ww.worker_role_id,
-               w.name AS worker_name
-        FROM work_workers ww
-        LEFT JOIN workers w ON w.id = ww.worker_id
-        WHERE ww.work_id = ANY($1)
-        ORDER BY ww.work_id, ww.worker_role_id, ww.id
-        "#,
+    let work_workers: Vec<WorkWorkerRow> = sqlx::query_file_as!(
+        WorkWorkerRow,
+        "queries/export/whatsnew_work_workers.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 

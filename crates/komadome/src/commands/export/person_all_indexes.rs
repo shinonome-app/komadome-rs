@@ -8,7 +8,6 @@ use super::export_helpers::{column_display, column_kana_chars, write_jsonl_line}
 use crate::data::models::{PersonAllIndexData, PersonAllItem, PersonAllSection};
 use crate::generator::kana::COLUMN_CHARS;
 
-#[derive(sqlx::FromRow)]
 struct PersonRow {
     id: i64,
     name: String,

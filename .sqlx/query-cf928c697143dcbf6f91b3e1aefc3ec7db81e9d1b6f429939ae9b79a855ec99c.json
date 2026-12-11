@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 新着作品の著者 (role 1)。\n-- $1: 作品 ID の配列。\nSELECT wp.work_id, wp.person_id,\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"person_name!\"\nFROM work_people wp\nJOIN people p ON p.id = wp.person_id\nWHERE wp.work_id = ANY($1) AND wp.role_id = 1\nORDER BY wp.work_id, wp.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "work_people",
+            "name": "work_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "person_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "work_people",
+            "name": "person_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "person_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "cf928c697143dcbf6f91b3e1aefc3ec7db81e9d1b6f429939ae9b79a855ec99c"
+}

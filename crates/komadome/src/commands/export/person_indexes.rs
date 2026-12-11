@@ -8,7 +8,6 @@ use super::export_helpers::{column_display, write_jsonl_line};
 use crate::data::models::{PersonIndexData, PersonIndexItem, PersonIndexSection};
 use crate::generator::kana::COLUMN_CHARS;
 
-#[derive(sqlx::FromRow)]
 struct PersonRow {
     id: i64,
     name: String,
@@ -33,7 +32,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
         let sections = if kana_chars.is_empty() {
             // For "zz" column, create one section with kana_char "他"
-            let people = fetch_non_kana_people(pool, today).await?;
+            let people = fetch_people(pool, KANA_PATTERN, false, today).await?;
             vec![PersonIndexSection {
                 kana_char: "他".to_string(),
                 section_index: 1,
@@ -54,7 +53,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
             let mut sections = Vec::new();
             for (idx, kana_char) in kana_chars.chars().enumerate() {
                 let pattern = format!("{kana_char}%");
-                let people = fetch_kana_people(pool, &pattern, today).await?;
+                let people = fetch_people(pool, &pattern, true, today).await?;
                 sections.push(PersonIndexSection {
                     kana_char: kana_char.to_string(),
                     section_index: idx + 1,
@@ -89,62 +88,21 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     Ok(count)
 }
 
-async fn fetch_kana_people(
+/// 公開中の人物 (`queries/export/person_indexes.sql`)。`like` が true なら `pattern` は LIKE の式、
+/// false なら (かな以外の列) 正規表現で、一致しないものを集める。
+async fn fetch_people(
     pool: &PgPool,
     pattern: &str,
+    like: bool,
     today: chrono::NaiveDate,
 ) -> Result<Vec<PersonRow>> {
-    let people = sqlx::query_as::<_, PersonRow>(
-        r#"
-        SELECT p.id,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-               CONCAT(COALESCE(p.last_name_kana, ''), ' ', COALESCE(p.first_name_kana, '')) AS name_kana,
-               COUNT(DISTINCT CASE
-                   WHEN w.work_status_id = 1 AND w.started_on <= $2
-                   THEN w.id
-               END) AS work_count,
-               p.copyright_flag
-        FROM people p
-        LEFT JOIN work_people wp ON wp.person_id = p.id
-        LEFT JOIN works w ON w.id = wp.work_id
-        WHERE p.sortkey LIKE $1
-        GROUP BY p.id, p.last_name, p.first_name, p.last_name_kana,
-                 p.first_name_kana, p.copyright_flag, p.sortkey, p.sortkey2
-        ORDER BY p.sortkey, p.sortkey2, p.id
-        "#,
+    Ok(sqlx::query_file_as!(
+        PersonRow,
+        "queries/export/person_indexes.sql",
+        pattern,
+        today,
+        like
     )
-    .bind(pattern)
-    .bind(today)
     .fetch_all(pool)
-    .await?;
-
-    Ok(people)
-}
-
-async fn fetch_non_kana_people(pool: &PgPool, today: chrono::NaiveDate) -> Result<Vec<PersonRow>> {
-    let people = sqlx::query_as::<_, PersonRow>(
-        r#"
-        SELECT p.id,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-               CONCAT(COALESCE(p.last_name_kana, ''), ' ', COALESCE(p.first_name_kana, '')) AS name_kana,
-               COUNT(DISTINCT CASE
-                   WHEN w.work_status_id = 1 AND w.started_on <= $2
-                   THEN w.id
-               END) AS work_count,
-               p.copyright_flag
-        FROM people p
-        LEFT JOIN work_people wp ON wp.person_id = p.id
-        LEFT JOIN works w ON w.id = wp.work_id
-        WHERE p.sortkey !~ $1
-        GROUP BY p.id, p.last_name, p.first_name, p.last_name_kana,
-                 p.first_name_kana, p.copyright_flag, p.sortkey, p.sortkey2
-        ORDER BY p.sortkey, p.sortkey2, p.id
-        "#,
-    )
-    .bind(KANA_PATTERN)
-    .bind(today)
-    .fetch_all(pool)
-    .await?;
-
-    Ok(people)
+    .await?)
 }

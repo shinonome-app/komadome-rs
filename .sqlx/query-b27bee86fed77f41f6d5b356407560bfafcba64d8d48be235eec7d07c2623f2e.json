@@ -1,0 +1,50 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 最新のお知らせ (公開日のあるもの)。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE published_on IS NOT NULL\nORDER BY published_on DESC\nLIMIT 1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "published_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "news_entries",
+            "name": "published_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "b27bee86fed77f41f6d5b356407560bfafcba64d8d48be235eec7d07c2623f2e"
+}
