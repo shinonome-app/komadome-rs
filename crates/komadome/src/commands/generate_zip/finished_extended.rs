@@ -403,10 +403,10 @@ fn build_download_url(
     author_id: Option<i64>,
     main_site_url: &str,
 ) -> String {
-    if let Some(u) = url {
-        if !u.is_empty() {
-            return u.to_string();
-        }
+    if let Some(u) = url
+        && !u.is_empty()
+    {
+        return u.to_string();
     }
     match (filename, author_id) {
         (Some(fname), Some(aid)) if !fname.is_empty() => {

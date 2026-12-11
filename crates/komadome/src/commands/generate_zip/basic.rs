@@ -142,7 +142,10 @@ pub async fn generate(
         ORDER BY w.sortkey, p.sortkey2, w.id, p.sortkey
         "#
     );
-    let rows: Vec<Row> = sqlx::query_as(&sql).bind(today).fetch_all(pool).await?;
+    let rows: Vec<Row> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(today)
+        .fetch_all(pool)
+        .await?;
 
     println!("  -> {} rows", rows.len());
 

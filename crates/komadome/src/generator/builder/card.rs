@@ -326,10 +326,10 @@ pub fn cleanup_note(note: &str) -> String {
 /// Build the href for the top "いますぐ XHTML 版で読む" link.
 /// Ruby Workfile#download_url に合わせ、`{main_site_url}{download_path}` の絶対 URL。
 fn workfile_top_xhtml_url(f: &WorkfileInfo, person_id: i64, main_site_url: &str) -> Option<String> {
-    if let Some(url) = f.url.as_deref() {
-        if !url.is_empty() {
-            return Some(url.to_string());
-        }
+    if let Some(url) = f.url.as_deref()
+        && !url.is_empty()
+    {
+        return Some(url.to_string());
     }
     f.filename
         .as_deref()
@@ -339,10 +339,10 @@ fn workfile_top_xhtml_url(f: &WorkfileInfo, person_id: i64, main_site_url: &str)
 /// Build the href for the download table link.
 /// Ruby template の `./files/{filename}` (page-relative path) と同じ形。
 fn workfile_download_url(f: &WorkfileInfo) -> String {
-    if let Some(url) = f.url.as_deref() {
-        if !url.is_empty() {
-            return url.to_string();
-        }
+    if let Some(url) = f.url.as_deref()
+        && !url.is_empty()
+    {
+        return url.to_string();
     }
     match f.filename.as_deref() {
         Some(fname) => format!("./files/{fname}"),
@@ -353,10 +353,10 @@ fn workfile_download_url(f: &WorkfileInfo) -> String {
 /// Build the display text for the download table link.
 /// Ruby template と同じ: url 指定があればそれ、無ければ filename のみ。
 fn workfile_download_display(f: &WorkfileInfo) -> String {
-    if let Some(url) = f.url.as_deref() {
-        if !url.is_empty() {
-            return url.to_string();
-        }
+    if let Some(url) = f.url.as_deref()
+        && !url.is_empty()
+    {
+        return url.to_string();
     }
     f.filename.as_deref().unwrap_or("").to_string()
 }

@@ -96,7 +96,7 @@ async fn fetch_wip_people(
             ORDER BY p.sortkey, p.sortkey2, p.id
             "#
     );
-    let people = sqlx::query_as::<_, PersonRow>(&sql)
+    let people = sqlx::query_as::<_, PersonRow>(sqlx::AssertSqlSafe(sql))
         .bind(&pattern)
         .bind(today)
         .fetch_all(pool)

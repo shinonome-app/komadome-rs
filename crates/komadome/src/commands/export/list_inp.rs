@@ -58,7 +58,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         ORDER BY p.id
         "#
     );
-    let persons: Vec<PersonWithCountRow> = sqlx::query_as(&persons_sql)
+    let persons: Vec<PersonWithCountRow> = sqlx::query_as(sqlx::AssertSqlSafe(persons_sql))
         .bind(today)
         .fetch_all(pool)
         .await?;
@@ -170,7 +170,7 @@ async fn fetch_persons_wip_works(
         ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
         "#
     );
-    let works = sqlx::query_as::<_, WorkRow>(&sql)
+    let works = sqlx::query_as::<_, WorkRow>(sqlx::AssertSqlSafe(sql))
         .bind(person_ids)
         .bind(today)
         .fetch_all(pool)

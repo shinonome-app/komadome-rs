@@ -72,15 +72,15 @@ impl Config {
     /// 環境変数で設定を上書きする。
     /// 本番(サーバ/Kamalアクセサリ)では DB 認証情報や公開URLを toml にコミットせず env で注入する。
     fn apply_env_overrides(&mut self) {
-        if let Ok(url) = std::env::var("KOMADOME_DATABASE_URL") {
-            if !url.is_empty() {
-                self.database = Some(DatabaseConfig { url });
-            }
+        if let Ok(url) = std::env::var("KOMADOME_DATABASE_URL")
+            && !url.is_empty()
+        {
+            self.database = Some(DatabaseConfig { url });
         }
-        if let Ok(site_url) = std::env::var("KOMADOME_MAIN_SITE_URL") {
-            if !site_url.is_empty() {
-                self.output.main_site_url = site_url;
-            }
+        if let Ok(site_url) = std::env::var("KOMADOME_MAIN_SITE_URL")
+            && !site_url.is_empty()
+        {
+            self.output.main_site_url = site_url;
         }
     }
 }

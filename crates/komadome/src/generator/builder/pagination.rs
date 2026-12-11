@@ -97,16 +97,16 @@ fn build_pagination_series(current: usize, total: usize, size: usize) -> Vec<Pag
             } else {
                 PageItem::Page(1)
             };
-            if let PageItem::Page(p) | PageItem::Current(p) = series[1] {
-                if p != 2 {
-                    series[1] = PageItem::Gap;
-                }
+            if let PageItem::Page(p) | PageItem::Current(p) = series[1]
+                && p != 2
+            {
+                series[1] = PageItem::Gap;
             }
             let last_idx = series.len() - 1;
-            if let PageItem::Page(p) | PageItem::Current(p) = series[last_idx - 1] {
-                if p != total - 1 {
-                    series[last_idx - 1] = PageItem::Gap;
-                }
+            if let PageItem::Page(p) | PageItem::Current(p) = series[last_idx - 1]
+                && p != total - 1
+            {
+                series[last_idx - 1] = PageItem::Gap;
             }
             series[last_idx] = if current == total {
                 PageItem::Current(total)

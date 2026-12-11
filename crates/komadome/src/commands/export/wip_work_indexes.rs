@@ -154,7 +154,7 @@ async fn fetch_wip_works(
             ORDER BY w.sortkey, w.id
             "#
     );
-    let works = sqlx::query_as::<_, WipWorkRow>(&sql)
+    let works = sqlx::query_as::<_, WipWorkRow>(sqlx::AssertSqlSafe(sql))
         .bind(today)
         .bind(&pattern)
         .fetch_all(pool)
