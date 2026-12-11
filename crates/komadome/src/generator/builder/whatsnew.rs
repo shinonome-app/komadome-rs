@@ -1,10 +1,100 @@
 use anyhow::Result;
 use chrono::NaiveDate;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
-use crate::data::models::WhatsnewData;
+use crate::data::models::{WhatsnewData, WhatsnewEntry};
 
-use super::pagination::build_pagination;
+use super::pagination::{PageLink, build_pagination};
+
+/// The paging part shared by both whatsnew pages.
+#[derive(Serialize)]
+struct PageNav {
+    page: usize,
+    total_pages: usize,
+    has_prev: bool,
+    has_next: bool,
+    prev_page: Option<usize>,
+    next_page: Option<usize>,
+    pagination: Vec<PageLink>,
+}
+
+#[derive(Serialize)]
+struct Entry<'a> {
+    work_id: i64,
+    title: &'a str,
+    subtitle: &'a str,
+    card_person_dir: String,
+    author_text: &'a str,
+    inputer_text: &'a str,
+    proofreader_text: &'a str,
+    translator_text: &'a str,
+    started_on: &'a str,
+    /// Only the index page marks recent entries; absent (not null) on the year page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    is_recent: Option<bool>,
+}
+
+#[derive(Serialize)]
+struct YearLink {
+    year: i32,
+}
+
+/// The data of the current-year page (`contracts/whatsnew/index.ntzc`).
+#[derive(Serialize)]
+struct WhatsnewIndexContext<'a> {
+    page_title: &'static str,
+    bgcolor: &'static str,
+    current_year: i32,
+    today: String,
+    #[serde(flatten)]
+    nav: PageNav,
+    entries: Vec<Entry<'a>>,
+    year_links: Vec<YearLink>,
+}
+
+/// The data of a past-year page (`contracts/whatsnew/year.ntzc`).
+#[derive(Serialize)]
+struct WhatsnewYearContext<'a> {
+    page_title: String,
+    bgcolor: &'static str,
+    year: i32,
+    today: String,
+    #[serde(flatten)]
+    nav: PageNav,
+    entries: Vec<Entry<'a>>,
+}
+
+fn page_nav(data: &WhatsnewData) -> PageNav {
+    let pg = &data.pagination;
+    PageNav {
+        page: pg.page,
+        total_pages: pg.total_pages,
+        has_prev: pg.has_prev(),
+        has_next: pg.has_next(),
+        prev_page: super::prev_page(pg.page),
+        next_page: super::next_page(pg.page, pg.total_pages),
+        pagination: build_pagination(pg.page, pg.total_pages),
+    }
+}
+
+fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Entry<'_> {
+    Entry {
+        work_id: e.work_id,
+        title: &e.title,
+        subtitle: e.subtitle.as_deref().unwrap_or(""),
+        card_person_dir: e
+            .card_person_id
+            .map(super::card_person_dir)
+            .unwrap_or_default(),
+        author_text: e.author_text.as_deref().unwrap_or(""),
+        inputer_text: e.inputer_text.as_deref().unwrap_or(""),
+        proofreader_text: e.proofreader_text.as_deref().unwrap_or(""),
+        translator_text: e.translator_text.as_deref().unwrap_or(""),
+        started_on: e.started_on.as_deref().unwrap_or(""),
+        is_recent,
+    }
+}
 
 /// Build whatsnew index page context (current year)
 pub fn build_whatsnew_index_context(
@@ -12,80 +102,42 @@ pub fn build_whatsnew_index_context(
     today: &NaiveDate,
     year_links: &[i32],
 ) -> Result<Value> {
-    let current_year = chrono::Datelike::year(today);
     let recent_cutoff = *today - chrono::Duration::days(7);
 
-    let pg = &data.pagination;
-
-    let ctx = json!({
-        "page_title": "新規公開作品 | 青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "current_year": current_year,
-        "today": today.format("%Y.%m.%d").to_string(),
-        "page": pg.page,
-        "total_pages": pg.total_pages,
-        "has_prev": pg.has_prev(),
-        "has_next": pg.has_next(),
-        "prev_page": super::prev_page(pg.page),
-        "next_page": super::next_page(pg.page, pg.total_pages),
-        "pagination": build_pagination(pg.page, pg.total_pages),
-        "entries": data.entries.iter().map(|e| {
+    let entries = data
+        .entries
+        .iter()
+        .map(|e| {
             let is_recent = e.started_on.as_ref().is_some_and(|s| {
-                NaiveDate::parse_from_str(s, "%Y-%m-%d")
-                    .is_ok_and(|d| d >= recent_cutoff)
+                NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok_and(|d| d >= recent_cutoff)
             });
-            json!({
-                "work_id": e.work_id,
-                "title": &e.title,
-                "subtitle": e.subtitle.as_deref().unwrap_or(""),
-                "card_person_dir": e.card_person_id.map(super::card_person_dir).unwrap_or_default(),
-                "author_text": e.author_text.as_deref().unwrap_or(""),
-                "inputer_text": e.inputer_text.as_deref().unwrap_or(""),
-                "proofreader_text": e.proofreader_text.as_deref().unwrap_or(""),
-                "translator_text": e.translator_text.as_deref().unwrap_or(""),
-                "started_on": e.started_on.as_deref().unwrap_or(""),
-                "is_recent": is_recent,
-            })
-        }).collect::<Vec<_>>(),
-        "year_links": year_links.iter().map(|y| json!({"year": y})).collect::<Vec<_>>(),
-    });
+            entry(e, Some(is_recent))
+        })
+        .collect();
 
-    Ok(ctx)
+    Ok(serde_json::to_value(WhatsnewIndexContext {
+        page_title: "新規公開作品 | 青空文庫",
+        bgcolor: crate::tailwind::bgcolor::DEFAULT,
+        current_year: chrono::Datelike::year(today),
+        today: today.format("%Y.%m.%d").to_string(),
+        nav: page_nav(data),
+        entries,
+        year_links: year_links.iter().map(|&year| YearLink { year }).collect(),
+    })?)
 }
 
 /// Build whatsnew year page context (past year)
 pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Result<Value> {
     let year = data.year.unwrap_or(0);
-    let pg = &data.pagination;
 
-    let ctx = json!({
-        "page_title": format!("公開作品 {}年公開分 | 青空文庫", year),
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "year": year,
-        "today": today.format("%Y.%m.%d").to_string(),
-        "page": pg.page,
-        "total_pages": pg.total_pages,
-        "has_prev": pg.has_prev(),
-        "has_next": pg.has_next(),
-        "prev_page": super::prev_page(pg.page),
-        "next_page": super::next_page(pg.page, pg.total_pages),
-        "pagination": build_pagination(pg.page, pg.total_pages),
-        "entries": data.entries.iter().map(|e| {
-            json!({
-                "work_id": e.work_id,
-                "title": &e.title,
-                "subtitle": e.subtitle.as_deref().unwrap_or(""),
-                "card_person_dir": e.card_person_id.map(super::card_person_dir).unwrap_or_default(),
-                "author_text": e.author_text.as_deref().unwrap_or(""),
-                "inputer_text": e.inputer_text.as_deref().unwrap_or(""),
-                "proofreader_text": e.proofreader_text.as_deref().unwrap_or(""),
-                "translator_text": e.translator_text.as_deref().unwrap_or(""),
-                "started_on": e.started_on.as_deref().unwrap_or(""),
-            })
-        }).collect::<Vec<_>>(),
-    });
-
-    Ok(ctx)
+    Ok(serde_json::to_value(WhatsnewYearContext {
+        page_title: format!("公開作品 {}年公開分 | 青空文庫", year),
+        bgcolor: crate::tailwind::bgcolor::DEFAULT,
+        year,
+        today: today.format("%Y.%m.%d").to_string(),
+        nav: page_nav(data),
+        entries: data.entries.iter().map(|e| entry(e, None)).collect(),
+    })?)
 }
 
 /// Generate whatsnew index page filename
@@ -102,6 +154,7 @@ pub fn whatsnew_year_filename(year: i32, page: usize) -> String {
 mod tests {
     use super::super::pagination::build_pagination_nav_html;
     use super::*;
+    use serde_json::json;
 
     /// whatsnew index 用ページネーション nav の構造化テンプレート版。
     /// `templates/indexes/works.ntzr` の nav ブロックと同型で、URL だけ whatsnew 用。

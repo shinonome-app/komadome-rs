@@ -1,8 +1,95 @@
 use anyhow::Result;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
-use crate::data::models::PersonPageData;
+use crate::data::models::{PersonPageData, PersonWorkInfo};
 use crate::generator::kana::Kana;
+
+/// The data of a person page (`contracts/people/show.ntzc`).
+#[derive(Serialize)]
+struct PersonContext<'a> {
+    page_title: String,
+    bgcolor: &'static str,
+    person_id: i64,
+    last_name: &'a str,
+    first_name: &'a str,
+    full_name: String,
+    full_name_kana: String,
+    last_name_kana: &'a str,
+    first_name_kana: &'a str,
+    name_en: &'a str,
+    born_on: &'a str,
+    died_on: &'a str,
+    copyright_flag: bool,
+    description: &'a str,
+    kana: &'static str,
+    kana_fragment: String,
+    other_base_people: Vec<OtherBasePerson<'a>>,
+    works: Vec<Work<'a>>,
+    has_unpublished_works: bool,
+    unpublished_works: Vec<Work<'a>>,
+    sites: Vec<Site<'a>>,
+}
+
+#[derive(Serialize)]
+struct OtherBasePerson<'a> {
+    id: i64,
+    name: &'a str,
+}
+
+/// A published or unpublished work; both are listed the same way.
+#[derive(Serialize)]
+struct Work<'a> {
+    id: i64,
+    title: &'a str,
+    title_kana: &'a str,
+    subtitle: &'a str,
+    role: &'a str,
+    role_id: i64,
+    kana_type: &'a str,
+    card_person_id: String,
+    work_people: Vec<WorkPerson<'a>>,
+}
+
+#[derive(Serialize)]
+struct WorkPerson<'a> {
+    person_id: i64,
+    name: &'a str,
+    role_name: &'a str,
+}
+
+#[derive(Serialize)]
+struct Site<'a> {
+    name: &'a str,
+    url: &'a str,
+}
+
+impl<'a> From<&'a PersonWorkInfo> for Work<'a> {
+    fn from(w: &'a PersonWorkInfo) -> Self {
+        Work {
+            id: w.id,
+            title: &w.title,
+            title_kana: w.title_kana.as_deref().unwrap_or(""),
+            subtitle: w.subtitle.as_deref().unwrap_or(""),
+            role: w.role.as_deref().unwrap_or(""),
+            role_id: w.role_id,
+            kana_type: w.kana_type.as_deref().unwrap_or(""),
+            card_person_id: w
+                .card_person_id
+                .map(super::card_person_dir)
+                .unwrap_or_default(),
+            work_people: w
+                .work_people
+                .iter()
+                .map(|wp| WorkPerson {
+                    person_id: wp.person_id,
+                    name: &wp.name,
+                    role_name: wp.role_name.as_deref().unwrap_or(""),
+                })
+                .collect(),
+        }
+    }
+}
 
 /// Build person page context
 pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
@@ -24,73 +111,44 @@ pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
         .unwrap_or_default();
     let kana_obj = Kana::from_kana(&first_char);
     let (column_symbol, index_in_column) = kana_obj.to_symbol_and_index();
-    let kana_fragment = format!("sec{}", index_in_column + 1);
 
-    let has_unpublished_works = !data.unpublished_works.is_empty();
-
-    let ctx = json!({
-        "page_title": format!("作家別作品リスト：{} | 青空文庫", full_name),
-        "bgcolor": bgcolor,
-        "person_id": person.id,
-        "last_name": &person.last_name,
-        "first_name": person.first_name.as_deref().unwrap_or(""),
-        "full_name": person.full_name(),
-        "full_name_kana": person.full_name_kana(),
-        "last_name_kana": &person.last_name_kana,
-        "first_name_kana": person.first_name_kana.as_deref().unwrap_or(""),
-        "name_en": person.name_en.as_deref().unwrap_or(""),
-        "born_on": person.born_on.as_deref().unwrap_or(""),
-        "died_on": person.died_on.as_deref().unwrap_or(""),
-        "copyright_flag": person.copyright_flag,
-        "description": person.description.as_deref().unwrap_or(""),
-        "kana": column_symbol,
-        "kana_fragment": kana_fragment,
-
-        "other_base_people": data.other_base_people.iter().map(|p| json!({
-            "id": p.id,
-            "name": &p.name,
-        })).collect::<Vec<_>>(),
-
-        "works": data.works.iter().map(|w| json!({
-            "id": w.id,
-            "title": &w.title,
-            "title_kana": w.title_kana.as_deref().unwrap_or(""),
-            "subtitle": w.subtitle.as_deref().unwrap_or(""),
-            "role": w.role.as_deref().unwrap_or(""),
-            "role_id": w.role_id,
-            "kana_type": w.kana_type.as_deref().unwrap_or(""),
-            "card_person_id": w.card_person_id.map(super::card_person_dir).unwrap_or_default(),
-            "work_people": w.work_people.iter().map(|wp| json!({
-                "person_id": wp.person_id,
-                "name": &wp.name,
-                "role_name": wp.role_name.as_deref().unwrap_or(""),
-            })).collect::<Vec<_>>(),
-        })).collect::<Vec<_>>(),
-
-        "has_unpublished_works": has_unpublished_works,
-        "unpublished_works": data.unpublished_works.iter().map(|w| json!({
-            "id": w.id,
-            "title": &w.title,
-            "title_kana": w.title_kana.as_deref().unwrap_or(""),
-            "subtitle": w.subtitle.as_deref().unwrap_or(""),
-            "role": w.role.as_deref().unwrap_or(""),
-            "role_id": w.role_id,
-            "kana_type": w.kana_type.as_deref().unwrap_or(""),
-            "card_person_id": w.card_person_id.map(super::card_person_dir).unwrap_or_default(),
-            "work_people": w.work_people.iter().map(|wp| json!({
-                "person_id": wp.person_id,
-                "name": &wp.name,
-                "role_name": wp.role_name.as_deref().unwrap_or(""),
-            })).collect::<Vec<_>>(),
-        })).collect::<Vec<_>>(),
-
-        "sites": data.sites.iter().map(|s| json!({
-            "name": s.name.as_deref().unwrap_or(""),
-            "url": s.url.as_deref().unwrap_or(""),
-        })).collect::<Vec<_>>(),
-    });
-
-    Ok(ctx)
+    Ok(serde_json::to_value(PersonContext {
+        page_title: format!("作家別作品リスト：{} | 青空文庫", full_name),
+        bgcolor,
+        person_id: person.id,
+        last_name: &person.last_name,
+        first_name: person.first_name.as_deref().unwrap_or(""),
+        full_name,
+        full_name_kana: person.full_name_kana(),
+        last_name_kana: &person.last_name_kana,
+        first_name_kana: person.first_name_kana.as_deref().unwrap_or(""),
+        name_en: person.name_en.as_deref().unwrap_or(""),
+        born_on: person.born_on.as_deref().unwrap_or(""),
+        died_on: person.died_on.as_deref().unwrap_or(""),
+        copyright_flag: person.copyright_flag,
+        description: person.description.as_deref().unwrap_or(""),
+        kana: column_symbol,
+        kana_fragment: format!("sec{}", index_in_column + 1),
+        other_base_people: data
+            .other_base_people
+            .iter()
+            .map(|p| OtherBasePerson {
+                id: p.id,
+                name: &p.name,
+            })
+            .collect(),
+        works: data.works.iter().map(Work::from).collect(),
+        has_unpublished_works: !data.unpublished_works.is_empty(),
+        unpublished_works: data.unpublished_works.iter().map(Work::from).collect(),
+        sites: data
+            .sites
+            .iter()
+            .map(|s| Site {
+                name: s.name.as_deref().unwrap_or(""),
+                url: s.url.as_deref().unwrap_or(""),
+            })
+            .collect(),
+    })?)
 }
 
 #[cfg(test)]

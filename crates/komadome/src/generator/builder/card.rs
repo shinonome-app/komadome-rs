@@ -2,10 +2,11 @@ use std::sync::LazyLock;
 
 use anyhow::Result;
 use regex::Regex;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
 use crate::data::masters::Masters;
-use crate::data::models::{CardData, WorkfileInfo};
+use crate::data::models::{CardData, PersonRef, WorkfileInfo};
 use crate::generator::builder::nl2br;
 
 /// Old `link.js` script tags to strip from note fields.
@@ -15,6 +16,156 @@ static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
     )
     .unwrap()
 });
+
+/// The data of a 図書カード page (`contracts/cards/show.ntzc`).
+#[derive(Serialize)]
+struct CardContext<'a> {
+    page_title: String,
+    bgcolor: &'static str,
+    work_id: i64,
+    person_id: i64,
+    first_author_id: i64,
+    title: &'a str,
+    booklog_url: String,
+    voyger_url: String,
+    airzoshi_url: String,
+    rodoku_url: String,
+    title_kana: &'a str,
+    subtitle: &'a str,
+    subtitle_kana: &'a str,
+    original_title: &'a str,
+    collection: &'a str,
+    collection_kana: &'a str,
+    kana_type: &'a str,
+    started_on: &'a str,
+    note: String,
+    first_appearance: &'a str,
+    description: String,
+    has_copyright: bool,
+    card_path: String,
+    /// null when the work has no XHTML file.
+    xhtml_url: Option<String>,
+    bibclasses_text: String,
+    authors: Vec<Author<'a>>,
+    translators: Vec<Contributor<'a>>,
+    editors: Vec<Contributor<'a>>,
+    workfiles: Vec<Workfile<'a>>,
+    original_books: Vec<OriginalBook<'a>>,
+    work_workers: Vec<WorkWorker<'a>>,
+    bibclasses: Vec<Bibclass<'a>>,
+    work_people_details: Vec<WorkPersonDetail<'a>>,
+    sites: Vec<Site<'a>>,
+}
+
+#[derive(Serialize)]
+struct Author<'a> {
+    id: i64,
+    name: &'a str,
+    name_kana: &'a str,
+    copyright_flag: bool,
+}
+
+/// A translator or an editor.
+#[derive(Serialize)]
+struct Contributor<'a> {
+    id: i64,
+    name: &'a str,
+    name_kana: &'a str,
+}
+
+impl<'a> From<&'a PersonRef> for Contributor<'a> {
+    fn from(p: &'a PersonRef) -> Self {
+        Contributor {
+            id: p.id,
+            name: &p.name,
+            name_kana: &p.name_kana,
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct Workfile<'a> {
+    id: i64,
+    filename: &'a str,
+    filesize: Option<i32>,
+    filetype: &'a str,
+    filetype_id: i64,
+    is_html: bool,
+    compresstype: &'a str,
+    charset: &'a str,
+    file_encoding: &'a str,
+    url: &'a str,
+    download_url: String,
+    download_display: String,
+    registered_on: &'a str,
+    last_updated_on: &'a str,
+}
+
+impl<'a> From<&'a WorkfileInfo> for Workfile<'a> {
+    fn from(f: &'a WorkfileInfo) -> Self {
+        Workfile {
+            id: f.id,
+            filename: f.filename.as_deref().unwrap_or(""),
+            filesize: f.filesize,
+            filetype: f.filetype.as_deref().unwrap_or(""),
+            filetype_id: f.filetype_id,
+            is_html: f.is_html,
+            compresstype: f.compresstype.as_deref().unwrap_or(""),
+            charset: f.charset.as_deref().unwrap_or(""),
+            file_encoding: f.file_encoding.as_deref().unwrap_or(""),
+            url: f.url.as_deref().unwrap_or(""),
+            download_url: workfile_download_url(f),
+            download_display: workfile_download_display(f),
+            registered_on: f.registered_on.as_deref().unwrap_or(""),
+            last_updated_on: f.last_updated_on.as_deref().unwrap_or(""),
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct OriginalBook<'a> {
+    is_first: bool,
+    title: &'a str,
+    publisher: &'a str,
+    first_pubdate: &'a str,
+    input_edition: &'a str,
+    proof_edition: &'a str,
+    booktype: &'a str,
+    booktype_id: Option<i64>,
+}
+
+#[derive(Serialize)]
+struct WorkWorker<'a> {
+    name: &'a str,
+    role: &'a str,
+}
+
+#[derive(Serialize)]
+struct Bibclass<'a> {
+    name: &'a str,
+    num: &'a str,
+    note: &'a str,
+}
+
+#[derive(Serialize)]
+struct WorkPersonDetail<'a> {
+    index: usize,
+    is_first: bool,
+    role_name: &'a str,
+    person_id: i64,
+    name: &'a str,
+    name_kana: &'a str,
+    name_en: &'a str,
+    born_on: &'a str,
+    died_on: &'a str,
+    description: String,
+}
+
+#[derive(Serialize)]
+struct Site<'a> {
+    name: &'a str,
+    url: &'a str,
+}
 
 /// Build card page context from card data
 pub fn build_card_context(
@@ -64,114 +215,107 @@ pub fn build_card_context(
         card.title
     );
 
-    let ctx = json!({
-        "page_title": format!("図書カード：{} | 青空文庫", card.title),
-        "bgcolor": bgcolor,
-        "work_id": card.work_id,
-        "person_id": card.person_id,
-        "first_author_id": first_author_id,
-        "title": &card.title,
-        "booklog_url": booklog_url,
-        "voyger_url": voyger_url,
-        "airzoshi_url": airzoshi_url,
-        "rodoku_url": rodoku_url,
-        "title_kana": card.title_kana.as_deref().unwrap_or(""),
-        "subtitle": card.subtitle.as_deref().unwrap_or(""),
-        "subtitle_kana": card.subtitle_kana.as_deref().unwrap_or(""),
-        "original_title": card.original_title.as_deref().unwrap_or(""),
-        "collection": card.collection.as_deref().unwrap_or(""),
-        "collection_kana": card.collection_kana.as_deref().unwrap_or(""),
-        "kana_type": card.kana_type.as_deref().unwrap_or(""),
-        "started_on": card.started_on.as_deref().unwrap_or(""),
-        "note": card.note.as_ref().map(|n| cleanup_note(n)).unwrap_or_default(),
-        "first_appearance": card.first_appearance.as_deref().unwrap_or(""),
-        "description": card.description.as_deref().map(nl2br).unwrap_or_default(),
-        "has_copyright": card.has_copyright(),
-        "card_path": super::card_relative_path(card.person_id, card.work_id),
-        "xhtml_url": xhtml_url,
-        "bibclasses_text": bibclasses_text,
-
-        "authors": card.authors.iter().map(|a| json!({
-            "id": a.id,
-            "name": &a.name,
-            "name_kana": &a.name_kana,
-            "copyright_flag": a.copyright_flag,
-        })).collect::<Vec<_>>(),
-
-        "translators": card.translators.iter().map(|t| json!({
-            "id": t.id,
-            "name": &t.name,
-            "name_kana": &t.name_kana,
-        })).collect::<Vec<_>>(),
-
-        "editors": card.editors.iter().map(|e| json!({
-            "id": e.id,
-            "name": &e.name,
-            "name_kana": &e.name_kana,
-        })).collect::<Vec<_>>(),
-
-        "workfiles": card.workfiles.iter().map(|f| {
-            let download_filename = f.filename.as_deref().unwrap_or("");
-            json!({
-                "id": f.id,
-                "filename": download_filename,
-                "filesize": f.filesize,
-                "filetype": f.filetype.as_deref().unwrap_or(""),
-                "filetype_id": f.filetype_id,
-                "is_html": f.is_html,
-                "compresstype": f.compresstype.as_deref().unwrap_or(""),
-                "charset": f.charset.as_deref().unwrap_or(""),
-                "file_encoding": f.file_encoding.as_deref().unwrap_or(""),
-                "url": f.url.as_deref().unwrap_or(""),
-                "download_url": workfile_download_url(f),
-                "download_display": workfile_download_display(f),
-                "registered_on": f.registered_on.as_deref().unwrap_or(""),
-                "last_updated_on": f.last_updated_on.as_deref().unwrap_or(""),
+    Ok(serde_json::to_value(CardContext {
+        page_title: format!("図書カード：{} | 青空文庫", card.title),
+        bgcolor,
+        work_id: card.work_id,
+        person_id: card.person_id,
+        first_author_id,
+        title: &card.title,
+        booklog_url,
+        voyger_url,
+        airzoshi_url,
+        rodoku_url,
+        title_kana: card.title_kana.as_deref().unwrap_or(""),
+        subtitle: card.subtitle.as_deref().unwrap_or(""),
+        subtitle_kana: card.subtitle_kana.as_deref().unwrap_or(""),
+        original_title: card.original_title.as_deref().unwrap_or(""),
+        collection: card.collection.as_deref().unwrap_or(""),
+        collection_kana: card.collection_kana.as_deref().unwrap_or(""),
+        kana_type: card.kana_type.as_deref().unwrap_or(""),
+        started_on: card.started_on.as_deref().unwrap_or(""),
+        note: card
+            .note
+            .as_ref()
+            .map(|n| cleanup_note(n))
+            .unwrap_or_default(),
+        first_appearance: card.first_appearance.as_deref().unwrap_or(""),
+        description: card.description.as_deref().map(nl2br).unwrap_or_default(),
+        has_copyright: card.has_copyright(),
+        card_path: super::card_relative_path(card.person_id, card.work_id),
+        xhtml_url,
+        bibclasses_text,
+        authors: card
+            .authors
+            .iter()
+            .map(|a| Author {
+                id: a.id,
+                name: &a.name,
+                name_kana: &a.name_kana,
+                copyright_flag: a.copyright_flag,
             })
-        }).collect::<Vec<_>>(),
-
-        "original_books": card.original_books.iter().enumerate().map(|(i, b)| json!({
-            "is_first": i == 0,
-            "title": &b.title,
-            "publisher": b.publisher.as_deref().unwrap_or(""),
-            "first_pubdate": b.first_pubdate.as_deref().unwrap_or(""),
-            "input_edition": b.input_edition.as_deref().unwrap_or(""),
-            "proof_edition": b.proof_edition.as_deref().unwrap_or(""),
-            "booktype": b.booktype.as_deref().unwrap_or(""),
-            "booktype_id": b.booktype_id,
-        })).collect::<Vec<_>>(),
-
-        "work_workers": card.work_workers.iter().map(|w| json!({
-            "name": w.name.as_deref().unwrap_or(""),
-            "role": w.role.as_deref().unwrap_or(""),
-        })).collect::<Vec<_>>(),
-
-        "bibclasses": card.bibclasses.iter().map(|b| json!({
-            "name": &b.name,
-            "num": &b.num,
-            "note": b.note.as_deref().unwrap_or(""),
-        })).collect::<Vec<_>>(),
-
-        "work_people_details": card.work_people_details.iter().enumerate().map(|(i, wp)| json!({
-            "index": i,
-            "is_first": i == 0,
-            "role_name": &wp.role_name,
-            "person_id": wp.person_id,
-            "name": &wp.name,
-            "name_kana": &wp.name_kana,
-            "name_en": wp.name_en.as_deref().unwrap_or(""),
-            "born_on": wp.born_on.as_deref().unwrap_or(""),
-            "died_on": wp.died_on.as_deref().unwrap_or(""),
-            "description": wp.description.as_deref().map(nl2br).unwrap_or_default(),
-        })).collect::<Vec<_>>(),
-
-        "sites": card.sites.iter().map(|s| json!({
-            "name": s.name.as_deref().unwrap_or(""),
-            "url": s.url.as_deref().unwrap_or(""),
-        })).collect::<Vec<_>>(),
-    });
-
-    Ok(ctx)
+            .collect(),
+        translators: card.translators.iter().map(Contributor::from).collect(),
+        editors: card.editors.iter().map(Contributor::from).collect(),
+        workfiles: card.workfiles.iter().map(Workfile::from).collect(),
+        original_books: card
+            .original_books
+            .iter()
+            .enumerate()
+            .map(|(i, b)| OriginalBook {
+                is_first: i == 0,
+                title: &b.title,
+                publisher: b.publisher.as_deref().unwrap_or(""),
+                first_pubdate: b.first_pubdate.as_deref().unwrap_or(""),
+                input_edition: b.input_edition.as_deref().unwrap_or(""),
+                proof_edition: b.proof_edition.as_deref().unwrap_or(""),
+                booktype: b.booktype.as_deref().unwrap_or(""),
+                booktype_id: b.booktype_id,
+            })
+            .collect(),
+        work_workers: card
+            .work_workers
+            .iter()
+            .map(|w| WorkWorker {
+                name: w.name.as_deref().unwrap_or(""),
+                role: w.role.as_deref().unwrap_or(""),
+            })
+            .collect(),
+        bibclasses: card
+            .bibclasses
+            .iter()
+            .map(|b| Bibclass {
+                name: &b.name,
+                num: &b.num,
+                note: b.note.as_deref().unwrap_or(""),
+            })
+            .collect(),
+        work_people_details: card
+            .work_people_details
+            .iter()
+            .enumerate()
+            .map(|(i, wp)| WorkPersonDetail {
+                index: i,
+                is_first: i == 0,
+                role_name: &wp.role_name,
+                person_id: wp.person_id,
+                name: &wp.name,
+                name_kana: &wp.name_kana,
+                name_en: wp.name_en.as_deref().unwrap_or(""),
+                born_on: wp.born_on.as_deref().unwrap_or(""),
+                died_on: wp.died_on.as_deref().unwrap_or(""),
+                description: wp.description.as_deref().map(nl2br).unwrap_or_default(),
+            })
+            .collect(),
+        sites: card
+            .sites
+            .iter()
+            .map(|s| Site {
+                name: s.name.as_deref().unwrap_or(""),
+                url: s.url.as_deref().unwrap_or(""),
+            })
+            .collect(),
+    })?)
 }
 
 /// Clean up note field (remove old link.js references, etc.)

@@ -1,50 +1,104 @@
 use anyhow::Result;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
-use super::{build_column_nav, build_kana_all};
-use crate::data::models::PersonAllIndexData;
+use super::{ColumnNav, KanaAnchor, Section, build_column_nav, build_kana_all};
+use crate::data::models::{PersonAllIndexData, PersonAllItem};
+
+/// A person of a per-column 登録全作家 page.
+#[derive(Serialize)]
+struct Person<'a> {
+    id: i64,
+    name: &'a str,
+    published_count: i64,
+    unpublished_count: i64,
+    copyright_flag: bool,
+}
+
+/// A person of the consolidated pages, which also show the total.
+#[derive(Serialize)]
+struct PersonWithTotal<'a> {
+    id: i64,
+    name: &'a str,
+    published_count: i64,
+    unpublished_count: i64,
+    total_count: i64,
+    copyright_flag: bool,
+}
+
+impl<'a> From<&'a PersonAllItem> for Person<'a> {
+    fn from(p: &'a PersonAllItem) -> Self {
+        Person {
+            id: p.id,
+            name: &p.name,
+            published_count: p.published_count,
+            unpublished_count: p.unpublished_count,
+            copyright_flag: p.copyright_flag,
+        }
+    }
+}
+
+impl<'a> From<&'a PersonAllItem> for PersonWithTotal<'a> {
+    fn from(p: &'a PersonAllItem) -> Self {
+        PersonWithTotal {
+            id: p.id,
+            name: &p.name,
+            published_count: p.published_count,
+            unpublished_count: p.unpublished_count,
+            total_count: p.total_count,
+            copyright_flag: p.copyright_flag,
+        }
+    }
+}
+
+/// The data of a per-column page (`contracts/indexes/person_all_index.ntzc`).
+#[derive(Serialize)]
+struct PersonAllIndexContext<'a> {
+    page_title: String,
+    bgcolor: &'static str,
+    kana_column: &'a str,
+    column_display: &'a str,
+    sections: Vec<Section<'a, Person<'a>>>,
+    column_nav: Vec<ColumnNav>,
+}
+
+/// The data of the two consolidated pages (`contracts/indexes/person_all_{consolidated,all}.ntzc`).
+#[derive(Serialize)]
+struct PersonAllConsolidatedContext<'a> {
+    page_title: &'static str,
+    bgcolor: &'static str,
+    kana_all: Vec<KanaAnchor<'a>>,
+    sections: Vec<Section<'a, PersonWithTotal<'a>>>,
+    column_nav: Vec<ColumnNav>,
+}
 
 pub fn build_person_all_index_context(data: &PersonAllIndexData) -> Result<Value> {
     // For "zz" column (empty column_display), Rails renders no sections on per-column page.
     // The sections data is still used by the consolidated page builder.
-    let sections: Vec<Value> = if data.column_display.is_empty() {
+    let sections = if data.column_display.is_empty() {
         vec![]
     } else {
         data.sections
             .iter()
-            .map(|s| {
-                let people: Vec<Value> = s
-                    .people
-                    .iter()
-                    .map(|p| {
-                        json!({
-                            "id": p.id,
-                            "name": p.name,
-                            "published_count": p.published_count,
-                            "unpublished_count": p.unpublished_count,
-                            "copyright_flag": p.copyright_flag,
-                        })
-                    })
-                    .collect();
-                json!({
-                    "kana_char": s.kana_char,
-                    "section_index": s.section_index,
-                    "people": people,
-                })
+            .map(|s| Section {
+                kana_char: &s.kana_char,
+                section_index: s.section_index,
+                people: s.people.iter().map(Person::from).collect(),
             })
             .collect()
     };
 
-    let column_nav = build_column_nav(Some(&data.kana_column));
-
-    Ok(json!({
-        "page_title": format!("登録全作家　作家リスト：{}行 | 青空文庫", data.column_display),
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "kana_column": data.kana_column,
-        "column_display": data.column_display,
-        "sections": sections,
-        "column_nav": column_nav,
-    }))
+    Ok(serde_json::to_value(PersonAllIndexContext {
+        page_title: format!(
+            "登録全作家　作家リスト：{}行 | 青空文庫",
+            data.column_display
+        ),
+        bgcolor: crate::tailwind::bgcolor::DEFAULT,
+        kana_column: &data.kana_column,
+        column_display: &data.column_display,
+        sections,
+        column_nav: build_column_nav(Some(&data.kana_column)),
+    })?)
 }
 
 pub fn person_all_index_filename(kana_column: &str) -> String {
@@ -52,73 +106,50 @@ pub fn person_all_index_filename(kana_column: &str) -> String {
 }
 
 /// 全列の section をマージし section_index を振り直す (集約ページ共通)。
-fn merge_all_sections(all_data: &[PersonAllIndexData]) -> Vec<Value> {
-    let mut all_sections: Vec<Value> = Vec::new();
-    let mut section_index = 1;
+fn merge_all_sections(all_data: &[PersonAllIndexData]) -> Vec<Section<'_, PersonWithTotal<'_>>> {
+    all_data
+        .iter()
+        .flat_map(|data| &data.sections)
+        .enumerate()
+        .map(|(i, s)| Section {
+            kana_char: &s.kana_char,
+            section_index: i + 1,
+            people: s.people.iter().map(PersonWithTotal::from).collect(),
+        })
+        .collect()
+}
 
-    for data in all_data {
-        for s in &data.sections {
-            let people: Vec<Value> = s
-                .people
-                .iter()
-                .map(|p| {
-                    json!({
-                        "id": p.id,
-                        "name": p.name,
-                        "published_count": p.published_count,
-                        "unpublished_count": p.unpublished_count,
-                        "total_count": p.total_count,
-                        "copyright_flag": p.copyright_flag,
-                    })
-                })
-                .collect();
-            all_sections.push(json!({
-                "kana_char": s.kana_char,
-                "section_index": section_index,
-                "people": people,
-            }));
-            section_index += 1;
-        }
-    }
-
-    all_sections
+/// The consolidated pages differ only in their title; the footer marks 「あ」 as the
+/// current column, as the original site does.
+fn consolidated_context(
+    page_title: &'static str,
+    all_data: &[PersonAllIndexData],
+) -> Result<Value> {
+    let sections = merge_all_sections(all_data);
+    Ok(serde_json::to_value(PersonAllConsolidatedContext {
+        page_title,
+        bgcolor: crate::tailwind::bgcolor::DEFAULT,
+        kana_all: build_kana_all(&sections),
+        sections,
+        column_nav: build_column_nav(Some("a")),
+    })?)
 }
 
 /// Build context for the consolidated person_all.html page (公開中, all columns merged)
 pub fn build_person_all_consolidated_context(all_data: &[PersonAllIndexData]) -> Result<Value> {
-    let all_sections = merge_all_sections(all_data);
-    let kana_all = build_kana_all(&all_sections);
-    // 集約ページのフッターも本家同様「あ」を現在列として強調する。
-    let column_nav = build_column_nav(Some("a"));
-
-    Ok(json!({
-        "page_title": "公開中　作家リスト：全て | 青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "kana_all": kana_all,
-        "sections": all_sections,
-        "column_nav": column_nav,
-    }))
+    consolidated_context("公開中　作家リスト：全て | 青空文庫", all_data)
 }
 
 /// Build context for the consolidated person_all_all.html page (登録全作家, all columns merged).
 /// 本家 https://www.aozora.gr.jp/index_pages/person_all_all.html に相当する。
 pub fn build_person_all_all_context(all_data: &[PersonAllIndexData]) -> Result<Value> {
-    let all_sections = merge_all_sections(all_data);
-    let kana_all = build_kana_all(&all_sections);
-    let column_nav = build_column_nav(Some("a"));
-
-    Ok(json!({
-        "page_title": "登録全作家　作家リスト：全て | 青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::DEFAULT,
-        "kana_all": kana_all,
-        "sections": all_sections,
-        "column_nav": column_nav,
-    }))
+    consolidated_context("登録全作家　作家リスト：全て | 青空文庫", all_data)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn render(footer: &str, current: Option<&str>) -> String {
         let tmpl = natsuzora::Template::parse(footer).unwrap();

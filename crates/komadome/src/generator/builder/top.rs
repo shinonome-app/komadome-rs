@@ -1,55 +1,79 @@
 use anyhow::Result;
-use serde_json::{Value, json};
+use serde::Serialize;
+use serde_json::Value;
 
 use crate::data::models::TopPageData;
 
+/// The data of the top page (`contracts/top/index.ntzc`).
+#[derive(Serialize)]
+struct TopContext<'a> {
+    page_title: &'static str,
+    bgcolor: &'static str,
+    new_works: Vec<NewWork<'a>>,
+    new_works_published_on: &'a str,
+    latest_news_published_on: &'a str,
+    topics: Vec<Topic<'a>>,
+    works_count: i64,
+    works_copyright_count: i64,
+    works_noncopyright_count: i64,
+    editable_content_html: String,
+}
+
+#[derive(Serialize)]
+struct NewWork<'a> {
+    work_id: i64,
+    title: &'a str,
+    subtitle: &'a str,
+    author_text: &'a str,
+    card_person_dir: String,
+}
+
+#[derive(Serialize)]
+struct Topic<'a> {
+    id: i64,
+    anchor: String,
+    title: &'a str,
+    published_on: &'a str,
+    year: i32,
+}
+
 /// Build context for the top page (index.html)
 pub fn build_top_context(data: &TopPageData) -> Result<Value> {
-    let new_works: Vec<Value> = data
-        .new_works
-        .iter()
-        .map(|w| {
-            let card_person_dir = w
-                .card_person_id
-                .map(super::card_person_dir)
-                .unwrap_or_default();
-            json!({
-                "work_id": w.work_id,
-                "title": &w.title,
-                "subtitle": w.subtitle.as_deref().unwrap_or(""),
-                "author_text": w.author_text.as_deref().unwrap_or(""),
-                "card_person_dir": card_person_dir,
+    let mut ctx = TopContext {
+        page_title: "青空文庫",
+        bgcolor: crate::tailwind::bgcolor::WHITE,
+        new_works: data
+            .new_works
+            .iter()
+            .map(|w| NewWork {
+                work_id: w.work_id,
+                title: &w.title,
+                subtitle: w.subtitle.as_deref().unwrap_or(""),
+                author_text: w.author_text.as_deref().unwrap_or(""),
+                card_person_dir: w
+                    .card_person_id
+                    .map(super::card_person_dir)
+                    .unwrap_or_default(),
             })
-        })
-        .collect();
-
-    let topics: Vec<Value> = data
-        .topics
-        .iter()
-        .map(|t| {
-            let anchor = super::news_anchor(t.id);
-            json!({
-                "id": t.id,
-                "anchor": anchor,
-                "title": &t.title,
-                "published_on": t.published_on.as_deref().unwrap_or(""),
-                "year": t.year.unwrap_or(0),
+            .collect(),
+        new_works_published_on: data.new_works_published_on.as_deref().unwrap_or(""),
+        latest_news_published_on: data.latest_news_published_on.as_deref().unwrap_or(""),
+        topics: data
+            .topics
+            .iter()
+            .map(|t| Topic {
+                id: t.id,
+                anchor: super::news_anchor(t.id),
+                title: &t.title,
+                published_on: t.published_on.as_deref().unwrap_or(""),
+                year: t.year.unwrap_or(0),
             })
-        })
-        .collect();
-
-    let mut ctx = json!({
-        "page_title": "青空文庫",
-        "bgcolor": crate::tailwind::bgcolor::WHITE,
-        "new_works": new_works,
-        "new_works_published_on": data.new_works_published_on.as_deref().unwrap_or(""),
-        "latest_news_published_on": data.latest_news_published_on.as_deref().unwrap_or(""),
-        "topics": topics,
-        "works_count": data.works_count,
-        "works_copyright_count": data.works_copyright_count,
-        "works_noncopyright_count": data.works_noncopyright_count,
-        "editable_content_html": "",
-    });
+            .collect(),
+        works_count: data.works_count,
+        works_copyright_count: data.works_copyright_count,
+        works_noncopyright_count: data.works_noncopyright_count,
+        editable_content_html: String::new(),
+    };
 
     // Render the natsuzora fragment edited in shinonome admin with the base
     // context. a template without `Partials` keeps {[!include]} disabled,
@@ -60,15 +84,16 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
         .as_deref()
         .filter(|s| !s.trim().is_empty())
     {
-        match natsuzora::Template::parse(src).and_then(|t| t.render(&ctx)) {
-            Ok(html) => ctx["editable_content_html"] = Value::String(html),
+        let base = serde_json::to_value(&ctx)?;
+        match natsuzora::Template::parse(src).and_then(|t| t.render(&base)) {
+            Ok(html) => ctx.editable_content_html = html,
             Err(e) => {
                 eprintln!("WARN: editable_content render failed; falling back to /top/body: {e}")
             }
         }
     }
 
-    Ok(ctx)
+    Ok(serde_json::to_value(ctx)?)
 }
 
 #[cfg(test)]
