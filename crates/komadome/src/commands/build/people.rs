@@ -6,7 +6,7 @@ use super::BuildStats;
 use super::runner;
 use super::write_if_changed;
 use crate::config::Config;
-use crate::data::loader::JsonlIterator;
+use crate::data::loader::{find_jsonl, load_jsonl};
 use crate::data::models::PersonPageData;
 use crate::generator::builder::person;
 use crate::generator::templates::TemplateRegistry;
@@ -30,10 +30,8 @@ pub fn build_people_internal(
 
     // Read all people into memory for parallel processing.
     // person_id=0 ("著者なし" placeholder) は public 公開対象から除外する。
-    let people: Vec<PersonPageData> = JsonlIterator::new(&people_path)?
-        .filter_map(|r| r.ok())
-        .filter(|p: &PersonPageData| p.person.id != 0)
-        .collect();
+    let mut people: Vec<PersonPageData> = load_jsonl(&people_path)?;
+    people.retain(|p| p.person.id != 0);
 
     runner::render_each(
         &people,
@@ -78,10 +76,9 @@ pub fn build_single_person(
 ) -> Result<()> {
     let people_path = config.data.directory.join("person_pages.jsonl");
 
-    let person_data: PersonPageData = JsonlIterator::new(&people_path)?
-        .filter_map(|r| r.ok())
-        .find(|p: &PersonPageData| p.person.id == person_id)
-        .with_context(|| format!("Person not found: {person_id}"))?;
+    let person_data: PersonPageData =
+        find_jsonl(&people_path, |p: &PersonPageData| p.person.id == person_id)?
+            .with_context(|| format!("Person not found: {person_id}"))?;
 
     build_person(config, templates, &person_data)
 }

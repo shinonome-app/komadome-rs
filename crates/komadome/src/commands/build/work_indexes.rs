@@ -6,7 +6,7 @@ use super::BuildStats;
 use super::runner;
 use super::write_if_changed;
 use crate::config::Config;
-use crate::data::loader::JsonlIterator;
+use crate::data::loader::load_jsonl;
 use crate::data::models::WorkIndexData;
 use crate::generator::builder::work_index;
 use crate::generator::templates::TemplateRegistry;
@@ -29,9 +29,7 @@ pub fn build_work_indexes_internal(
     let pb = runner::styled_bar(multi, "work_idx", "40.yellow/white", total as u64);
 
     // Read all indexes into memory for parallel processing
-    let indexes: Vec<WorkIndexData> = JsonlIterator::new(&indexes_path)?
-        .filter_map(|r| r.ok())
-        .collect();
+    let indexes: Vec<WorkIndexData> = load_jsonl(&indexes_path)?;
 
     runner::render_each(
         &indexes,
