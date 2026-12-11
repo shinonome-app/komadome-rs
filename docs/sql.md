@@ -16,10 +16,10 @@ CI と Docker は DB を持たないので、`SQLX_OFFLINE=true` で `.sqlx/` �
 
 SQL かスキーマを変えたら、メタデータを作り直してコミットする:
 
-    cargo install sqlx-cli --version 0.8.6 --no-default-features --features postgres,rustls --locked
+    cargo install sqlx-cli --version 0.9.1 --no-default-features --features postgres,rustls
     DATABASE_URL=postgres://localhost/shinonome_development cargo sqlx prepare --workspace
 
-(`sqlx-cli` の版は、Cargo.lock の sqlx に合わせる。) 作り直さないと、オフラインのビルドは
+(`sqlx-cli` の版は、Cargo.lock の sqlx に合わせる。0.9 の sqlx-cli は `--locked` で入れられない。) 作り直さないと、オフラインのビルドは
 `no cached data for this query` で失敗する。
 
 `cargo sqlx prepare --workspace --check` は、`.sqlx/` が古いと失敗する。CI (ci.yml の sqlx ジョブ) は、

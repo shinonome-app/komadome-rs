@@ -7,7 +7,7 @@
 
 ### 1) build Rust binary
 
-FROM rust:1.88-bookworm AS builder
+FROM rust:1.94-bookworm AS builder
 WORKDIR /build
 COPY . .
 # DB なしでビルドする: sqlx のマクロは、コミットした .sqlx/ のメタデータで SQL を検査する。

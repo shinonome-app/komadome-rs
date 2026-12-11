@@ -109,7 +109,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
         "#
     );
-    let work_rows: Vec<PersonWorkRow> = sqlx::query_as(&published_sql)
+    let work_rows: Vec<PersonWorkRow> = sqlx::query_as(sqlx::AssertSqlSafe(published_sql))
         .bind(&person_ids)
         .bind(today)
         .fetch_all(pool)
@@ -135,11 +135,12 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
         "#
     );
-    let unpublished_work_rows: Vec<PersonWorkRow> = sqlx::query_as(&unpublished_sql)
-        .bind(&person_ids)
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let unpublished_work_rows: Vec<PersonWorkRow> =
+        sqlx::query_as(sqlx::AssertSqlSafe(unpublished_sql))
+            .bind(&person_ids)
+            .bind(today)
+            .fetch_all(pool)
+            .await?;
 
     // Fetch all work_people for published and unpublished works (for work_people field)
     let all_work_ids: Vec<i64> = work_rows

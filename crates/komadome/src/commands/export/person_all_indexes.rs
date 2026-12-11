@@ -113,7 +113,7 @@ async fn fetch_all_people(
             WHERE p.sortkey {kana_op} $1
             "#
     );
-    let people = sqlx::query_as::<_, PersonRow>(&sql)
+    let people = sqlx::query_as::<_, PersonRow>(sqlx::AssertSqlSafe(sql))
         .bind(&pattern)
         .bind(today)
         .fetch_all(pool)
