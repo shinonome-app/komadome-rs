@@ -55,7 +55,7 @@ fn build_work_index(
 ) -> Result<()> {
     let ctx = work_index::build_work_index_context(data)?;
 
-    let html = templates.render("indexes/works", ctx).with_context(|| {
+    let html = templates.render("indexes/works", &ctx).with_context(|| {
         format!(
             "Failed to render work index {}/{}",
             data.kana_symbol, data.pagination.page

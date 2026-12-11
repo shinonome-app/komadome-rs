@@ -51,7 +51,7 @@ fn build_person_index(
     let ctx = person_index::build_person_index_context(data)?;
 
     let html = templates
-        .render("indexes/people", ctx)
+        .render("indexes/people", &ctx)
         .with_context(|| format!("Failed to render person index {}", data.kana_column))?;
 
     let filename = person_index::person_index_filename(&data.kana_column);

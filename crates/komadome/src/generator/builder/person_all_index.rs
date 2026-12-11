@@ -121,9 +121,8 @@ mod tests {
     use super::*;
 
     fn render(footer: &str, current: Option<&str>) -> String {
-        let tmpl =
-            natsuzora::Natsuzora::parse_with_includes(footer, std::path::Path::new(".")).unwrap();
-        tmpl.render(json!({ "column_nav": build_column_nav(current) }))
+        let tmpl = natsuzora::Template::parse(footer).unwrap();
+        tmpl.render(&json!({ "column_nav": build_column_nav(current) }))
             .unwrap()
     }
 
@@ -176,7 +175,7 @@ mod tests {
         let data: PersonAllIndexData =
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let ctx = build_person_all_all_context(&[data]).unwrap();
-        let html = registry.render("indexes/person_all_all", ctx).unwrap();
+        let html = registry.render("indexes/person_all_all", &ctx).unwrap();
 
         assert!(html.contains("登録全作家　作家リスト：全て"));
         // 著者行は (公開中：N、作業中：M)

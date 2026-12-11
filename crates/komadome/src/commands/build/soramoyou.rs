@@ -42,7 +42,7 @@ pub fn build_soramoyou_internal(
                 // Current year -> index template
                 let ctx = soramoyou::build_soramoyou_index_context(data, current_year)?;
                 let html = templates
-                    .render("soramoyou/index", ctx)
+                    .render("soramoyou/index", &ctx)
                     .with_context(|| "Failed to render soramoyou index page")?;
                 let filename = soramoyou::soramoyou_index_filename();
                 fs::write(soramoyou_dir.join(&filename), &html)?;
@@ -52,7 +52,7 @@ pub fn build_soramoyou_internal(
             } else {
                 // Past year -> year template
                 let ctx = soramoyou::build_soramoyou_year_context(data)?;
-                let html = templates.render("soramoyou/year", ctx).with_context(|| {
+                let html = templates.render("soramoyou/year", &ctx).with_context(|| {
                     format!("Failed to render soramoyou year page {}", data.year)
                 })?;
                 let filename = soramoyou::soramoyou_year_filename(data.year);

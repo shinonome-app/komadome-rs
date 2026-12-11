@@ -48,7 +48,7 @@ pub fn build_whatsnew_internal(
             if data.year.is_none() {
                 // Current year -> index template
                 let ctx = whatsnew::build_whatsnew_index_context(data, &today, &year_links)?;
-                let html = templates.render("whatsnew/index", ctx).with_context(|| {
+                let html = templates.render("whatsnew/index", &ctx).with_context(|| {
                     format!(
                         "Failed to render whatsnew index page {}",
                         data.pagination.page
@@ -60,7 +60,7 @@ pub fn build_whatsnew_internal(
                 // Past year -> year template
                 let year = data.year.unwrap();
                 let ctx = whatsnew::build_whatsnew_year_context(data, &today)?;
-                let html = templates.render("whatsnew/year", ctx).with_context(|| {
+                let html = templates.render("whatsnew/year", &ctx).with_context(|| {
                     format!(
                         "Failed to render whatsnew year page {}/{}",
                         year, data.pagination.page
