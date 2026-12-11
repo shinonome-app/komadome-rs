@@ -95,15 +95,14 @@ impl Kana {
         let first_char = kana.chars().next();
 
         for (symbol, kana_char) in ROMA2KANA {
-            if let Some(k) = kana_char {
-                if Some(*k) == first_char.map(|c| c.to_string()).as_deref() {
-                    if let Some(idx) = SYMBOLS.iter().position(|&s| s == *symbol) {
-                        return Self {
-                            symbol: symbol.to_string(),
-                            index: idx,
-                        };
-                    }
-                }
+            if let Some(k) = kana_char
+                && Some(*k) == first_char.map(|c| c.to_string()).as_deref()
+                && let Some(idx) = SYMBOLS.iter().position(|&s| s == *symbol)
+            {
+                return Self {
+                    symbol: symbol.to_string(),
+                    index: idx,
+                };
             }
         }
 

@@ -127,14 +127,14 @@ pub fn check_file(dir: &Path, spec: &DataFileSpec, sample_n: usize) -> FileRepor
     }
 
     // masters.json は日付検証など独自ロジックがあるので Masters::load も通す。
-    if spec.name == "masters.json" {
-        if let Err(e) = crate::data::masters::Masters::load(&path) {
-            report.findings.push(Finding {
-                severity: Severity::Error,
-                line: None,
-                message: format!("Masters::load 失敗: {e}"),
-            });
-        }
+    if spec.name == "masters.json"
+        && let Err(e) = crate::data::masters::Masters::load(&path)
+    {
+        report.findings.push(Finding {
+            severity: Severity::Error,
+            line: None,
+            message: format!("Masters::load 失敗: {e}"),
+        });
     }
 
     semantic_checks(spec, &values, &mut report);
@@ -278,16 +278,16 @@ fn semantic_checks(spec: &DataFileSpec, values: &[(usize, Value)], report: &mut 
         if let (Some(page), Some(total)) = (
             v.get("page").and_then(Value::as_u64),
             v.get("total_pages").and_then(Value::as_u64),
-        ) {
-            if total >= 1 && (page < 1 || page > total) {
-                push_capped(
-                    &mut report.findings,
-                    Severity::Error,
-                    Some(*line),
-                    format!("ページ範囲外: page={page} / total_pages={total}"),
-                    "ページ範囲外",
-                );
-            }
+        ) && total >= 1
+            && (page < 1 || page > total)
+        {
+            push_capped(
+                &mut report.findings,
+                Severity::Error,
+                Some(*line),
+                format!("ページ範囲外: page={page} / total_pages={total}"),
+                "ページ範囲外",
+            );
         }
     }
 }
@@ -342,12 +342,11 @@ fn scan_negative_counts(v: &Value, out: &mut Vec<String>) {
     match v {
         Value::Object(m) => {
             for (k, val) in m {
-                if k.contains("count") {
-                    if let Some(n) = val.as_i64() {
-                        if n < 0 {
-                            out.push(format!("{k}={n}"));
-                        }
-                    }
+                if k.contains("count")
+                    && let Some(n) = val.as_i64()
+                    && n < 0
+                {
+                    out.push(format!("{k}={n}"));
                 }
                 scan_negative_counts(val, out);
             }
