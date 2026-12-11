@@ -6,8 +6,10 @@ use std::sync::LazyLock;
 use crate::config::Config;
 
 /// Rails asset fingerprint pattern: `name-hexhash.ext` (hash is 8+ hex chars).
-static FINGERPRINT_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(.+)-[0-9a-f]{8,}(\.css(?:\.gz)?|\.js(?:\.gz)?)$").unwrap());
+static FINGERPRINT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^(.+)-[0-9a-f]{8,}(\.css(?:\.gz)?|\.js(?:\.gz)?)$")
+        .expect("the fingerprint pattern is a valid regex")
+});
 
 pub fn copy_assets(config: &Config) -> Result<()> {
     let assets_config = match &config.assets {
@@ -29,8 +31,7 @@ pub fn copy_assets(config: &Config) -> Result<()> {
             for entry in fs::read_dir(css_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() {
-                    let filename = path.file_name().unwrap();
+                if let (true, Some(filename)) = (path.is_file(), path.file_name()) {
                     let dest = assets_out.join(filename);
                     fs::copy(&path, &dest)?;
                     copied += 1;
@@ -80,8 +81,11 @@ pub fn copy_assets(config: &Config) -> Result<()> {
             for entry in fs::read_dir(zip_dir)? {
                 let entry = entry?;
                 let path = entry.path();
-                if path.is_file() && path.extension().is_some_and(|e| e == "zip") {
-                    let filename = path.file_name().unwrap();
+                if let (true, Some(filename), true) = (
+                    path.is_file(),
+                    path.file_name(),
+                    path.extension().is_some_and(|e| e == "zip"),
+                ) {
                     fs::copy(&path, index_pages_out.join(filename))?;
                     copied += 1;
                 }

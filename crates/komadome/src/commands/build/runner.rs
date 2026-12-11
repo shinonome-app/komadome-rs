@@ -24,7 +24,7 @@ pub fn styled_bar(multi: &MultiProgress, label: &str, bar_style: &str, len: u64)
             .template(&format!(
                 "[{label}] {{bar:{bar_style}}} {{pos}}/{{len}} ({{per_sec}})"
             ))
-            .unwrap()
+            .expect("the progress bar template is valid")
             .progress_chars("=> "),
     );
     pb

@@ -9,6 +9,15 @@ rust-version = "1.85"
 license = "MIT"
 authors = ["Masayoshi Takahashi"]
 
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+# A panic in the build should be a deliberate `expect` with a reason, not a stray unwrap.
+unwrap_used = "warn"
+dbg_macro = "warn"
+todo = "warn"
+
 [workspace.dependencies]
 # Template engine
 natsuzora = "0.6"

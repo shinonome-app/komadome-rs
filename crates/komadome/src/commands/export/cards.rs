@@ -263,7 +263,10 @@ impl WorkAssociations {
             bibclasses: collect_infos(bibclasses_by_work, work.id),
             sites: collect_infos(sites_by_work, work.id),
             work_people_details,
-            note: work.note.as_deref().map(remove_link_tag),
+            note: work
+                .note
+                .as_deref()
+                .map(crate::generator::builder::card::cleanup_note),
             person_ids,
         }
     }
@@ -470,14 +473,4 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     file.flush()?;
     println!("  -> {count} cards");
     Ok(count)
-}
-
-/// Remove legacy link.js tags from note HTML
-/// Ported from Ruby: Work#note_without_link_tag
-fn remove_link_tag(note: &str) -> String {
-    let re = regex::Regex::new(
-        r#"(<br\s*/?>)?<div id=?"?link"?></div><script[^>]*src="[^"]*link\.js"[^>]*></script>"#,
-    )
-    .unwrap();
-    re.replace_all(note, "").to_string()
 }
