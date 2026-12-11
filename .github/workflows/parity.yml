@@ -78,7 +78,7 @@ jobs:
       - name: Install Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.2'
+          ruby-version: '3.4.13'
           bundler-cache: true
           working-directory: komadome
 
@@ -167,7 +167,7 @@ jobs:
       - name: Install Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.4.2'
+          ruby-version: '3.4.13'
           bundler-cache: true
           working-directory: komadome
 
