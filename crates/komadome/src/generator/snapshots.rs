@@ -20,6 +20,7 @@ use super::builder::{
     card, list_inp, person, person_all_index, person_index, soramoyou, static_pages, top, whatsnew,
     wip_person_index, wip_work_index, work_index,
 };
+use super::contracts::ContractRegistry;
 use super::templates::TemplateRegistry;
 use crate::data::masters::Masters;
 use crate::data::models::{
@@ -215,5 +216,44 @@ fn every_template_has_a_snapshot() -> Result<()> {
         missing.is_empty(),
         "templates without a snapshot case: {missing:?}"
     );
+    Ok(())
+}
+
+/// The data each page is rendered from must satisfy the page's contract
+/// (`contracts/<template>.ntzc`): every key the contract lists is present, with the
+/// listed type. Keys the contract does not list are allowed here; a template that reads
+/// one is caught by `komadome validate` (CI runs it).
+#[test]
+fn contexts_satisfy_their_contracts() -> Result<()> {
+    let contracts = ContractRegistry::load(&manifest("../../contracts"))?;
+    let mut failures = Vec::new();
+
+    for (template, ctx) in cases()? {
+        let Some(contract) = contracts.get(template) else {
+            failures.push(format!("{template}: no contract"));
+            continue;
+        };
+        if let Err(e) = natsuzora_contract::validate(contract, &ctx) {
+            failures.push(format!("{template}: {e}"));
+        }
+    }
+
+    assert!(
+        failures.is_empty(),
+        "contexts that break their contracts:\n{}",
+        failures.join("\n")
+    );
+    Ok(())
+}
+
+#[test]
+fn every_contract_has_a_case() -> Result<()> {
+    let contracts = ContractRegistry::load(&manifest("../../contracts"))?;
+    let covered: BTreeSet<&str> = cases()?.into_iter().map(|(t, _)| t).collect();
+    let missing: Vec<&String> = contracts
+        .names()
+        .filter(|name| !covered.contains(name.as_str()))
+        .collect();
+    assert!(missing.is_empty(), "contracts without a case: {missing:?}");
     Ok(())
 }
