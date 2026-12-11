@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::masters::Masters;
@@ -56,7 +57,7 @@ pub fn build_whatsnew_internal(
                         )
                     })?;
                     let filename = whatsnew::whatsnew_index_filename(data.pagination.page);
-                    fs::write(index_pages_dir.join(&filename), html)?;
+                    write_if_changed(index_pages_dir.join(&filename), html)?;
                 }
                 Some(year) => {
                     // Past year -> year template
@@ -68,7 +69,7 @@ pub fn build_whatsnew_internal(
                         )
                     })?;
                     let filename = whatsnew::whatsnew_year_filename(year, data.pagination.page);
-                    fs::write(index_pages_dir.join(&filename), html)?;
+                    write_if_changed(index_pages_dir.join(&filename), html)?;
                 }
             }
             Ok(())

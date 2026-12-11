@@ -1,6 +1,7 @@
 use anyhow::{Context, Result};
 use std::fs;
 
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::{PersonAllIndexData, TopPageData, WipPersonIndexData};
@@ -16,14 +17,14 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
     let html = templates
         .render("indexes/top", &ctx)
         .with_context(|| "Failed to render index_top page")?;
-    fs::write(index_pages_dir.join("index_top.html"), html)?;
+    write_if_changed(index_pages_dir.join("index_top.html"), html)?;
 
     // index_all.html
     let ctx = static_pages::build_index_all_context()?;
     let html = templates
         .render("indexes/all", &ctx)
         .with_context(|| "Failed to render index_all page")?;
-    fs::write(index_pages_dir.join("index_all.html"), html)?;
+    write_if_changed(index_pages_dir.join("index_all.html"), html)?;
 
     // person_all.html (公開中 consolidated) と person_all_all.html (登録全作家 consolidated)
     let person_all_path = config.data.directory.join("person_all_indexes.jsonl");
@@ -34,13 +35,13 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
         let html = templates
             .render("indexes/person_all_consolidated", &ctx)
             .with_context(|| "Failed to render person_all consolidated page")?;
-        fs::write(index_pages_dir.join("person_all.html"), html)?;
+        write_if_changed(index_pages_dir.join("person_all.html"), html)?;
 
         let ctx = person_all_index::build_person_all_all_context(&all_data)?;
         let html = templates
             .render("indexes/person_all_all", &ctx)
             .with_context(|| "Failed to render person_all_all page")?;
-        fs::write(index_pages_dir.join("person_all_all.html"), html)?;
+        write_if_changed(index_pages_dir.join("person_all_all.html"), html)?;
     }
 
     // person_inp_all.html (consolidated WIP all-authors page)
@@ -51,7 +52,7 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
         let html = templates
             .render("indexes/person_inp_all_consolidated", &ctx)
             .with_context(|| "Failed to render person_inp_all consolidated page")?;
-        fs::write(index_pages_dir.join("person_inp_all.html"), html)?;
+        write_if_changed(index_pages_dir.join("person_inp_all.html"), html)?;
     }
 
     println!(
@@ -78,7 +79,7 @@ pub fn build_top_internal(config: &Config, templates: &TemplateRegistry) -> Resu
         .with_context(|| "Failed to render top page")?;
 
     let output_path = config.output.directory.join("index.html");
-    fs::write(&output_path, html)?;
+    write_if_changed(&output_path, html)?;
 
     println!("Built top page: index.html");
     Ok(())
