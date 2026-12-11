@@ -6,7 +6,7 @@ use super::BuildStats;
 use super::runner;
 use super::write_if_changed;
 use crate::config::Config;
-use crate::data::loader::JsonlIterator;
+use crate::data::loader::{find_jsonl, load_jsonl};
 use crate::data::masters::Masters;
 use crate::data::models::CardData;
 use crate::generator::builder::card;
@@ -32,10 +32,8 @@ pub fn build_cards_internal(
 
     // Read all cards into memory for parallel processing.
     // first_author.id == 0 ("著者なし" placeholder) は public 公開対象から除外する。
-    let cards: Vec<CardData> = JsonlIterator::new(&cards_path)?
-        .filter_map(|r| r.ok())
-        .filter(|c: &CardData| c.authors.first().map(|a| a.id).unwrap_or(c.person_id) != 0)
-        .collect();
+    let mut cards: Vec<CardData> = load_jsonl(&cards_path)?;
+    cards.retain(|c| c.authors.first().map(|a| a.id).unwrap_or(c.person_id) != 0);
 
     runner::render_each(
         &cards,
@@ -85,9 +83,7 @@ pub fn build_single_card(
 ) -> Result<()> {
     let cards_path = config.data.directory.join("cards.jsonl");
 
-    let card_data: CardData = JsonlIterator::new(&cards_path)?
-        .filter_map(|r| r.ok())
-        .find(|c: &CardData| c.work_id == work_id)
+    let card_data: CardData = find_jsonl(&cards_path, |c: &CardData| c.work_id == work_id)?
         .with_context(|| format!("Card not found: {work_id}"))?;
 
     build_card(config, masters, templates, &card_data)

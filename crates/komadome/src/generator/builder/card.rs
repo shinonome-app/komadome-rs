@@ -14,7 +14,7 @@ static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
         r#"(<br\s*/?>)?<div id=?"?link"?></div><script[^>]*src="[^"]*link\.js"[^>]*></script>"#,
     )
-    .unwrap()
+    .expect("the link.js pattern is a valid regex")
 });
 
 /// The data of a 図書カード page (`contracts/cards/show.ntzc`).
@@ -319,7 +319,7 @@ pub fn build_card_context(
 }
 
 /// Clean up note field (remove old link.js references, etc.)
-fn cleanup_note(note: &str) -> String {
+pub fn cleanup_note(note: &str) -> String {
     LINK_JS_SCRIPT_RE.replace_all(note, "").to_string()
 }
 

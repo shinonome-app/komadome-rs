@@ -47,7 +47,9 @@ pub fn run(config: &Config) -> Result<()> {
             continue;
         }
 
-        let contract = registry.get(name).unwrap();
+        let contract = registry
+            .get(name)
+            .expect("the name comes from the registry");
         let template_source = fs::read_to_string(&template_path)
             .with_context(|| format!("reading template {}", template_path.display()))?;
 

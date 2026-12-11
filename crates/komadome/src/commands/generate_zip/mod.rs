@@ -77,9 +77,15 @@ pub(super) fn write_pair(zip_dir: &Path, base_name: &str, csv_body_utf8: &[u8]) 
 
     println!(
         "  -> {} ({} bytes), {} ({} bytes)",
-        utf8_zip_path.file_name().unwrap().to_string_lossy(),
+        utf8_zip_path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy(),
         csv_body_utf8.len(),
-        sjis_zip_path.file_name().unwrap().to_string_lossy(),
+        sjis_zip_path
+            .file_name()
+            .unwrap_or_default()
+            .to_string_lossy(),
         csv_body_sjis.len(),
     );
     Ok(())

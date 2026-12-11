@@ -12,6 +12,23 @@ pub fn load_jsonl<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>> {
     JsonlIterator::new(path)?.collect()
 }
 
+/// The first record of a JSONL file that satisfies `predicate`, or `None`.
+///
+/// A line that cannot be read or parsed is an error even if it comes before
+/// the match, so a damaged file is not mistaken for a missing record.
+pub fn find_jsonl<T: DeserializeOwned>(
+    path: &Path,
+    mut predicate: impl FnMut(&T) -> bool,
+) -> Result<Option<T>> {
+    for record in JsonlIterator::new(path)? {
+        let record = record?;
+        if predicate(&record) {
+            return Ok(Some(record));
+        }
+    }
+    Ok(None)
+}
+
 /// Iterator over JSONL records (for streaming large files)
 pub struct JsonlIterator<T> {
     reader: BufReader<File>,
@@ -136,5 +153,35 @@ mod tests {
 
         let count = count_jsonl_lines(file.path()).unwrap();
         assert_eq!(count, 2);
+    }
+    fn jsonl(lines: &str) -> NamedTempFile {
+        let mut file = NamedTempFile::new().unwrap();
+        file.write_all(lines.as_bytes()).unwrap();
+        file
+    }
+
+    #[test]
+    fn find_jsonl_returns_the_first_match_or_none() {
+        let file = jsonl("{\"id\":1,\"name\":\"a\"}\n{\"id\":2,\"name\":\"b\"}\n");
+        let found = find_jsonl(file.path(), |r: &TestRecord| r.id == 2).unwrap();
+        assert_eq!(found.unwrap().name, "b");
+        assert!(
+            find_jsonl(file.path(), |r: &TestRecord| r.id == 9)
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_damaged_line_is_an_error_not_a_missing_record() {
+        // The match comes first; the damaged line after it is not read.
+        // A damaged line before it, or when nothing matches, must fail.
+        let file = jsonl("{\"id\":1,\"name\":\"a\"}\nnot json\n{\"id\":3,\"name\":\"c\"}\n");
+
+        let err = find_jsonl(file.path(), |r: &TestRecord| r.id == 3).unwrap_err();
+        assert!(format!("{err:#}").contains("line 2"), "{err:#}");
+
+        let err = load_jsonl::<TestRecord>(file.path()).unwrap_err();
+        assert!(format!("{err:#}").contains("line 2"), "{err:#}");
     }
 }
