@@ -4,7 +4,6 @@ use std::io::Write;
 use std::path::Path;
 
 use super::db_helpers;
-use super::db_helpers::{published_work_predicate, wip_work_predicate};
 use super::export_helpers::write_jsonl_line;
 use crate::data::models::{
     OtherBasePerson, Person, PersonPageData, PersonWorkInfo, SiteInfo, WorkPersonRef,
@@ -89,58 +88,9 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
     let person_ids: Vec<i64> = people.iter().map(|p| p.id).collect();
 
-    // Fetch published works for all people
-    let published = published_work_predicate("$2");
-    let published_sql = format!(
-        r#"
-        SELECT wp.person_id, w.id AS work_id, w.title, w.title_kana, w.subtitle,
-               w.sortkey, w.subtitle_kana,
-               r.name AS role_name, wp.role_id,
-               kt.name AS kana_type_name,
-               (SELECT wp2.person_id FROM work_people wp2
-                WHERE wp2.work_id = w.id AND wp2.role_id = 1
-                ORDER BY wp2.id LIMIT 1) AS card_person_id
-        FROM work_people wp
-        JOIN works w ON w.id = wp.work_id
-        LEFT JOIN roles r ON r.id = wp.role_id
-        LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-        WHERE wp.person_id = ANY($1)
-          AND {published}
-        ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
-        "#
-    );
-    let work_rows: Vec<PersonWorkRow> = sqlx::query_as(sqlx::AssertSqlSafe(published_sql))
-        .bind(&person_ids)
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
-
-    // Fetch unpublished works for all people
-    let wip = wip_work_predicate("$2");
-    let unpublished_sql = format!(
-        r#"
-        SELECT wp.person_id, w.id AS work_id, w.title, w.title_kana, w.subtitle,
-               w.sortkey, w.subtitle_kana,
-               r.name AS role_name, wp.role_id,
-               kt.name AS kana_type_name,
-               (SELECT wp2.person_id FROM work_people wp2
-                WHERE wp2.work_id = w.id AND wp2.role_id = 1
-                ORDER BY wp2.id LIMIT 1) AS card_person_id
-        FROM work_people wp
-        JOIN works w ON w.id = wp.work_id
-        LEFT JOIN roles r ON r.id = wp.role_id
-        LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-        WHERE wp.person_id = ANY($1)
-          AND {wip}
-        ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
-        "#
-    );
-    let unpublished_work_rows: Vec<PersonWorkRow> =
-        sqlx::query_as(sqlx::AssertSqlSafe(unpublished_sql))
-            .bind(&person_ids)
-            .bind(today)
-            .fetch_all(pool)
-            .await?;
+    // Fetch published and unpublished works for all people
+    let work_rows = fetch_works(pool, &person_ids, today, true).await?;
+    let unpublished_work_rows = fetch_works(pool, &person_ids, today, false).await?;
 
     // Fetch all work_people for published and unpublished works (for work_people field)
     let all_work_ids: Vec<i64> = work_rows
@@ -300,4 +250,22 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     file.flush()?;
     println!("  -> {count} people");
     Ok(count)
+}
+
+/// 作家の作品 (`queries/export/person_works.sql`)。`published` が true なら公開済み、false なら作業中。
+async fn fetch_works(
+    pool: &PgPool,
+    person_ids: &[i64],
+    today: chrono::NaiveDate,
+    published: bool,
+) -> Result<Vec<PersonWorkRow>> {
+    Ok(sqlx::query_file_as!(
+        PersonWorkRow,
+        "queries/export/person_works.sql",
+        person_ids,
+        today,
+        published
+    )
+    .fetch_all(pool)
+    .await?)
 }

@@ -1,0 +1,130 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 公開中の作品を、かな列ごとの 作品一覧 ページ用に取り出す。\n--\n-- $1: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\n-- $2: sortkey に当てる正規表現。\n-- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの (\"zz\" 列 = かな以外)。\n--     sortkey が NULL の作品は、どちらでも対象外 (NULL との比較は偽でも真でもない)。\n--\n-- 列名の末尾の \"!\" は NULL にならない、\"?\" は NULL になりうる、の印 (docs/sql.md)。\n-- 外部結合 (LEFT JOIN LATERAL) から来る列は、sqlx が NULL にならないと誤推定するので \"?\" で明示する。\nSELECT w.id AS \"id!\",\n       w.title AS \"title!\",\n       w.title_kana AS \"title_kana?\",\n       w.subtitle AS \"subtitle?\",\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"author_name!\",\n       p.id AS \"person_id?\",\n       p.id AS \"card_person_id?\",\n       kt.name AS \"kana_type?\",\n       (SELECT string_agg(CONCAT(COALESCE(pe2.last_name, ''), ' ', COALESCE(pe2.first_name, '')), ', ' ORDER BY wp2.id)\n        FROM work_people wp2\n        JOIN people pe2 ON pe2.id = wp2.person_id\n        WHERE wp2.work_id = w.id AND wp2.role_id = 1) AS \"author_text?\",\n       COALESCE((SELECT string_agg(CONCAT(COALESCE(op.last_name, ''), ' ', COALESCE(op.first_name, '')), ', ' ORDER BY wp3.id)\n        FROM work_people wp3\n        JOIN people pe3 ON pe3.id = wp3.person_id\n        JOIN base_people bp ON bp.person_id = pe3.id\n        JOIN people op ON op.id = bp.original_person_id\n        WHERE wp3.work_id = w.id AND wp3.role_id = 1), '') AS \"base_author_text!\",\n       COALESCE((SELECT string_agg(CONCAT(COALESCE(pe4.last_name, ''), ' ', COALESCE(pe4.first_name, '')), ', ' ORDER BY wp4.id)\n        FROM work_people wp4\n        JOIN people pe4 ON pe4.id = wp4.person_id\n        WHERE wp4.work_id = w.id AND wp4.role_id = 2), '') AS \"translator_text!\"\nFROM works w\nLEFT JOIN LATERAL (\n    SELECT pe.id, pe.last_name, pe.first_name\n    FROM work_people wp2\n    JOIN people pe ON pe.id = wp2.person_id\n    WHERE wp2.work_id = w.id AND wp2.role_id = 1\n    ORDER BY wp2.id\n    LIMIT 1\n) p ON true\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n  AND (w.sortkey ~ $2) = $3\nORDER BY w.sortkey, w.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "person_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "card_person_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "kana_type?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "author_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "base_author_text!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "translator_text!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      null,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "5121215a6f26ce404c96f0fbfced3c884b107ff3a7acca3a2a980a40a275c4cb"
+}

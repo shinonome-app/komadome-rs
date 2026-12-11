@@ -5,19 +5,20 @@
 -- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの ("zz" 列 = かな以外)。
 --     sortkey が NULL の作品は、どちらでも対象外 (NULL との比較は偽でも真でもない)。
 --
--- 列名の末尾の "!" は、sqlx に「NULL にならない」と伝える印 (COALESCE と CONCAT の結果)。
+-- 列名の末尾の "!" は NULL にならない、"?" は NULL になりうる、の印 (docs/sql.md)。
+-- 外部結合 (LEFT JOIN LATERAL) から来る列は、sqlx が NULL にならないと誤推定するので "?" で明示する。
 SELECT w.id AS "id!",
        w.title AS "title!",
-       w.title_kana,
-       w.subtitle,
+       w.title_kana AS "title_kana?",
+       w.subtitle AS "subtitle?",
        CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "author_name!",
-       p.id AS person_id,
-       p.id AS card_person_id,
-       kt.name AS kana_type,
+       p.id AS "person_id?",
+       p.id AS "card_person_id?",
+       kt.name AS "kana_type?",
        (SELECT string_agg(CONCAT(COALESCE(pe2.last_name, ''), ' ', COALESCE(pe2.first_name, '')), ', ' ORDER BY wp2.id)
         FROM work_people wp2
         JOIN people pe2 ON pe2.id = wp2.person_id
-        WHERE wp2.work_id = w.id AND wp2.role_id = 1) AS author_text,
+        WHERE wp2.work_id = w.id AND wp2.role_id = 1) AS "author_text?",
        COALESCE((SELECT string_agg(CONCAT(COALESCE(op.last_name, ''), ' ', COALESCE(op.first_name, '')), ', ' ORDER BY wp3.id)
         FROM work_people wp3
         JOIN people pe3 ON pe3.id = wp3.person_id

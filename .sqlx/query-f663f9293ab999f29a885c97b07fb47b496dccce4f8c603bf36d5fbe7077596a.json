@@ -1,0 +1,173 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作業中の作品を、かな列ごとの 作品一覧 ページ用に取り出す。\n-- $1: 基準日。\n-- $2: sortkey に当てる正規表現。\n-- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの (\"zz\" 列 = かな以外)。\n--     sortkey が NULL の作品は、どちらでも対象外。\nSELECT w.id, w.title, w.subtitle AS \"subtitle?\",\n       kt.name AS \"kana_type_name?\",\n       CONCAT(COALESCE(author_p.last_name, ''), ' ', COALESCE(author_p.first_name, '')) AS \"author_name?\",\n       author_p.id AS \"author_id?\",\n       CASE WHEN orig_p.id IS NULL THEN NULL\n            ELSE CONCAT(COALESCE(orig_p.last_name, ''), ' ', COALESCE(orig_p.first_name, ''))\n       END AS \"base_author_name?\",\n       translators.translator_text AS \"translator_text?\",\n       inputers.inputer_text AS \"inputer_text?\",\n       proofreaders.proofreader_text AS \"proofreader_text?\",\n       ws.name AS \"work_status_name?\",\n       w.started_on AS \"started_on?\",\n       teihon.title AS \"teihon_title?\",\n       teihon.publisher AS \"teihon_publisher?\",\n       teihon.input_edition AS \"teihon_input_edition?\"\nFROM works w\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nLEFT JOIN work_statuses ws ON ws.id = w.work_status_id\nLEFT JOIN LATERAL (\n    SELECT pe.id, pe.last_name, pe.first_name\n    FROM work_people wp2\n    JOIN people pe ON pe.id = wp2.person_id\n    WHERE wp2.work_id = w.id AND wp2.role_id = 1\n    ORDER BY wp2.id\n    LIMIT 1\n) author_p ON true\nLEFT JOIN base_people bp ON bp.person_id = author_p.id\nLEFT JOIN people orig_p ON orig_p.id = bp.original_person_id\nLEFT JOIN LATERAL (\n    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, '')), ', ') AS translator_text\n    FROM work_people wp2\n    JOIN people pe ON pe.id = wp2.person_id\n    WHERE wp2.work_id = w.id AND wp2.role_id = 2\n) translators ON true\nLEFT JOIN LATERAL (\n    SELECT string_agg(wk.name, '、') AS inputer_text\n    FROM work_workers ww\n    JOIN workers wk ON wk.id = ww.worker_id\n    WHERE ww.work_id = w.id AND ww.worker_role_id = 1\n) inputers ON true\nLEFT JOIN LATERAL (\n    SELECT string_agg(wk.name, '、') AS proofreader_text\n    FROM work_workers ww\n    JOIN workers wk ON wk.id = ww.worker_id\n    WHERE ww.work_id = w.id AND ww.worker_role_id = 2\n) proofreaders ON true\nLEFT JOIN LATERAL (\n    SELECT ob.title, ob.publisher, ob.input_edition\n    FROM original_books ob\n    WHERE ob.work_id = w.id AND ob.booktype_id = 1\n    ORDER BY ob.id\n    LIMIT 1\n) teihon ON true\nWHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))\n  AND (w.sortkey ~ $2) = $3\nORDER BY w.sortkey, w.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kana_type_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "author_id?",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "base_author_name?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "translator_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "inputer_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "proofreader_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 10,
+        "name": "work_status_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_statuses",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "started_on"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "teihon_title?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "teihon_publisher?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "teihon_input_edition?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "input_edition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      null,
+      false,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "f663f9293ab999f29a885c97b07fb47b496dccce4f8c603bf36d5fbe7077596a"
+}

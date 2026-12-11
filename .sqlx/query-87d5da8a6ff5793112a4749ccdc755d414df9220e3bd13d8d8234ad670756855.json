@@ -1,0 +1,42 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作業中の作品を持つ人物 (どの役割でも) と、その作品数。\n-- $1: 基準日。\nSELECT p.id AS \"id!\",\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"name!\",\n       COUNT(DISTINCT w.id) AS \"work_count!\"\nFROM people p\nJOIN work_people wp ON wp.person_id = p.id\nJOIN works w ON w.id = wp.work_id\nWHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))\nGROUP BY p.id, p.last_name, p.first_name\nHAVING COUNT(DISTINCT w.id) > 0\nORDER BY p.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "work_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "87d5da8a6ff5793112a4749ccdc755d414df9220e3bd13d8d8234ad670756855"
+}

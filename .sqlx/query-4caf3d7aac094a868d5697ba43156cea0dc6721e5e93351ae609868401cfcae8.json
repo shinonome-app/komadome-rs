@@ -1,0 +1,165 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作品と人物の一覧 (CSV zip)。\n-- $1: 基準日。\n-- $2: true なら公開済みの作品 (list_person_all)、false なら作業中の作品 (list_inp_person_all)。\nSELECT\n    p.id AS person_id,\n    CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"person_name!\",\n    w.id AS work_id,\n    w.title AS work_title,\n    kt.name AS \"kana_type_name?\",\n    COALESCE(\n        (SELECT string_agg(\n            CONCAT(COALESCE(p2.last_name, ''), ' ', COALESCE(p2.first_name, '')),\n            '、' ORDER BY wp2.id\n         )\n         FROM work_people wp2\n         JOIN people p2 ON p2.id = wp2.person_id\n         WHERE wp2.work_id = w.id AND wp2.role_id <> 1),\n        ''\n    ) AS \"not_author_text?\",\n    COALESCE(\n        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)\n         FROM work_workers ww\n         JOIN workers wkr ON wkr.id = ww.worker_id\n         WHERE ww.work_id = w.id AND ww.worker_role_id = 1),\n        ''\n    ) AS \"inputer_text?\",\n    COALESCE(\n        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)\n         FROM work_workers ww\n         JOIN workers wkr ON wkr.id = ww.worker_id\n         WHERE ww.work_id = w.id AND ww.worker_role_id = 2),\n        ''\n    ) AS \"proofreader_text?\",\n    ws.name AS \"work_status_name?\",\n    w.started_on AS \"started_on?\",\n    ob.title AS \"teihon_title?\",\n    ob.publisher AS \"teihon_publisher?\",\n    ob.input_edition AS \"teihon_input_edition?\",\n    ob.proof_edition AS \"teihon_proof_edition?\"\nFROM works w\nJOIN work_statuses ws ON ws.id = w.work_status_id\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nJOIN work_people wp ON wp.work_id = w.id\nJOIN people p ON p.id = wp.person_id\nLEFT JOIN LATERAL (\n    SELECT title, publisher, input_edition, proof_edition\n    FROM original_books\n    WHERE work_id = w.id AND booktype_id = 1\n    ORDER BY id\n    LIMIT 1\n) ob ON TRUE\nWHERE (($2::bool AND w.work_status_id = 1 AND w.started_on <= $1)\n  OR (NOT $2::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))))\n-- Ruby: order(:sortkey, :sortkey2, :id, 'people.sortkey')\n-- works has no sortkey2; AR が unqualified にして Postgres が people.sortkey2 に解決する。\nORDER BY w.sortkey, p.sortkey2, w.id, p.sortkey\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "person_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "person_name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "work_title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "kana_type_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "not_author_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "inputer_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "proofreader_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "work_status_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_statuses",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "started_on"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "teihon_title?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "teihon_publisher?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "teihon_input_edition?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "input_edition"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "teihon_proof_edition?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "proof_edition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      false,
+      true,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "4caf3d7aac094a868d5697ba43156cea0dc6721e5e93351ae609868401cfcae8"
+}

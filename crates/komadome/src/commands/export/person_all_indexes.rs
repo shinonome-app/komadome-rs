@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
 
-use super::db_helpers::{KANA_PATTERN, published_work_predicate, wip_work_predicate};
+use super::db_helpers::KANA_PATTERN;
 use super::export_helpers::{column_display, column_kana_chars, write_jsonl_line};
 use crate::data::models::{PersonAllIndexData, PersonAllItem, PersonAllSection};
 use crate::generator::kana::COLUMN_CHARS;
@@ -80,44 +80,20 @@ async fn fetch_all_people(
     // preserves this ordering, unlike GROUP BY which uses hash aggregation.
     // "zz" 列はカナ以外 (sortkey が KANA_PATTERN に一致しない = !~)、
     // 通常の列は sortkey が指定文字で始まる (LIKE) ものを集める。
-    let (kana_op, pattern) = if column_chars.is_empty() {
-        ("!~", KANA_PATTERN.to_string())
+    let (pattern, matches) = if column_chars.is_empty() {
+        (KANA_PATTERN.to_string(), false)
     } else {
-        ("LIKE", format!("{kana_char}%"))
+        (format!("{kana_char}%"), true)
     };
-    let published = published_work_predicate("$2");
-    let wip = wip_work_predicate("$2");
-    let sql = format!(
-        r#"
-            SELECT p.id,
-                   CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-                   (SELECT COUNT(DISTINCT w.id)
-                    FROM work_people wp
-                    JOIN works w ON w.id = wp.work_id
-                    WHERE wp.person_id = p.id
-                      AND {published}
-                   ) AS published_count,
-                   (SELECT COUNT(DISTINCT w.id)
-                    FROM work_people wp
-                    JOIN works w ON w.id = wp.work_id
-                    WHERE wp.person_id = p.id
-                      AND {wip}
-                   ) AS unpublished_count,
-                   (SELECT COUNT(DISTINCT w.id)
-                    FROM work_people wp
-                    JOIN works w ON w.id = wp.work_id
-                    WHERE wp.person_id = p.id
-                   ) AS total_count,
-                   p.copyright_flag
-            FROM people p
-            WHERE p.sortkey {kana_op} $1
-            "#
-    );
-    let people = sqlx::query_as::<_, PersonRow>(sqlx::AssertSqlSafe(sql))
-        .bind(&pattern)
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let people = sqlx::query_file_as!(
+        PersonRow,
+        "queries/export/person_all_indexes.sql",
+        pattern,
+        today,
+        matches
+    )
+    .fetch_all(pool)
+    .await?;
 
     Ok(people)
 }

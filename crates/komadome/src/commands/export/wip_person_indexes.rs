@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
 
-use super::db_helpers::{KANA_PATTERN, wip_work_predicate};
+use super::db_helpers::KANA_PATTERN;
 use super::export_helpers::{column_display, column_kana_chars, write_jsonl_line};
 use crate::data::models::{WipPersonIndexData, WipPersonItem, WipPersonSection};
 use crate::generator::kana::COLUMN_CHARS;
@@ -73,34 +73,20 @@ async fn fetch_wip_people(
     today: chrono::NaiveDate,
 ) -> Result<Vec<PersonRow>> {
     // "zz" 列はカナ以外 (!~)、通常の列は sortkey が指定文字で始まる (LIKE) ものを集める。
-    let (kana_op, pattern) = if column_chars.is_empty() {
-        ("!~", KANA_PATTERN.to_string())
+    let (pattern, matches) = if column_chars.is_empty() {
+        (KANA_PATTERN.to_string(), false)
     } else {
-        ("LIKE", format!("{kana_char}%"))
+        (format!("{kana_char}%"), true)
     };
-    let wip = wip_work_predicate("$2");
-    let sql = format!(
-        r#"
-            SELECT p.id,
-                   CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-                   COUNT(DISTINCT CASE
-                       WHEN {wip}
-                       THEN w.id
-                   END) AS unpublished_count,
-                   p.copyright_flag
-            FROM people p
-            LEFT JOIN work_people wp ON wp.person_id = p.id
-            LEFT JOIN works w ON w.id = wp.work_id
-            WHERE p.sortkey {kana_op} $1
-            GROUP BY p.id, p.last_name, p.first_name, p.copyright_flag, p.sortkey, p.sortkey2
-            ORDER BY p.sortkey, p.sortkey2, p.id
-            "#
-    );
-    let people = sqlx::query_as::<_, PersonRow>(sqlx::AssertSqlSafe(sql))
-        .bind(&pattern)
-        .bind(today)
-        .fetch_all(pool)
-        .await?;
+    let people = sqlx::query_file_as!(
+        PersonRow,
+        "queries/export/wip_person_indexes.sql",
+        pattern,
+        today,
+        matches
+    )
+    .fetch_all(pool)
+    .await?;
 
     Ok(people)
 }

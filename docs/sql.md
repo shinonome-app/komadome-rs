@@ -6,9 +6,17 @@ SQL は、プレースホルダ (`$1` ...) だけで書く。`format!` で SQL �
 
 ## NULL の印
 
-sqlx は、式 (`COALESCE`、`CONCAT` など) の結果を NULL かもしれないと見なす。NULL にならないものは、
-列名の別名の末尾に `!` を付ける (`AS "title!"`)。NULL になりうるのに Rust 側が `String` のままだと、コンパイルが通らない。
+sqlx は、カラムが NULL になるかを、DB に問い合わせて**推定**する。この推定は当てにならない。
+式 (`COALESCE`、`CONCAT`、`COUNT`) の結果は NULL かもしれないと見なされるうえ、`LEFT JOIN LATERAL` や
+外部結合から来る列を、NULL にならないと**誤って**推定することがある。その列が実際に NULL を返すと、
+実行時に `unexpected null; try decoding as an Option` で落ちる (開発データに、その行がなければ気付けない)。
 
+そこで、推定に頼らず、列名の別名で明示する:
+
+- `AS "title!"` : NULL にならない。Rust 側が `String` などの列。
+- `AS "title_kana?"` : NULL になりうる。Rust 側が `Option` の列は、**すべて** `?` を付ける。
+
+外部結合 (`LEFT JOIN`、`LEFT JOIN LATERAL`) から来る列は、とくに `?` を付け忘れないこと。
 ## ビルドと `.sqlx/`
 
 マクロは、検査のために、ビルド時に DB を見るか、`.sqlx/` に保存したメタデータを読む。
@@ -27,24 +35,9 @@ db/schema.sql を入れた Postgres 17 に対して実行する。
 
 ## 移行の状況
 
-`export/work_indexes.rs` だけがこの形。ほかは、`sqlx::query_as` に文字列で渡している。
+`export` と `generate_zip` の、`format!` で組み立てていた SQL は、すべて `queries/` のファイルになった。
+残りの `export/cards.rs`、`masters.rs`、`top.rs`、`whatsnew.rs` などは、まだ `sqlx::query_as` に
+文字列で渡している (これらも `query_file_as!` に移せる)。
 
-## スキーマ (`db/schema.sql`)
-
-komadome-rs は shinonome の DB を直接読む。スキーマの持ち主は shinonome (`db/schema.rb`) で、
-`db/schema.sql` はその写しである。`scripts/dump-schema.sh <shinonome のチェックアウト>` が、
-使い捨ての DB に schema.rb を読み込み、`pg_dump` (17) で取り出して作る。手では編集しない。
-
-- ci.yml の sqlx ジョブは、`db/schema.sql` を Postgres に入れ、`.sqlx/` が古くないかを見る。
-- schema-drift.yml は、毎日、shinonome の最新からスキーマを作り直し、`db/schema.sql` と比べる。
-  shinonome のスキーマが変わると失敗する。
-
-更新の手順 (shinonome のスキーマが変わったとき):
-
-    scripts/dump-schema.sh ../shinonome                # db/schema.sql を作り直す
-    createdb komadome_check && psql -d komadome_check -f db/schema.sql
-    DATABASE_URL=postgres://localhost/komadome_check cargo sqlx prepare --workspace
-    dropdb komadome_check
-
-`.sqlx/` は、開発用の DB ではなく、db/schema.sql を入れた DB から作る (開発用の DB は、
-shinonome の未公開の変更を含むことがあり、CI と食い違う)。
+「公開済み」「作業中」の規則 (`work_status_id` の述語) は、各 SQL に直接書いてある。
+`export/db_helpers.rs` のテストが、3 つの形のどれかであることを確かめる。
