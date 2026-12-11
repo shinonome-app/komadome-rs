@@ -1,6 +1,7 @@
 mod assets;
 mod cards;
 mod list_inp;
+mod output;
 mod people;
 mod person_indexes;
 mod runner;
@@ -9,6 +10,8 @@ mod static_pages;
 mod whatsnew;
 mod wip;
 mod work_indexes;
+
+use output::write_if_changed;
 
 use anyhow::Result;
 use indicatif::MultiProgress;

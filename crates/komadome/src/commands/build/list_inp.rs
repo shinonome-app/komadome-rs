@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::ListInpData;
@@ -49,7 +50,7 @@ pub fn build_list_inp_internal(
                     )
                 })?;
             let filename = list_inp::list_inp_filename(data.person_id, data.pagination.page);
-            fs::write(index_pages_dir.join(&filename), html)?;
+            write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
         |data| format!("list_inp {}/{}", data.person_id, data.pagination.page),

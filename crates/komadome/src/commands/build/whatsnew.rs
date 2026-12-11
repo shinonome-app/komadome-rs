@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::masters::Masters;
@@ -45,29 +46,31 @@ pub fn build_whatsnew_internal(
         stats,
         |s| &s.whatsnew_built,
         |data| {
-            if data.year.is_none() {
-                // Current year -> index template
-                let ctx = whatsnew::build_whatsnew_index_context(data, &today, &year_links)?;
-                let html = templates.render("whatsnew/index", &ctx).with_context(|| {
-                    format!(
-                        "Failed to render whatsnew index page {}",
-                        data.pagination.page
-                    )
-                })?;
-                let filename = whatsnew::whatsnew_index_filename(data.pagination.page);
-                fs::write(index_pages_dir.join(&filename), html)?;
-            } else {
-                // Past year -> year template
-                let year = data.year.unwrap();
-                let ctx = whatsnew::build_whatsnew_year_context(data, &today)?;
-                let html = templates.render("whatsnew/year", &ctx).with_context(|| {
-                    format!(
-                        "Failed to render whatsnew year page {}/{}",
-                        year, data.pagination.page
-                    )
-                })?;
-                let filename = whatsnew::whatsnew_year_filename(year, data.pagination.page);
-                fs::write(index_pages_dir.join(&filename), html)?;
+            match data.year {
+                None => {
+                    // Current year -> index template
+                    let ctx = whatsnew::build_whatsnew_index_context(data, &today, &year_links)?;
+                    let html = templates.render("whatsnew/index", &ctx).with_context(|| {
+                        format!(
+                            "Failed to render whatsnew index page {}",
+                            data.pagination.page
+                        )
+                    })?;
+                    let filename = whatsnew::whatsnew_index_filename(data.pagination.page);
+                    write_if_changed(index_pages_dir.join(&filename), html)?;
+                }
+                Some(year) => {
+                    // Past year -> year template
+                    let ctx = whatsnew::build_whatsnew_year_context(data, &today)?;
+                    let html = templates.render("whatsnew/year", &ctx).with_context(|| {
+                        format!(
+                            "Failed to render whatsnew year page {}/{}",
+                            year, data.pagination.page
+                        )
+                    })?;
+                    let filename = whatsnew::whatsnew_year_filename(year, data.pagination.page);
+                    write_if_changed(index_pages_dir.join(&filename), html)?;
+                }
             }
             Ok(())
         },

@@ -28,13 +28,13 @@ pub fn render(reports: &[FileReport], build_date: &str) -> String {
     h.push_str(STYLE);
     h.push_str("</head>\n<body>\n");
 
-    let _ = write!(
+    let _ = writeln!(
         h,
         "<header><h1>komadome-rs データ検査レポート</h1>\
          <p class=\"meta\">生成日: {date} ／ \
          <span class=\"ok\">OK {ok}</span> ・ \
          <span class=\"warn\">WARN {warn}</span> ・ \
-         <span class=\"err\">ERROR {err}</span> ／ 総レコード {rec}</p></header>\n",
+         <span class=\"err\">ERROR {err}</span> ／ 総レコード {rec}</p></header>",
         date = esc(build_date),
         ok = files_ok,
         warn = files_warn,
@@ -45,9 +45,9 @@ pub fn render(reports: &[FileReport], build_date: &str) -> String {
     // 目次。
     h.push_str("<nav class=\"toc\"><ul>\n");
     for r in reports {
-        let _ = write!(
+        let _ = writeln!(
             h,
-            "<li>{badge} <a href=\"#{anchor}\">{name}</a> <span class=\"count\">{cnt}</span></li>\n",
+            "<li>{badge} <a href=\"#{anchor}\">{name}</a> <span class=\"count\">{cnt}</span></li>",
             badge = badge(r),
             anchor = esc(&r.name),
             name = esc(&r.name),
@@ -69,9 +69,9 @@ pub fn render(reports: &[FileReport], build_date: &str) -> String {
 }
 
 fn render_file(h: &mut String, r: &FileReport) {
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<section id=\"{anchor}\"><h2>{badge} {name} <small>{label}</small></h2>\n",
+        "<section id=\"{anchor}\"><h2>{badge} {name} <small>{label}</small></h2>",
         anchor = esc(&r.name),
         badge = badge(r),
         name = esc(&r.name),
@@ -83,9 +83,9 @@ fn render_file(h: &mut String, r: &FileReport) {
         return;
     }
 
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<p class=\"meta\">{rec} レコード ／ エラー {err} ・ 警告 {warn}</p>\n",
+        "<p class=\"meta\">{rec} レコード ／ エラー {err} ・ 警告 {warn}</p>",
         rec = r.record_count,
         err = r.errors(),
         warn = r.warns(),
@@ -99,9 +99,9 @@ fn render_file(h: &mut String, r: &FileReport) {
                 Severity::Error => ("err", "ERROR"),
                 Severity::Warn => ("warn", "WARN"),
             };
-            let _ = write!(
+            let _ = writeln!(
                 h,
-                "<tr class=\"{cls}\"><td>{sev}</td><td>{line}</td><td>{msg}</td></tr>\n",
+                "<tr class=\"{cls}\"><td>{sev}</td><td>{line}</td><td>{msg}</td></tr>",
                 line = f.line.map(|l| l.to_string()).unwrap_or_default(),
                 msg = esc(&f.message),
             );
@@ -119,9 +119,9 @@ fn render_file(h: &mut String, r: &FileReport) {
             } else {
                 String::new()
             };
-            let _ = write!(
+            let _ = writeln!(
                 h,
-                "<tr><td>{name}</td><td>{ty}</td><td>{present}</td><td>{null}</td><td>{boolcol}</td></tr>\n",
+                "<tr><td>{name}</td><td>{ty}</td><td>{present}</td><td>{null}</td><td>{boolcol}</td></tr>",
                 name = esc(&s.name),
                 ty = s.ty,
                 present = s.present,
@@ -133,7 +133,7 @@ fn render_file(h: &mut String, r: &FileReport) {
 
     // サンプル。
     if !r.samples.is_empty() {
-        let _ = write!(h, "<h3>サンプル (先頭 {} 件)</h3>\n", r.samples.len());
+        let _ = writeln!(h, "<h3>サンプル (先頭 {} 件)</h3>", r.samples.len());
         render_samples(h, &r.samples);
     }
 

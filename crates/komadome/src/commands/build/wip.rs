@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::{PersonAllIndexData, WipPersonIndexData, WipWorkIndexData};
@@ -46,7 +47,7 @@ pub fn build_wip_work_indexes_internal(
                 })?;
             let filename =
                 wip_work_index::wip_work_index_filename(&data.kana_symbol, data.pagination.page);
-            fs::write(index_pages_dir.join(&filename), html)?;
+            write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
         |data| {
@@ -87,7 +88,7 @@ pub fn build_wip_person_indexes_internal(
                     format!("Failed to render WIP person index {}", data.kana_column)
                 })?;
             let filename = wip_person_index::wip_person_index_filename(&data.kana_column);
-            fs::write(index_pages_dir.join(&filename), html)?;
+            write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
         |data| format!("WIP person index {}", data.kana_column),
@@ -125,7 +126,7 @@ pub fn build_person_all_indexes_internal(
                     format!("Failed to render person_all index {}", data.kana_column)
                 })?;
             let filename = person_all_index::person_all_index_filename(&data.kana_column);
-            fs::write(index_pages_dir.join(&filename), html)?;
+            write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
         |data| format!("person_all index {}", data.kana_column),

@@ -18,18 +18,26 @@ BUILD_DIR="${KOMADOME_BUILD_DIR:-/app/build}"
 KOMADOME_BUILD_DATE="$(date +%F)"
 export KOMADOME_BUILD_DATE
 
+# 各段階の所要時間を出す（どこが重いかを本番のログで確かめるため）。失敗時は set -e で止まる。
+stage() {
+  local name="$1"; shift
+  local began=$SECONDS
+  "$@"
+  echo "[run-build] ${name}: $((SECONDS - began))s"
+}
+
 echo "[run-build] $(date '+%F %T %z') start (config=${CONFIG} out=${BUILD_DIR} build_date=${KOMADOME_BUILD_DATE})"
 
-komadome --config "${CONFIG}" export
-komadome --config "${CONFIG}" generate-zip
-komadome --config "${CONFIG}" build
+stage export komadome --config "${CONFIG}" export
+stage generate-zip komadome --config "${CONFIG}" generate-zip
+stage build komadome --config "${CONFIG}" build
 
 # 動的クラス(bgcolor 等)の safelist を Rust(単一の出所)から生成して tailwind に渡す。
-komadome tailwind-safelist > /app/tailwind/safelist.json
+stage tailwind-safelist bash -c 'komadome tailwind-safelist > /app/tailwind/safelist.json'
 
 # Tailwind CSS: テンプレート(*.ntzr)＋編集トップページ(index.html)＋safelist を走査して
 # 必要ユーティリティのみ出力（生成物全走査による OOM を避ける）。
-KOMADOME_TAILWIND_CONTENT="${BUILD_DIR}" tailwindcss \
+stage tailwind env KOMADOME_TAILWIND_CONTENT="${BUILD_DIR}" tailwindcss \
   -i /app/tailwind/input.css \
   -c /app/tailwind/tailwind.config.js \
   -o "${BUILD_DIR}/assets/tailwind.css" \
@@ -44,7 +52,7 @@ KOMADOME_TAILWIND_CONTENT="${BUILD_DIR}" tailwindcss \
 # 転送は DO_RSYNC=1 のときだけ行う（既定＝転送しない＝安全側）。
 # staging はこれを設定せず生成のみ、production で DO_RSYNC=1 にして公開サーバへ転送する。
 if [ "${DO_RSYNC:-0}" = "1" ] && [ -n "${RSYNC_SERVER_PATH:-}" ]; then
-  rsync -a \
+  stage rsync rsync -a \
     -e "ssh -i ${HOME}/.ssh/id_rsync -o StrictHostKeyChecking=no" \
     "${BUILD_DIR}/" "${RSYNC_SERVER_PATH}"
   echo "[run-build] rsync done -> ${RSYNC_SERVER_PATH}"
@@ -52,4 +60,4 @@ else
   echo "[run-build] 転送しない（生成のみ。DO_RSYNC=${DO_RSYNC:-0}）"
 fi
 
-echo "[run-build] $(date '+%F %T %z') done"
+echo "[run-build] $(date '+%F %T %z') done (total ${SECONDS}s)"

@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader::JsonlIterator;
 use crate::data::models::PersonIndexData;
@@ -61,7 +62,7 @@ fn build_person_index(
         fs::create_dir_all(parent)?;
     }
 
-    fs::write(&output_path, html)?;
+    write_if_changed(&output_path, html)?;
 
     Ok(())
 }

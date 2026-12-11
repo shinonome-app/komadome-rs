@@ -33,8 +33,6 @@ pub struct DataConfig {
 pub struct BuildConfig {
     #[serde(default = "default_jobs")]
     pub default_jobs: usize,
-    #[serde(default = "default_page_size")]
-    pub page_size: usize,
 }
 
 #[derive(Debug, Deserialize)]
@@ -56,10 +54,6 @@ pub struct AssetsConfig {
 
 fn default_jobs() -> usize {
     8
-}
-
-fn default_page_size() -> usize {
-    50
 }
 
 impl Config {

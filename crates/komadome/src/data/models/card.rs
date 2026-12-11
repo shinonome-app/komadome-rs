@@ -123,9 +123,4 @@ impl CardData {
     pub fn has_copyright(&self) -> bool {
         self.work_people_details.iter().any(|wp| wp.copyright_flag)
     }
-
-    /// Get primary author (first in list)
-    pub fn primary_author(&self) -> Option<&AuthorInfo> {
-        self.authors.first()
-    }
 }

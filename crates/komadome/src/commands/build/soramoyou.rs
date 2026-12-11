@@ -4,6 +4,7 @@ use std::fs;
 
 use super::BuildStats;
 use super::runner;
+use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
 use crate::data::masters::Masters;
@@ -45,10 +46,10 @@ pub fn build_soramoyou_internal(
                     .render("soramoyou/index", &ctx)
                     .with_context(|| "Failed to render soramoyou index page")?;
                 let filename = soramoyou::soramoyou_index_filename();
-                fs::write(soramoyou_dir.join(&filename), &html)?;
+                write_if_changed(soramoyou_dir.join(&filename), &html)?;
                 // Also write as soramoyou{year}.html for the current year
                 let year_filename = soramoyou::soramoyou_year_filename(data.year);
-                fs::write(soramoyou_dir.join(&year_filename), html)?;
+                write_if_changed(soramoyou_dir.join(&year_filename), html)?;
             } else {
                 // Past year -> year template
                 let ctx = soramoyou::build_soramoyou_year_context(data)?;
@@ -56,7 +57,7 @@ pub fn build_soramoyou_internal(
                     format!("Failed to render soramoyou year page {}", data.year)
                 })?;
                 let filename = soramoyou::soramoyou_year_filename(data.year);
-                fs::write(soramoyou_dir.join(&filename), html)?;
+                write_if_changed(soramoyou_dir.join(&filename), html)?;
             }
             Ok(())
         },

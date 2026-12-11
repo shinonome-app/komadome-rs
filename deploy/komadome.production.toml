@@ -10,7 +10,6 @@ directory = "data"
 
 [build]
 default_jobs = 8
-page_size = 50
 
 [database]
 # プレースホルダ。実値は KOMADOME_DATABASE_URL で上書きされる。

@@ -40,7 +40,6 @@ fn test_card_data_deserialization() {
 fn test_card_data_methods() {
     let card: CardData = load_fixture("card_data.json");
     assert!(!card.has_copyright());
-    assert_eq!(card.primary_author().unwrap().id, 100);
 }
 
 #[test]
