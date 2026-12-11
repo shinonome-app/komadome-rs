@@ -52,7 +52,7 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
     });
 
     // Render the natsuzora fragment edited in shinonome admin with the base
-    // context. `parse` (not `parse_with_includes`) keeps {[!include]} disabled,
+    // context. a template without `Partials` keeps {[!include]} disabled,
     // matching shinonome's EditableContentRenderer. On error, fall back to ""
     // so the template renders the default /top/body instead of breaking.
     if let Some(src) = data
@@ -60,7 +60,7 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
         .as_deref()
         .filter(|s| !s.trim().is_empty())
     {
-        match natsuzora::Natsuzora::parse(src).and_then(|t| t.render(ctx.clone())) {
+        match natsuzora::Template::parse(src).and_then(|t| t.render(&ctx)) {
             Ok(html) => ctx["editable_content_html"] = Value::String(html),
             Err(e) => {
                 eprintln!("WARN: editable_content render failed; falling back to /top/body: {e}")

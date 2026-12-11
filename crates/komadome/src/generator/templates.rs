@@ -1,18 +1,20 @@
 use anyhow::{Context, Result};
-use natsuzora::Natsuzora;
+use natsuzora::{Partials, Template};
 use std::collections::HashMap;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-/// Pre-compiled template registry
+/// Pre-compiled template registry. The templates share one `Partials`, so
+/// a partial is parsed once, when it is first included, for all of them.
 pub struct TemplateRegistry {
-    templates: HashMap<String, Natsuzora>,
-    include_root: PathBuf,
+    templates: HashMap<String, Template>,
 }
 
 impl TemplateRegistry {
     /// Load and compile all templates from a directory
     pub fn load(template_dir: &Path) -> Result<Self> {
+        let partials = Partials::new(template_dir)
+            .with_context(|| format!("Invalid template directory: {}", template_dir.display()))?;
         let mut templates = HashMap::new();
 
         // Find all .ntzr template files
@@ -29,36 +31,29 @@ impl TemplateRegistry {
             let source = fs::read_to_string(&entry)
                 .with_context(|| format!("Failed to read template: {}", entry.display()))?;
 
-            let tmpl = Natsuzora::parse_with_includes(&source, template_dir)
-                .with_context(|| format!("Failed to parse template: {name}"))?;
+            let tmpl = Template::parse(&source)
+                .with_context(|| format!("Failed to parse template: {name}"))?
+                .with_partials(&partials);
 
             templates.insert(name, tmpl);
         }
 
-        Ok(Self {
-            templates,
-            include_root: template_dir.to_path_buf(),
-        })
+        Ok(Self { templates })
     }
 
     /// Get a compiled template by name
-    pub fn get(&self, name: &str) -> Option<&Natsuzora> {
+    pub fn get(&self, name: &str) -> Option<&Template> {
         self.templates.get(name)
     }
 
     /// Render a template with data
-    pub fn render(&self, name: &str, data: serde_json::Value) -> Result<String> {
+    pub fn render(&self, name: &str, data: &serde_json::Value) -> Result<String> {
         let tmpl = self
             .get(name)
             .with_context(|| format!("Template not found: {name}"))?;
 
         tmpl.render(data)
             .map_err(|e| anyhow::anyhow!("Render error in {name}: {e}"))
-    }
-
-    /// Get the include root path
-    pub fn include_root(&self) -> &Path {
-        &self.include_root
     }
 
     /// List all loaded template names
@@ -86,7 +81,7 @@ mod tests {
         assert!(registry.get("test").is_some());
 
         let result = registry
-            .render("test", serde_json::json!({"name": "World"}))
+            .render("test", &serde_json::json!({"name": "World"}))
             .unwrap();
         assert_eq!(result, "Hello, World!\n");
     }

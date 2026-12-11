@@ -90,9 +90,8 @@ mod tests {
       <span><a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="person_{[ nav.column ]}.html">[{[ nav.display ]}]</a></span>{[/if]}{[/each]}"#;
 
     fn render_footer(kana_column: &str) -> String {
-        let tmpl =
-            natsuzora::Natsuzora::parse_with_includes(FOOTER, std::path::Path::new(".")).unwrap();
-        tmpl.render(json!({ "column_nav": build_column_nav(Some(kana_column)) }))
+        let tmpl = natsuzora::Template::parse(FOOTER).unwrap();
+        tmpl.render(&json!({ "column_nav": build_column_nav(Some(kana_column)) }))
             .unwrap()
     }
 

@@ -150,11 +150,8 @@ mod tests {
             (1, 14),
         ];
 
-        let nav_index =
-            natsuzora::Natsuzora::parse_with_includes(NAV_INDEX, std::path::Path::new("."))
-                .unwrap();
-        let nav_year =
-            natsuzora::Natsuzora::parse_with_includes(NAV_YEAR, std::path::Path::new(".")).unwrap();
+        let nav_index = natsuzora::Template::parse(NAV_INDEX).unwrap();
+        let nav_year = natsuzora::Template::parse(NAV_YEAR).unwrap();
 
         for (cur, total) in cases {
             let mut ctx = json!({
@@ -166,7 +163,7 @@ mod tests {
             });
 
             // index URL パターン
-            let rendered = nav_index.render(ctx.clone()).unwrap();
+            let rendered = nav_index.render(&ctx).unwrap();
             let expected = wrap_nav(build_pagination_nav_html(cur, total, |p| {
                 format!("/index_pages/whatsnew{p}.html")
             }));
@@ -174,7 +171,7 @@ mod tests {
 
             // year URL パターン
             ctx["year"] = json!(2023);
-            let rendered = nav_year.render(ctx).unwrap();
+            let rendered = nav_year.render(&ctx).unwrap();
             let expected = wrap_nav(build_pagination_nav_html(cur, total, |p| {
                 format!("/index_pages/whatsnew_2023_{p}.html")
             }));

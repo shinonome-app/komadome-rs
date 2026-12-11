@@ -40,12 +40,14 @@ pub fn build_list_inp_internal(
         |s| &s.wip_built,
         |data| {
             let ctx = list_inp::build_list_inp_context(data)?;
-            let html = templates.render("indexes/list_inp", ctx).with_context(|| {
-                format!(
-                    "Failed to render list_inp {}/{}",
-                    data.person_id, data.pagination.page
-                )
-            })?;
+            let html = templates
+                .render("indexes/list_inp", &ctx)
+                .with_context(|| {
+                    format!(
+                        "Failed to render list_inp {}/{}",
+                        data.person_id, data.pagination.page
+                    )
+                })?;
             let filename = list_inp::list_inp_filename(data.person_id, data.pagination.page);
             fs::write(index_pages_dir.join(&filename), html)?;
             Ok(())

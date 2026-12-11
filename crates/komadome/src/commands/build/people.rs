@@ -53,7 +53,7 @@ fn build_person(
     let ctx = person::build_person_context(data)?;
 
     let html = templates
-        .render("people/show", ctx)
+        .render("people/show", &ctx)
         .with_context(|| format!("Failed to render person {}", data.person.id))?;
 
     let output_path = config

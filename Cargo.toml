@@ -11,10 +11,10 @@ authors = ["Masayoshi Takahashi"]
 
 [workspace.dependencies]
 # Template engine
-natsuzora = "0.4"
+natsuzora = "0.6"
 
 # Schema validation
-natsuzora-contract = { version = "0.4", default-features = false }
+natsuzora-contract = { version = "0.6", default-features = false }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }

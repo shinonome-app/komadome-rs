@@ -14,14 +14,14 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
     // index_top.html
     let ctx = static_pages::build_index_top_context()?;
     let html = templates
-        .render("indexes/top", ctx)
+        .render("indexes/top", &ctx)
         .with_context(|| "Failed to render index_top page")?;
     fs::write(index_pages_dir.join("index_top.html"), html)?;
 
     // index_all.html
     let ctx = static_pages::build_index_all_context()?;
     let html = templates
-        .render("indexes/all", ctx)
+        .render("indexes/all", &ctx)
         .with_context(|| "Failed to render index_all page")?;
     fs::write(index_pages_dir.join("index_all.html"), html)?;
 
@@ -32,13 +32,13 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
 
         let ctx = person_all_index::build_person_all_consolidated_context(&all_data)?;
         let html = templates
-            .render("indexes/person_all_consolidated", ctx)
+            .render("indexes/person_all_consolidated", &ctx)
             .with_context(|| "Failed to render person_all consolidated page")?;
         fs::write(index_pages_dir.join("person_all.html"), html)?;
 
         let ctx = person_all_index::build_person_all_all_context(&all_data)?;
         let html = templates
-            .render("indexes/person_all_all", ctx)
+            .render("indexes/person_all_all", &ctx)
             .with_context(|| "Failed to render person_all_all page")?;
         fs::write(index_pages_dir.join("person_all_all.html"), html)?;
     }
@@ -49,7 +49,7 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
         let all_data: Vec<WipPersonIndexData> = loader::load_jsonl(&wip_person_path)?;
         let ctx = wip_person_index::build_wip_person_consolidated_context(&all_data)?;
         let html = templates
-            .render("indexes/person_inp_all_consolidated", ctx)
+            .render("indexes/person_inp_all_consolidated", &ctx)
             .with_context(|| "Failed to render person_inp_all consolidated page")?;
         fs::write(index_pages_dir.join("person_inp_all.html"), html)?;
     }
@@ -74,7 +74,7 @@ pub fn build_top_internal(config: &Config, templates: &TemplateRegistry) -> Resu
 
     let ctx = top::build_top_context(&data)?;
     let html = templates
-        .render("top/index", ctx)
+        .render("top/index", &ctx)
         .with_context(|| "Failed to render top page")?;
 
     let output_path = config.output.directory.join("index.html");

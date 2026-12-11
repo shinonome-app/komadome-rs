@@ -56,7 +56,7 @@ fn build_card(
     let ctx = card::build_card_context(card_data, masters, &config.output.main_site_url)?;
 
     let html = templates
-        .render("cards/show", ctx)
+        .render("cards/show", &ctx)
         .with_context(|| format!("Failed to render card {}", card_data.work_id))?;
 
     let output_path = config

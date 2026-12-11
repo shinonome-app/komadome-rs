@@ -37,7 +37,7 @@ pub fn build_wip_work_indexes_internal(
         |data| {
             let ctx = wip_work_index::build_wip_work_index_context(data)?;
             let html = templates
-                .render("indexes/wip_works", ctx)
+                .render("indexes/wip_works", &ctx)
                 .with_context(|| {
                     format!(
                         "Failed to render WIP work index {}/{}",
@@ -82,7 +82,7 @@ pub fn build_wip_person_indexes_internal(
         |data| {
             let ctx = wip_person_index::build_wip_person_index_context(data)?;
             let html = templates
-                .render("indexes/wip_people", ctx)
+                .render("indexes/wip_people", &ctx)
                 .with_context(|| {
                     format!("Failed to render WIP person index {}", data.kana_column)
                 })?;
@@ -120,7 +120,7 @@ pub fn build_person_all_indexes_internal(
         |data| {
             let ctx = person_all_index::build_person_all_index_context(data)?;
             let html = templates
-                .render("indexes/person_all_index", ctx)
+                .render("indexes/person_all_index", &ctx)
                 .with_context(|| {
                     format!("Failed to render person_all index {}", data.kana_column)
                 })?;
