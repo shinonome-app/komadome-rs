@@ -12,7 +12,6 @@ pub struct PersonAllItem {
     pub name: String,
     pub published_count: i64,
     pub unpublished_count: i64,
-    #[serde(default)]
     pub total_count: i64,
     pub copyright_flag: bool,
 }

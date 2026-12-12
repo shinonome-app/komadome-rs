@@ -22,6 +22,14 @@ pub struct WipWorkIndexItem {
     pub author_name: Option<String>,
     pub author_id: Option<i64>,
     pub base_author_name: Option<String>,
+    #[serde(flatten)]
+    pub details: WipWorkDetails,
+}
+
+/// What a work-in-progress list says about a work besides its title: who is working on it,
+/// its status, and its teihon (底本). Shared by the WIP work index and the per-person list.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WipWorkDetails {
     pub translator_text: Option<String>,
     pub inputer_text: Option<String>,
     pub proofreader_text: Option<String>,

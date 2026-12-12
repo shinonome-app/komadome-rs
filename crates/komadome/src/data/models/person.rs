@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::card::SiteInfo;
+use super::site::SiteInfo;
 
 /// Person (人物) - embedded in PersonPageData
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -10,13 +10,11 @@ pub struct Person {
     pub first_name: Option<String>,
     pub last_name_kana: String,
     pub first_name_kana: Option<String>,
-    #[serde(default)]
     pub name_en: Option<String>,
     pub born_on: Option<String>,
     pub died_on: Option<String>,
     pub copyright_flag: bool,
     pub description: Option<String>,
-    #[serde(default)]
     pub sortkey: Option<String>,
 }
 
@@ -88,10 +86,8 @@ pub struct WorkPersonRef {
 pub struct PersonPageData {
     pub person: Person,
     pub works: Vec<PersonWorkInfo>,
-    #[serde(default)]
     pub unpublished_works: Vec<PersonWorkInfo>,
     pub sites: Vec<SiteInfo>,
-    #[serde(default)]
     pub other_base_people: Vec<OtherBasePerson>,
 }
 
@@ -101,15 +97,11 @@ pub struct PersonWorkInfo {
     pub title: String,
     pub title_kana: Option<String>,
     pub subtitle: Option<String>,
-    #[serde(default)]
     pub sortkey: Option<String>,
-    #[serde(default)]
     pub subtitle_kana: Option<String>,
     pub role: Option<String>,
     pub role_id: i64,
     pub kana_type: Option<String>,
-    #[serde(default)]
     pub card_person_id: Option<i64>,
-    #[serde(default)]
     pub work_people: Vec<WorkPersonRef>,
 }

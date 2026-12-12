@@ -23,13 +23,15 @@ pub fn build_person_indexes_internal(
         return Ok(());
     }
 
-    // Count lines for progress bar
-    let total = crate::data::loader::count_jsonl_lines(&indexes_path)?;
-
-    let pb = runner::styled_bar(multi, "person_idx", "40.magenta/white", total as u64);
-
     // Read all indexes into memory for parallel processing
     let indexes: Vec<PersonIndexData> = load_jsonl(&indexes_path)?;
+
+    let pb = runner::styled_bar(
+        multi,
+        "person_idx",
+        "40.magenta/white",
+        indexes.len() as u64,
+    );
 
     runner::render_each(
         &indexes,

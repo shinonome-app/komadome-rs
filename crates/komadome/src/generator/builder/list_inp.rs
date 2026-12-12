@@ -2,6 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::WipWorkDetailsView;
 use super::pagination::{PAGE_SIZE, PageLink, build_pagination};
 use crate::data::models::ListInpData;
 
@@ -28,14 +29,8 @@ struct Work<'a> {
     title: &'a str,
     subtitle: &'a str,
     kana_type_name: &'a str,
-    translator_text: &'a str,
-    inputer_text: &'a str,
-    proofreader_text: &'a str,
-    work_status_name: &'a str,
-    started_on: &'a str,
-    teihon_title: &'a str,
-    teihon_publisher: &'a str,
-    teihon_input_edition: &'a str,
+    #[serde(flatten)]
+    details: WipWorkDetailsView<'a>,
 }
 
 pub fn build_list_inp_context(data: &ListInpData) -> Result<Value> {
@@ -49,14 +44,7 @@ pub fn build_list_inp_context(data: &ListInpData) -> Result<Value> {
             title: &w.title,
             subtitle: w.subtitle.as_deref().unwrap_or(""),
             kana_type_name: w.kana_type_name.as_deref().unwrap_or(""),
-            translator_text: w.translator_text.as_deref().unwrap_or(""),
-            inputer_text: w.inputer_text.as_deref().unwrap_or(""),
-            proofreader_text: w.proofreader_text.as_deref().unwrap_or(""),
-            work_status_name: w.work_status_name.as_deref().unwrap_or(""),
-            started_on: w.started_on.as_deref().unwrap_or(""),
-            teihon_title: w.teihon_title.as_deref().unwrap_or(""),
-            teihon_publisher: w.teihon_publisher.as_deref().unwrap_or(""),
-            teihon_input_edition: w.teihon_input_edition.as_deref().unwrap_or(""),
+            details: (&w.details).into(),
         })
         .collect();
     let pg = &data.pagination;

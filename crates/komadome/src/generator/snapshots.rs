@@ -22,7 +22,6 @@ use super::builder::{
 };
 use super::contracts::ContractRegistry;
 use super::templates::TemplateRegistry;
-use crate::data::masters::Masters;
 use crate::data::models::{
     CardData, ListInpData, NewsData, PersonAllIndexData, PersonIndexData, PersonPageData,
     TopPageData, WhatsnewData, WipPersonIndexData, WipWorkIndexData, WorkIndexData,
@@ -43,7 +42,6 @@ fn today() -> NaiveDate {
 
 /// One page of each template: the template name and the context built from the fixtures.
 fn cases() -> Result<Vec<(&'static str, Value)>> {
-    let masters = Masters::load(&manifest("tests/fixtures/masters_data.json"))?;
     let site = "https://www.aozora.gr.jp";
     let year_links: Vec<i32> = (1997..2024).collect();
 
@@ -58,7 +56,7 @@ fn cases() -> Result<Vec<(&'static str, Value)>> {
     Ok(vec![
         (
             "cards/show",
-            card::build_card_context(&fixture::<CardData>("card_data.json"), &masters, site)?,
+            card::build_card_context(&fixture::<CardData>("card_data.json"), site)?,
         ),
         (
             "people/show",

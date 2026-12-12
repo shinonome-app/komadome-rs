@@ -30,7 +30,7 @@ pub fn find_jsonl<T: DeserializeOwned>(
 }
 
 /// Iterator over JSONL records (for streaming large files)
-pub struct JsonlIterator<T> {
+struct JsonlIterator<T> {
     reader: BufReader<File>,
     line_buffer: String,
     line_num: usize,
@@ -39,7 +39,7 @@ pub struct JsonlIterator<T> {
 }
 
 impl<T: DeserializeOwned> JsonlIterator<T> {
-    pub fn new(path: &Path) -> Result<Self> {
+    fn new(path: &Path) -> Result<Self> {
         let file = File::open(path)
             .with_context(|| format!("Failed to open JSONL file: {}", path.display()))?;
 

@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
 
-use crate::data::models::{ListInpData, ListInpWorkItem, Pagination};
+use crate::data::models::{ListInpData, ListInpWorkItem, Pagination, WipWorkDetails};
 
 use super::db_helpers::group_by;
 use super::export_helpers::{PAGE_SIZE, calculate_total_pages, write_jsonl_line};
@@ -76,14 +76,16 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
                     title: w.title.clone(),
                     subtitle: w.subtitle.clone(),
                     kana_type_name: w.kana_type_name.clone(),
-                    translator_text: w.translator_text.clone(),
-                    inputer_text: w.inputer_text.clone(),
-                    proofreader_text: w.proofreader_text.clone(),
-                    work_status_name: w.work_status_name.clone(),
-                    started_on: w.started_on.map(|d| d.to_string()),
-                    teihon_title: w.teihon_title.clone(),
-                    teihon_publisher: w.teihon_publisher.clone(),
-                    teihon_input_edition: w.teihon_input_edition.clone(),
+                    details: WipWorkDetails {
+                        translator_text: w.translator_text.clone(),
+                        inputer_text: w.inputer_text.clone(),
+                        proofreader_text: w.proofreader_text.clone(),
+                        work_status_name: w.work_status_name.clone(),
+                        started_on: w.started_on.map(|d| d.to_string()),
+                        teihon_title: w.teihon_title.clone(),
+                        teihon_publisher: w.teihon_publisher.clone(),
+                        teihon_input_edition: w.teihon_input_edition.clone(),
+                    },
                 })
                 .collect();
 

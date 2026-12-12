@@ -20,14 +20,9 @@ pub struct WorkIndexItem {
     pub subtitle: Option<String>,
     pub author_name: Option<String>,
     pub person_id: Option<i64>,
-    #[serde(default)]
     pub card_person_id: Option<i64>,
-    #[serde(default)]
     pub kana_type: Option<String>,
-    #[serde(default)]
     pub author_text: Option<String>,
-    #[serde(default)]
     pub base_author_text: Option<String>,
-    #[serde(default)]
     pub translator_text: Option<String>,
 }

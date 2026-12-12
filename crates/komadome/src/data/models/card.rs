@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::site::SiteInfo;
+
 /// Author info embedded in card data
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthorInfo {
@@ -25,13 +27,11 @@ pub struct WorkfileInfo {
     pub filesize: Option<i32>,
     pub filetype: Option<String>,
     pub filetype_id: i64,
-    #[serde(default)]
     pub is_html: bool,
     pub compresstype: Option<String>,
     pub charset: Option<String>,
     pub file_encoding: Option<String>,
     pub url: Option<String>,
-    #[serde(default)]
     pub registered_on: Option<String>,
     pub last_updated_on: Option<String>,
 }
@@ -63,13 +63,6 @@ pub struct BibclassInfo {
     pub note: Option<String>,
 }
 
-/// Site info
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SiteInfo {
-    pub name: Option<String>,
-    pub url: Option<String>,
-}
-
 /// Work person detail info (for 作家データ section)
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WorkPersonDetail {
@@ -81,7 +74,6 @@ pub struct WorkPersonDetail {
     pub born_on: Option<String>,
     pub died_on: Option<String>,
     pub description: Option<String>,
-    #[serde(default)]
     pub copyright_flag: bool,
 }
 
@@ -96,9 +88,7 @@ pub struct CardData {
     pub subtitle: Option<String>,
     pub subtitle_kana: Option<String>,
     pub original_title: Option<String>,
-    #[serde(default)]
     pub collection: Option<String>,
-    #[serde(default)]
     pub collection_kana: Option<String>,
     pub kana_type: Option<String>,
     pub started_on: Option<String>,
@@ -113,7 +103,6 @@ pub struct CardData {
     pub work_workers: Vec<WorkWorkerInfo>,
     pub bibclasses: Vec<BibclassInfo>,
     pub sites: Vec<SiteInfo>,
-    #[serde(default)]
     pub work_people_details: Vec<WorkPersonDetail>,
 }
 

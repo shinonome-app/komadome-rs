@@ -5,7 +5,6 @@ use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::data::masters::Masters;
 use crate::data::models::{CardData, PersonRef, WorkfileInfo};
 use crate::generator::builder::nl2br;
 
@@ -168,11 +167,7 @@ struct Site<'a> {
 }
 
 /// Build card page context from card data
-pub fn build_card_context(
-    card: &CardData,
-    _masters: &Masters,
-    main_site_url: &str,
-) -> Result<Value> {
+pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value> {
     let bgcolor = if card.has_copyright() {
         crate::tailwind::bgcolor::COPYRIGHT
     } else {
@@ -379,19 +374,14 @@ mod tests {
             "{}/tests/fixtures/card_data.json",
             env!("CARGO_MANIFEST_DIR")
         );
-        let masters_path = format!(
-            "{}/tests/fixtures/masters_data.json",
-            env!("CARGO_MANIFEST_DIR")
-        );
         let mut card: CardData =
             serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
-        let masters = Masters::load(std::path::Path::new(&masters_path)).unwrap();
 
         card.description = Some("一行目\r\n二行目\n三行目".to_string());
         if let Some(wp) = card.work_people_details.first_mut() {
             wp.description = Some("人物\r\n説明\n行".to_string());
         }
-        let ctx = build_card_context(&card, &masters, "https://www.aozora.gr.jp").unwrap();
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
 
         assert_eq!(ctx["description"], "一行目<br>二行目<br>三行目");
         assert_eq!(
@@ -406,15 +396,10 @@ mod tests {
             "{}/tests/fixtures/card_data.json",
             env!("CARGO_MANIFEST_DIR")
         );
-        let masters_path = format!(
-            "{}/tests/fixtures/masters_data.json",
-            env!("CARGO_MANIFEST_DIR")
-        );
         let card: CardData =
             serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
-        let masters = Masters::load(std::path::Path::new(&masters_path)).unwrap();
 
-        let ctx = build_card_context(&card, &masters, "https://www.aozora.gr.jp").unwrap();
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
 
         let contract_source = include_str!("../../../../../contracts/cards/show.ntzc");
         let contract = natsuzora_contract::parse(contract_source).unwrap();

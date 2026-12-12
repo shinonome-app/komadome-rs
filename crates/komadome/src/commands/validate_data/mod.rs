@@ -12,7 +12,7 @@ use std::fs;
 
 use crate::cli::ValidateDataArgs;
 use crate::config::Config;
-use crate::data::masters::Masters;
+use crate::data::export_info::ExportInfo;
 use crate::data::models::{
     CardData, ListInpData, NewsData, PersonAllIndexData, PersonIndexData, PersonPageData,
     TopPageData, WhatsnewData, WipPersonIndexData, WipWorkIndexData, WorkIndexData,
@@ -27,7 +27,7 @@ fn specs() -> Vec<DataFileSpec> {
             label: "マスタ",
             kind: Kind::SingleJson,
             unique_key: &[],
-            validate: validate_as::<Masters>,
+            validate: validate_as::<ExportInfo>,
         },
         DataFileSpec {
             name: "top.json",

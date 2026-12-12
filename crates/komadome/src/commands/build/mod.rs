@@ -23,7 +23,7 @@ use crate::cli::{
     BuildArgs, CardsArgs, IndexType, IndexesArgs, PeopleArgs, SoramoyouArgs, WhatsnewArgs,
 };
 use crate::config::Config;
-use crate::data::masters::Masters;
+use crate::data::export_info::ExportInfo;
 use crate::generator::templates::TemplateRegistry;
 
 /// Build statistics
@@ -59,11 +59,9 @@ pub fn run(config: &Config, args: BuildArgs) -> Result<()> {
     let start = Instant::now();
     println!("Building all pages with {jobs} threads...\n");
 
-    // Load masters
-    let masters_path = config.data.directory.join("masters.json");
-    println!("Loading masters from {}...", masters_path.display());
-    let masters = Masters::load(&masters_path)?;
-    println!("  Masters loaded.\n");
+    // The export date (not the clock) is the build's "today".
+    let exported_date = export_date(config)?;
+    println!("  Export date: {exported_date}\n");
 
     // Load templates
     println!(
@@ -80,7 +78,7 @@ pub fn run(config: &Config, args: BuildArgs) -> Result<()> {
     let multi = MultiProgress::new();
 
     // Build cards
-    cards::build_cards_internal(config, &masters, &templates, &stats, &multi)?;
+    cards::build_cards_internal(config, &templates, &stats, &multi)?;
 
     // Build people
     people::build_people_internal(config, &templates, &stats, &multi)?;
@@ -90,10 +88,10 @@ pub fn run(config: &Config, args: BuildArgs) -> Result<()> {
     person_indexes::build_person_indexes_internal(config, &templates, &stats, &multi)?;
 
     // Build whatsnew
-    whatsnew::build_whatsnew_internal(config, &masters, &templates, &stats, &multi)?;
+    whatsnew::build_whatsnew_internal(config, exported_date, &templates, &stats, &multi)?;
 
     // Build soramoyou
-    soramoyou::build_soramoyou_internal(config, &masters, &templates, &stats, &multi)?;
+    soramoyou::build_soramoyou_internal(config, exported_date, &templates, &stats, &multi)?;
 
     // Build static pages (index_top, index_all)
     static_pages::build_static_pages_internal(config, &templates)?;
@@ -140,9 +138,6 @@ pub fn run_cards(config: &Config, args: CardsArgs) -> Result<()> {
 
     let start = Instant::now();
 
-    // Load masters
-    let masters = Masters::load(&config.data.directory.join("masters.json"))?;
-
     // Load templates
     let templates = TemplateRegistry::load(&config.templates.directory)?;
 
@@ -153,10 +148,10 @@ pub fn run_cards(config: &Config, args: CardsArgs) -> Result<()> {
     let multi = MultiProgress::new();
 
     if let Some(work_id) = args.work_id {
-        cards::build_single_card(config, &masters, &templates, work_id)?;
+        cards::build_single_card(config, &templates, work_id)?;
         println!("Built card for work {work_id}");
     } else {
-        cards::build_cards_internal(config, &masters, &templates, &stats, &multi)?;
+        cards::build_cards_internal(config, &templates, &stats, &multi)?;
         multi.clear()?;
 
         let elapsed = start.elapsed();
@@ -258,8 +253,8 @@ pub fn run_whatsnew(config: &Config, args: WhatsnewArgs) -> Result<()> {
     let start = Instant::now();
     println!("Building whatsnew pages with {jobs} threads...");
 
-    // Load masters and templates
-    let masters = Masters::load(&config.data.directory.join("masters.json"))?;
+    // Load the export date and templates
+    let exported_date = export_date(config)?;
     let templates = TemplateRegistry::load(&config.templates.directory)?;
 
     // Prepare output directory
@@ -268,7 +263,7 @@ pub fn run_whatsnew(config: &Config, args: WhatsnewArgs) -> Result<()> {
     let stats = BuildStats::default();
     let multi = MultiProgress::new();
 
-    whatsnew::build_whatsnew_internal(config, &masters, &templates, &stats, &multi)?;
+    whatsnew::build_whatsnew_internal(config, exported_date, &templates, &stats, &multi)?;
     multi.clear()?;
 
     let elapsed = start.elapsed();
@@ -291,8 +286,8 @@ pub fn run_soramoyou(config: &Config, args: SoramoyouArgs) -> Result<()> {
     let start = Instant::now();
     println!("Building soramoyou pages with {jobs} threads...");
 
-    // Load masters and templates
-    let masters = Masters::load(&config.data.directory.join("masters.json"))?;
+    // Load the export date and templates
+    let exported_date = export_date(config)?;
     let templates = TemplateRegistry::load(&config.templates.directory)?;
 
     // Prepare output directory
@@ -301,7 +296,7 @@ pub fn run_soramoyou(config: &Config, args: SoramoyouArgs) -> Result<()> {
     let stats = BuildStats::default();
     let multi = MultiProgress::new();
 
-    soramoyou::build_soramoyou_internal(config, &masters, &templates, &stats, &multi)?;
+    soramoyou::build_soramoyou_internal(config, exported_date, &templates, &stats, &multi)?;
     multi.clear()?;
 
     let elapsed = start.elapsed();
@@ -312,4 +307,9 @@ pub fn run_soramoyou(config: &Config, args: SoramoyouArgs) -> Result<()> {
     );
 
     Ok(())
+}
+
+/// The date the JSONL files were exported (`masters.json`): the build's "today".
+fn export_date(config: &Config) -> Result<chrono::NaiveDate> {
+    Ok(ExportInfo::load(&config.data.directory.join("masters.json"))?.date())
 }
