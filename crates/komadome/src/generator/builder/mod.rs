@@ -14,6 +14,7 @@ pub mod work_index;
 
 use serde::Serialize;
 
+use crate::data::models::WipWorkDetails;
 use crate::generator::kana::{COLUMN_CHARS, column_display};
 
 /// Previous page number, or `None` on the first page.
@@ -83,6 +84,36 @@ pub struct Section<'a, P> {
     pub kana_char: &'a str,
     pub section_index: usize,
     pub people: Vec<P>,
+}
+
+/// What the work-in-progress pages show about a work (`WipWorkDetails`), as the templates read it:
+/// a missing value is an empty string. Shared by the 作業中 作品一覧 and the 作家別 作品一覧.
+#[derive(Serialize)]
+pub struct WipWorkDetailsView<'a> {
+    translator_text: &'a str,
+    inputer_text: &'a str,
+    proofreader_text: &'a str,
+    work_status_name: &'a str,
+    started_on: &'a str,
+    teihon_title: &'a str,
+    teihon_publisher: &'a str,
+    teihon_input_edition: &'a str,
+}
+
+impl<'a> From<&'a WipWorkDetails> for WipWorkDetailsView<'a> {
+    fn from(d: &'a WipWorkDetails) -> Self {
+        let text = |v: &'a Option<String>| v.as_deref().unwrap_or("");
+        WipWorkDetailsView {
+            translator_text: text(&d.translator_text),
+            inputer_text: text(&d.inputer_text),
+            proofreader_text: text(&d.proofreader_text),
+            work_status_name: text(&d.work_status_name),
+            started_on: text(&d.started_on),
+            teihon_title: text(&d.teihon_title),
+            teihon_publisher: text(&d.teihon_publisher),
+            teihon_input_edition: text(&d.teihon_input_edition),
+        }
+    }
 }
 
 /// An entry of the kana anchor list (`kana_all`) that links to a section.

@@ -120,7 +120,10 @@ fn test_wip_work_index_data_deserialization() {
     assert_eq!(data.works.len(), 1);
     assert_eq!(data.works[0].id, 777);
     assert_eq!(data.works[0].author_id, Some(300));
-    assert_eq!(data.works[0].teihon_title.as_deref(), Some("Teihon Book"));
+    assert_eq!(
+        data.works[0].details.teihon_title.as_deref(),
+        Some("Teihon Book")
+    );
 }
 
 #[test]
@@ -154,7 +157,10 @@ fn test_list_inp_data_deserialization() {
     assert_eq!(data.pagination.page, 1);
     assert_eq!(data.works.len(), 1);
     assert_eq!(data.works[0].id, 888);
-    assert_eq!(data.works[0].work_status_name.as_deref(), Some("校正中"));
+    assert_eq!(
+        data.works[0].details.work_status_name.as_deref(),
+        Some("校正中")
+    );
 }
 
 #[test]
