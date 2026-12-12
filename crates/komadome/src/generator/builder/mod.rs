@@ -44,6 +44,17 @@ pub fn card_person_dir(id: i64) -> String {
     format!("{id:06}")
 }
 
+/// The `cards/<dir>` directory of the card a work links to: its first author's.
+///
+/// A work that is listed with a link to its card must have an author. Without one the URL cannot
+/// be built (an empty directory would give `/cards//card1.html`, a dead link), so the data is
+/// wrong and this is an error, not a fallback.
+pub fn card_dir(work_id: i64, card_person_id: Option<i64>) -> anyhow::Result<String> {
+    card_person_id.map(card_person_dir).ok_or_else(|| {
+        anyhow::anyhow!("work {work_id} has no author, so the URL of its card cannot be built")
+    })
+}
+
 /// 図書カード HTML の出力相対パス (例: "cards/000001/card12345.html")。
 ///
 /// サイトのファイル配置規約はジェネレータ層の責務として一箇所に置き、
@@ -152,5 +163,66 @@ mod tests {
             card_relative_path(100, 12345),
             "cards/000100/card12345.html"
         );
+    }
+
+    #[test]
+    fn card_dir_pads_the_person_and_fails_without_one() {
+        assert_eq!(card_dir(7, Some(101)).unwrap(), "000101");
+        let err = card_dir(7, None).unwrap_err().to_string();
+        assert!(err.contains("work 7 has no author"), "{err}");
+    }
+
+    /// A published work that is linked to its card must have an author, on every page that links it.
+    /// The URL is not guessed (`/cards//card1.html`, `/cards/000000/...`): the page fails, naming the work.
+    #[test]
+    fn a_work_without_an_author_fails_every_page_that_links_its_card() {
+        use crate::data::models::PersonPageData;
+        use serde::de::DeserializeOwned;
+        use serde_json::Value;
+
+        fn fixture<T: DeserializeOwned>(name: &str, remove: &[&str]) -> T {
+            let path = format!("{}/tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"));
+            let mut value: Value =
+                serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+            for pointer in remove {
+                *value.pointer_mut(pointer).unwrap() = Value::Null;
+            }
+            serde_json::from_value(value).unwrap()
+        }
+        fn fails<T>(result: anyhow::Result<T>, page: &str) {
+            let err = result
+                .err()
+                .unwrap_or_else(|| panic!("{page} should fail"))
+                .to_string();
+            assert!(err.contains("has no author"), "{page}: {err}");
+        }
+
+        let today = chrono::NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let whatsnew = fixture("whatsnew_data.json", &["/entries/0/card_person_id"]);
+        fails(
+            whatsnew::build_whatsnew_index_context(&whatsnew, &today, &[]),
+            "whatsnew index",
+        );
+        fails(
+            whatsnew::build_whatsnew_year_context(&whatsnew, &today),
+            "whatsnew year",
+        );
+
+        let top = fixture("top_page_data.json", &["/new_works/0/card_person_id"]);
+        fails(top::build_top_context(&top), "top");
+
+        let works = fixture(
+            "work_index_data.json",
+            &["/works/0/card_person_id", "/works/0/person_id"],
+        );
+        fails(work_index::build_work_index_context(&works), "work index");
+
+        // The person page links the card of a published work only.
+        let published: PersonPageData =
+            fixture("person_page_data.json", &["/works/0/card_person_id"]);
+        fails(person::build_person_context(&published), "person page");
+        let mut unpublished = published;
+        unpublished.unpublished_works = std::mem::take(&mut unpublished.works);
+        assert!(person::build_person_context(&unpublished).is_ok());
     }
 }

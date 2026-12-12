@@ -51,26 +51,28 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
         .works
         .iter()
         .enumerate()
-        .map(|(i, w)| Work {
-            id: w.id,
-            title: &w.title,
-            title_kana: w.title_kana.as_deref().unwrap_or(""),
-            subtitle: w.subtitle.as_deref().unwrap_or(""),
-            author_name: w.author_name.as_deref().unwrap_or(""),
-            person_id: w.person_id,
-            has_person_id: w.person_id.is_some(),
-            card_path: format!(
-                "/cards/{}/card{}.html",
-                super::card_person_dir(w.card_person_id.or(w.person_id).unwrap_or(0)),
-                w.id
-            ),
-            row_number: page_offset + i + 1,
-            kana_type: w.kana_type.as_deref().unwrap_or(""),
-            author_text: w.author_text.as_deref().unwrap_or(""),
-            base_author_text: w.base_author_text.as_deref().unwrap_or(""),
-            translator_text: w.translator_text.as_deref().unwrap_or(""),
+        .map(|(i, w)| {
+            Ok(Work {
+                id: w.id,
+                title: &w.title,
+                title_kana: w.title_kana.as_deref().unwrap_or(""),
+                subtitle: w.subtitle.as_deref().unwrap_or(""),
+                author_name: w.author_name.as_deref().unwrap_or(""),
+                person_id: w.person_id,
+                has_person_id: w.person_id.is_some(),
+                card_path: format!(
+                    "/cards/{}/card{}.html",
+                    super::card_dir(w.id, w.card_person_id.or(w.person_id))?,
+                    w.id
+                ),
+                row_number: page_offset + i + 1,
+                kana_type: w.kana_type.as_deref().unwrap_or(""),
+                author_text: w.author_text.as_deref().unwrap_or(""),
+                base_author_text: w.base_author_text.as_deref().unwrap_or(""),
+                translator_text: w.translator_text.as_deref().unwrap_or(""),
+            })
         })
-        .collect();
+        .collect::<Result<Vec<_>>>()?;
 
     Ok(serde_json::to_value(WorkIndexContext {
         page_title: format!("公開中　作品一覧：{} | 青空文庫", display_char),

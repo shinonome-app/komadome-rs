@@ -1,0 +1,40 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 公開済みで、著者 (role 1) のいない作品。\n--\n-- 図書カードの URL (`/cards/<最初の著者>/card<作品>.html`) は、最初の著者の ID で作る。\n-- 著者がいない公開済みの作品は、URL を作れない (docs/sql.md)。\n-- $1: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\nSELECT w.id AS \"id!\", w.title AS \"title!\"\nFROM works w\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n  AND NOT EXISTS (\n      SELECT 1 FROM work_people wp WHERE wp.work_id = w.id AND wp.role_id = 1\n  )\nORDER BY w.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "53ca738dd424f891e049206325d1b6e498e38c1bbc6beffac6145215f8591f4e"
+}

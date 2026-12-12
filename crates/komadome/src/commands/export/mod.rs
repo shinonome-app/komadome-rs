@@ -1,4 +1,5 @@
 mod cards;
+mod checks;
 pub mod db;
 pub mod db_helpers;
 pub mod export_helpers;
@@ -31,6 +32,9 @@ pub async fn run(config: &Config, args: ExportArgs) -> Result<()> {
 
     let output_dir = &config.data.directory;
     fs::create_dir_all(output_dir)?;
+
+    // Bad data stops here, with the works named, not in the build.
+    checks::published_works_have_an_author(&pool, crate::clock::build_date()).await?;
 
     println!("Exporting to {}...\n", output_dir.display());
 
@@ -153,5 +157,28 @@ mod tests {
         assert!(wip["teihon_title"].is_null());
         assert!(wip["inputer_text"].is_null());
         Ok(())
+    }
+
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn a_published_work_without_an_author_stops_the_export(pool: PgPool) -> Result<()> {
+        let today = pin_today();
+
+        // The fixture has one: work 2 (an editor only). Work 6 has no author either, but it is
+        // not published, and work 4 is dated after the base date.
+        let err = checks::published_works_have_an_author(&pool, today)
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("1 published work(s) have no author"), "{err}");
+        assert!(err.contains("  2 作者不明の話"), "{err}");
+        assert!(
+            !err.contains("入力中") && !err.contains("著者なしの作業中"),
+            "{err}"
+        );
+
+        sqlx::query("INSERT INTO work_people (work_id, person_id, role_id) VALUES (2, 101, 1)")
+            .execute(&pool)
+            .await?;
+        checks::published_works_have_an_author(&pool, today).await
     }
 }

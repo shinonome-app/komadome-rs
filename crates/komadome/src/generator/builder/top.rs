@@ -45,17 +45,16 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
         new_works: data
             .new_works
             .iter()
-            .map(|w| NewWork {
-                work_id: w.work_id,
-                title: &w.title,
-                subtitle: w.subtitle.as_deref().unwrap_or(""),
-                author_text: w.author_text.as_deref().unwrap_or(""),
-                card_person_dir: w
-                    .card_person_id
-                    .map(super::card_person_dir)
-                    .unwrap_or_default(),
+            .map(|w| {
+                Ok(NewWork {
+                    work_id: w.work_id,
+                    title: &w.title,
+                    subtitle: w.subtitle.as_deref().unwrap_or(""),
+                    author_text: w.author_text.as_deref().unwrap_or(""),
+                    card_person_dir: super::card_dir(w.work_id, w.card_person_id)?,
+                })
             })
-            .collect(),
+            .collect::<Result<_>>()?,
         new_works_published_on: data.new_works_published_on.as_deref().unwrap_or(""),
         latest_news_published_on: data.latest_news_published_on.as_deref().unwrap_or(""),
         topics: data
