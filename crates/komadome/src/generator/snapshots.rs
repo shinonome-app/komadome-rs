@@ -112,7 +112,7 @@ fn cases() -> Result<Vec<(&'static str, Value)>> {
         ("indexes/all", static_pages::build_index_all_context()?),
         (
             "top/index",
-            top::build_top_context(&fixture::<TopPageData>("top_page_data.json"))?,
+            top::build_top_context(&fixture::<TopPageData>("top_page_data.json"), "")?,
         ),
         (
             "whatsnew/index",
