@@ -5,8 +5,9 @@ use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::text::nl2br;
 use crate::data::models::{CardData, PersonRef, WorkfileInfo};
-use crate::generator::builder::nl2br;
+use crate::generator::site_paths;
 
 /// Old `link.js` script tags to strip from note fields.
 static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -237,7 +238,7 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         first_appearance: card.first_appearance.as_deref().unwrap_or(""),
         description: card.description.as_deref().map(nl2br).unwrap_or_default(),
         has_copyright: card.has_copyright(),
-        card_path: super::card_relative_path(card.person_id, card.work_id),
+        card_path: site_paths::card_relative_path(card.person_id, card.work_id),
         xhtml_url,
         bibclasses_text,
         authors: card

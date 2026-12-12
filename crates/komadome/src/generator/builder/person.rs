@@ -4,6 +4,7 @@ use serde_json::Value;
 
 use crate::data::models::{PersonPageData, PersonWorkInfo};
 use crate::generator::kana::Kana;
+use crate::generator::site_paths;
 
 /// The data of a person page (`contracts/people/show.ntzc`).
 #[derive(Serialize)]
@@ -76,7 +77,7 @@ fn work(w: &PersonWorkInfo, published: bool) -> Result<Work<'_>> {
         role_id: w.role_id,
         kana_type: w.kana_type.as_deref().unwrap_or(""),
         card_person_id: if published {
-            super::card_dir(w.id, w.card_person_id)?
+            site_paths::card_dir(w.id, w.card_person_id)?
         } else {
             String::new()
         },

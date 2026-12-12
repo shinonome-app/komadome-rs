@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader::load_jsonl;
 use crate::data::models::PersonIndexData;
 use crate::generator::builder::person_index;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_person_indexes_internal(
@@ -55,8 +56,12 @@ fn build_person_index(
         .render("indexes/people", &ctx)
         .with_context(|| format!("Failed to render person index {}", data.kana_column))?;
 
-    let filename = person_index::person_index_filename(&data.kana_column);
-    let output_path = config.output.directory.join("index_pages").join(&filename);
+    let filename = site_paths::person_index_filename(&data.kana_column);
+    let output_path = config
+        .output
+        .directory
+        .join(site_paths::INDEX_PAGES_DIR)
+        .join(&filename);
 
     if let Some(parent) = output_path.parent() {
         fs::create_dir_all(parent)?;

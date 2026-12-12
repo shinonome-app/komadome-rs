@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::WipWorkDetailsView;
-use super::pagination::{PAGE_SIZE, PageLink, build_pagination};
+use super::pagination::{PAGE_SIZE, PageLink, build_pagination, next_page, prev_page};
 use crate::data::models::WipWorkIndexData;
 use crate::generator::kana::Kana;
 
@@ -69,13 +69,9 @@ pub fn build_wip_work_index_context(data: &WipWorkIndexData) -> Result<Value> {
         page: pg.page,
         total_pages: pg.total_pages,
         has_pagination: pg.has_pagination(),
-        prev_page: super::prev_page(pg.page),
-        next_page: super::next_page(pg.page, pg.total_pages),
+        prev_page: prev_page(pg.page),
+        next_page: next_page(pg.page, pg.total_pages),
         works,
         pagination: build_pagination(pg.page, pg.total_pages),
     })?)
-}
-
-pub fn wip_work_index_filename(kana_symbol: &str, page: usize) -> String {
-    format!("sakuhin_inp_{kana_symbol}{page}.html")
 }

@@ -72,10 +72,6 @@ pub fn build_wip_person_index_context(data: &WipPersonIndexData) -> Result<Value
     })?)
 }
 
-pub fn wip_person_index_filename(kana_column: &str) -> String {
-    format!("person_inp_{kana_column}.html")
-}
-
 /// Build context for the consolidated person_inp_all.html page (all columns merged)
 pub fn build_wip_person_consolidated_context(all_data: &[WipPersonIndexData]) -> Result<Value> {
     // Merge all sections from all columns, re-indexing section_index

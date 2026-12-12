@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::{PersonAllIndexData, WipPersonIndexData, WipWorkIndexData};
 use crate::generator::builder::{person_all_index, wip_person_index, wip_work_index};
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_wip_work_indexes_internal(
@@ -27,7 +28,7 @@ pub fn build_wip_work_indexes_internal(
 
     let pb = runner::styled_bar(multi, "wip_work", "40.yellow/white", all_data.len() as u64);
 
-    let index_pages_dir = config.output.directory.join("index_pages");
+    let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;
 
     runner::render_each(
@@ -46,7 +47,7 @@ pub fn build_wip_work_indexes_internal(
                     )
                 })?;
             let filename =
-                wip_work_index::wip_work_index_filename(&data.kana_symbol, data.pagination.page);
+                site_paths::wip_work_index_filename(&data.kana_symbol, data.pagination.page);
             write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
@@ -73,7 +74,7 @@ pub fn build_wip_person_indexes_internal(
 
     let all_data: Vec<WipPersonIndexData> = loader::load_jsonl(&indexes_path)?;
 
-    let index_pages_dir = config.output.directory.join("index_pages");
+    let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;
 
     let built = runner::render_each_seq(
@@ -87,7 +88,7 @@ pub fn build_wip_person_indexes_internal(
                 .with_context(|| {
                     format!("Failed to render WIP person index {}", data.kana_column)
                 })?;
-            let filename = wip_person_index::wip_person_index_filename(&data.kana_column);
+            let filename = site_paths::wip_person_index_filename(&data.kana_column);
             write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },
@@ -111,7 +112,7 @@ pub fn build_person_all_indexes_internal(
 
     let all_data: Vec<PersonAllIndexData> = loader::load_jsonl(&indexes_path)?;
 
-    let index_pages_dir = config.output.directory.join("index_pages");
+    let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;
 
     let built = runner::render_each_seq(
@@ -125,7 +126,7 @@ pub fn build_person_all_indexes_internal(
                 .with_context(|| {
                     format!("Failed to render person_all index {}", data.kana_column)
                 })?;
-            let filename = person_all_index::person_all_index_filename(&data.kana_column);
+            let filename = site_paths::person_all_index_filename(&data.kana_column);
             write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },

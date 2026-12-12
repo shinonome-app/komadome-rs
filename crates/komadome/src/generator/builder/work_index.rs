@@ -2,9 +2,10 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::pagination::{PAGE_SIZE, PageLink, build_pagination};
+use super::pagination::{PAGE_SIZE, PageLink, build_pagination, next_page, prev_page};
 use crate::data::models::WorkIndexData;
 use crate::generator::kana::Kana;
+use crate::generator::site_paths;
 
 /// The data of a 公開中 作品一覧 page (`contracts/indexes/works.ntzc`).
 #[derive(Serialize)]
@@ -60,11 +61,7 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
                 author_name: w.author_name.as_deref().unwrap_or(""),
                 person_id: w.person_id,
                 has_person_id: w.person_id.is_some(),
-                card_path: format!(
-                    "/cards/{}/card{}.html",
-                    super::card_dir(w.id, w.card_person_id.or(w.person_id))?,
-                    w.id
-                ),
+                card_path: site_paths::card_url(w.id, w.card_person_id.or(w.person_id))?,
                 row_number: page_offset + i + 1,
                 kana_type: w.kana_type.as_deref().unwrap_or(""),
                 author_text: w.author_text.as_deref().unwrap_or(""),
@@ -83,15 +80,10 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
         total_pages: pg.total_pages,
         has_prev: pg.has_prev(),
         has_next: pg.has_next(),
-        prev_page: super::prev_page(pg.page),
-        next_page: super::next_page(pg.page, pg.total_pages),
+        prev_page: prev_page(pg.page),
+        next_page: next_page(pg.page, pg.total_pages),
         works,
         // Pagination info for building URLs
         pagination: build_pagination(pg.page, pg.total_pages),
     })?)
-}
-
-/// Generate the output filename for a work index page
-pub fn work_index_filename(kana_symbol: &str, page: usize) -> String {
-    format!("sakuhin_{kana_symbol}{page}.html")
 }

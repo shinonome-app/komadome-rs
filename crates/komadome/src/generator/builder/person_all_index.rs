@@ -101,10 +101,6 @@ pub fn build_person_all_index_context(data: &PersonAllIndexData) -> Result<Value
     })?)
 }
 
-pub fn person_all_index_filename(kana_column: &str) -> String {
-    format!("person_all_{kana_column}.html")
-}
-
 /// 全列の section をマージし section_index を振り直す (集約ページ共通)。
 fn merge_all_sections(all_data: &[PersonAllIndexData]) -> Vec<Section<'_, PersonWithTotal<'_>>> {
     all_data

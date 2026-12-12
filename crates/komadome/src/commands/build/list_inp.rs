@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::ListInpData;
 use crate::generator::builder::list_inp;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_list_inp_internal(
@@ -31,7 +32,7 @@ pub fn build_list_inp_internal(
 
     let pb = runner::styled_bar(multi, "list_inp", "40.cyan/white", all_data.len() as u64);
 
-    let index_pages_dir = config.output.directory.join("index_pages");
+    let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;
 
     runner::render_each(
@@ -49,7 +50,7 @@ pub fn build_list_inp_internal(
                         data.person_id, data.pagination.page
                     )
                 })?;
-            let filename = list_inp::list_inp_filename(data.person_id, data.pagination.page);
+            let filename = site_paths::list_inp_filename(data.person_id, data.pagination.page);
             write_if_changed(index_pages_dir.join(&filename), html)?;
             Ok(())
         },

@@ -3,6 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::data::models::TopPageData;
+use crate::generator::site_paths;
 
 /// The data of the top page (`contracts/top/index.ntzc`).
 #[derive(Serialize)]
@@ -51,7 +52,7 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
                     title: &w.title,
                     subtitle: w.subtitle.as_deref().unwrap_or(""),
                     author_text: w.author_text.as_deref().unwrap_or(""),
-                    card_person_dir: super::card_dir(w.work_id, w.card_person_id)?,
+                    card_person_dir: site_paths::card_dir(w.work_id, w.card_person_id)?,
                 })
             })
             .collect::<Result<_>>()?,
@@ -62,7 +63,7 @@ pub fn build_top_context(data: &TopPageData) -> Result<Value> {
             .iter()
             .map(|t| Topic {
                 id: t.id,
-                anchor: super::news_anchor(t.id),
+                anchor: site_paths::news_anchor(t.id),
                 title: &t.title,
                 published_on: t.published_on.as_deref().unwrap_or(""),
                 year: t.year.unwrap_or(0),
