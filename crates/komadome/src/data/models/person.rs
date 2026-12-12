@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::card::SiteInfo;
+use super::site::SiteInfo;
 
 /// Person (人物) - embedded in PersonPageData
 #[derive(Debug, Clone, Serialize, Deserialize)]

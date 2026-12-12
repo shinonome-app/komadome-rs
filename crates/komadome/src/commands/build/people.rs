@@ -23,15 +23,12 @@ pub fn build_people_internal(
         return Ok(());
     }
 
-    // Count lines for progress bar
-    let total = crate::data::loader::count_jsonl_lines(&people_path)?;
-
-    let pb = runner::styled_bar(multi, "people", "40.green/white", total as u64);
-
     // Read all people into memory for parallel processing.
     // person_id=0 ("著者なし" placeholder) は public 公開対象から除外する。
     let mut people: Vec<PersonPageData> = load_jsonl(&people_path)?;
     people.retain(|p| p.person.id != 0);
+
+    let pb = runner::styled_bar(multi, "people", "40.green/white", people.len() as u64);
 
     runner::render_each(
         &people,

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use super::site::SiteInfo;
+
 /// Author info embedded in card data
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AuthorInfo {
@@ -61,13 +63,6 @@ pub struct BibclassInfo {
     pub name: String,
     pub num: String,
     pub note: Option<String>,
-}
-
-/// Site info
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SiteInfo {
-    pub name: Option<String>,
-    pub url: Option<String>,
 }
 
 /// Work person detail info (for 作家データ section)

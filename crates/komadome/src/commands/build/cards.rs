@@ -25,15 +25,12 @@ pub fn build_cards_internal(
         return Ok(());
     }
 
-    // Count lines for progress bar
-    let total = crate::data::loader::count_jsonl_lines(&cards_path)?;
-
-    let pb = runner::styled_bar(multi, "cards", "40.cyan/blue", total as u64);
-
     // Read all cards into memory for parallel processing.
     // first_author.id == 0 ("著者なし" placeholder) は public 公開対象から除外する。
     let mut cards: Vec<CardData> = load_jsonl(&cards_path)?;
     cards.retain(|c| c.authors.first().map(|a| a.id).unwrap_or(c.person_id) != 0);
+
+    let pb = runner::styled_bar(multi, "cards", "40.cyan/blue", cards.len() as u64);
 
     runner::render_each(
         &cards,

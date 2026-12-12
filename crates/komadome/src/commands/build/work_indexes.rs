@@ -23,13 +23,10 @@ pub fn build_work_indexes_internal(
         return Ok(());
     }
 
-    // Count lines for progress bar
-    let total = crate::data::loader::count_jsonl_lines(&indexes_path)?;
-
-    let pb = runner::styled_bar(multi, "work_idx", "40.yellow/white", total as u64);
-
     // Read all indexes into memory for parallel processing
     let indexes: Vec<WorkIndexData> = load_jsonl(&indexes_path)?;
+
+    let pb = runner::styled_bar(multi, "work_idx", "40.yellow/white", indexes.len() as u64);
 
     runner::render_each(
         &indexes,
