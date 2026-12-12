@@ -6,6 +6,7 @@ pub mod person_all_index;
 pub mod person_index;
 pub mod soramoyou;
 pub mod static_pages;
+pub mod text;
 pub mod top;
 pub mod whatsnew;
 pub mod wip_person_index;
@@ -16,52 +17,6 @@ use serde::Serialize;
 
 use crate::data::models::WipWorkDetails;
 use crate::generator::kana::{COLUMN_CHARS, column_display};
-
-/// Previous page number, or `None` on the first page.
-pub fn prev_page(page: usize) -> Option<usize> {
-    (page > 1).then(|| page - 1)
-}
-
-/// Next page number, or `None` on the last page.
-pub fn next_page(page: usize, total_pages: usize) -> Option<usize> {
-    (page < total_pages).then(|| page + 1)
-}
-
-/// Convert newlines to `<br>` (HTML5 style, matching Rails sanitize output).
-pub fn nl2br(s: &str) -> String {
-    s.replace("\r\n", "<br>").replace('\n', "<br>")
-}
-
-pub fn news_anchor(id: i64) -> String {
-    format!("{id:06}")
-}
-
-/// 図書カードのディレクトリ名 (人物IDの6桁ゼロ埋め)。
-///
-/// `cards/{:06}/...` のパス規約を表現する単一の出所。export 側 (SQL の LPAD) を
-/// 廃し、人物IDは i64 のまま持ち回って描画時にここで整形する。
-pub fn card_person_dir(id: i64) -> String {
-    format!("{id:06}")
-}
-
-/// The `cards/<dir>` directory of the card a work links to: its first author's.
-///
-/// A work that is listed with a link to its card must have an author. Without one the URL cannot
-/// be built (an empty directory would give `/cards//card1.html`, a dead link), so the data is
-/// wrong and this is an error, not a fallback.
-pub fn card_dir(work_id: i64, card_person_id: Option<i64>) -> anyhow::Result<String> {
-    card_person_id.map(card_person_dir).ok_or_else(|| {
-        anyhow::anyhow!("work {work_id} has no author, so the URL of its card cannot be built")
-    })
-}
-
-/// 図書カード HTML の出力相対パス (例: "cards/000001/card12345.html")。
-///
-/// サイトのファイル配置規約はジェネレータ層の責務として一箇所に置き、
-/// データ DTO (`CardData`) には持たせない。
-pub fn card_relative_path(person_id: i64, work_id: i64) -> String {
-    format!("cards/{}/card{}.html", card_person_dir(person_id), work_id)
-}
 
 /// One kana column of the footer navigation of the 作家リスト pages.
 #[derive(Serialize)]
@@ -148,29 +103,6 @@ pub fn build_kana_all<'a, P>(sections: &[Section<'a, P>]) -> Vec<KanaAnchor<'a>>
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn news_anchor_zero_pads_id_to_six_digits() {
-        assert_eq!(news_anchor(537), "000537");
-        assert_eq!(news_anchor(101), "000101");
-        assert_eq!(news_anchor(1), "000001");
-        assert_eq!(news_anchor(1234567), "1234567");
-    }
-
-    #[test]
-    fn card_relative_path_zero_pads_person_dir() {
-        assert_eq!(
-            card_relative_path(100, 12345),
-            "cards/000100/card12345.html"
-        );
-    }
-
-    #[test]
-    fn card_dir_pads_the_person_and_fails_without_one() {
-        assert_eq!(card_dir(7, Some(101)).unwrap(), "000101");
-        let err = card_dir(7, None).unwrap_err().to_string();
-        assert!(err.contains("work 7 has no author"), "{err}");
-    }
 
     /// A published work that is linked to its card must have an author, on every page that links it.
     /// The URL is not guessed (`/cards//card1.html`, `/cards/000000/...`): the page fails, naming the work.

@@ -4,6 +4,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::data::models::NewsData;
+use crate::generator::site_paths;
 
 const BEGIN_YEAR: i32 = 1997;
 
@@ -64,9 +65,9 @@ fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Entry> {
                 .map(|d| format!("{}年{:02}月{:02}日", d.year(), d.month(), d.day()))
                 .unwrap_or_default();
 
-            let body_html = super::nl2br(&e.body);
+            let body_html = super::text::nl2br(&e.body);
 
-            let anchor = super::news_anchor(e.id);
+            let anchor = site_paths::news_anchor(e.id);
 
             Entry {
                 id: e.id,
@@ -80,13 +81,3 @@ fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Entry> {
 }
 
 use chrono::Datelike;
-
-/// Generate soramoyou index page filename
-pub fn soramoyou_index_filename() -> String {
-    "soramoyouindex.html".to_string()
-}
-
-/// Generate soramoyou year page filename
-pub fn soramoyou_year_filename(year: i32) -> String {
-    format!("soramoyou{year}.html")
-}

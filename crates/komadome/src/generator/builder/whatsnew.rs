@@ -4,8 +4,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::data::models::{WhatsnewData, WhatsnewEntry};
+use crate::generator::site_paths;
 
-use super::pagination::{PageLink, build_pagination};
+use super::pagination::{PageLink, build_pagination, next_page, prev_page};
 
 /// The paging part shared by both whatsnew pages.
 #[derive(Serialize)]
@@ -72,8 +73,8 @@ fn page_nav(data: &WhatsnewData) -> PageNav {
         total_pages: pg.total_pages,
         has_prev: pg.has_prev(),
         has_next: pg.has_next(),
-        prev_page: super::prev_page(pg.page),
-        next_page: super::next_page(pg.page, pg.total_pages),
+        prev_page: prev_page(pg.page),
+        next_page: next_page(pg.page, pg.total_pages),
         pagination: build_pagination(pg.page, pg.total_pages),
     }
 }
@@ -83,7 +84,7 @@ fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Result<Entry<'_>> {
         work_id: e.work_id,
         title: &e.title,
         subtitle: e.subtitle.as_deref().unwrap_or(""),
-        card_person_dir: super::card_dir(e.work_id, e.card_person_id)?,
+        card_person_dir: site_paths::card_dir(e.work_id, e.card_person_id)?,
         author_text: e.author_text.as_deref().unwrap_or(""),
         inputer_text: e.inputer_text.as_deref().unwrap_or(""),
         proofreader_text: e.proofreader_text.as_deref().unwrap_or(""),
@@ -139,16 +140,6 @@ pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Re
             .map(|e| entry(e, None))
             .collect::<Result<_>>()?,
     })?)
-}
-
-/// Generate whatsnew index page filename
-pub fn whatsnew_index_filename(page: usize) -> String {
-    format!("whatsnew{page}.html")
-}
-
-/// Generate whatsnew year page filename
-pub fn whatsnew_year_filename(year: i32, page: usize) -> String {
-    format!("whatsnew_{year}_{page}.html")
 }
 
 #[cfg(test)]
@@ -209,10 +200,10 @@ mod tests {
 
         for (cur, total) in cases {
             let mut ctx = json!({
-                "has_prev": super::super::prev_page(cur).is_some(),
-                "has_next": super::super::next_page(cur, total).is_some(),
-                "prev_page": super::super::prev_page(cur),
-                "next_page": super::super::next_page(cur, total),
+                "has_prev": super::prev_page(cur).is_some(),
+                "has_next": super::next_page(cur, total).is_some(),
+                "prev_page": super::prev_page(cur),
+                "next_page": super::next_page(cur, total),
                 "pagination": build_pagination(cur, total),
             });
 

@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::WipWorkDetailsView;
-use super::pagination::{PAGE_SIZE, PageLink, build_pagination};
+use super::pagination::{PAGE_SIZE, PageLink, build_pagination, next_page, prev_page};
 use crate::data::models::ListInpData;
 
 /// The data of a 作業中 作家別作品一覧 page (`contracts/indexes/list_inp.ntzc`).
@@ -56,13 +56,9 @@ pub fn build_list_inp_context(data: &ListInpData) -> Result<Value> {
         page: pg.page,
         total_pages: pg.total_pages,
         has_pagination: pg.has_pagination(),
-        prev_page: super::prev_page(pg.page),
-        next_page: super::next_page(pg.page, pg.total_pages),
+        prev_page: prev_page(pg.page),
+        next_page: next_page(pg.page, pg.total_pages),
         works,
         pagination: build_pagination(pg.page, pg.total_pages),
     })?)
-}
-
-pub fn list_inp_filename(person_id: i64, page: usize) -> String {
-    format!("list_inp{person_id}_{page}.html")
 }

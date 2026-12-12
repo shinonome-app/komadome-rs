@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::WhatsnewData;
 use crate::generator::builder::whatsnew;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_whatsnew_internal(
@@ -36,7 +37,7 @@ pub fn build_whatsnew_internal(
     let year_links: Vec<i32> =
         (crate::commands::WHATSNEW_FIRST_YEAR..chrono::Datelike::year(&today)).collect();
 
-    let index_pages_dir = config.output.directory.join("index_pages");
+    let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;
 
     runner::render_each(
@@ -55,7 +56,7 @@ pub fn build_whatsnew_internal(
                             data.pagination.page
                         )
                     })?;
-                    let filename = whatsnew::whatsnew_index_filename(data.pagination.page);
+                    let filename = site_paths::whatsnew_index_filename(data.pagination.page);
                     write_if_changed(index_pages_dir.join(&filename), html)?;
                 }
                 Some(year) => {
@@ -67,7 +68,7 @@ pub fn build_whatsnew_internal(
                             year, data.pagination.page
                         )
                     })?;
-                    let filename = whatsnew::whatsnew_year_filename(year, data.pagination.page);
+                    let filename = site_paths::whatsnew_year_filename(year, data.pagination.page);
                     write_if_changed(index_pages_dir.join(&filename), html)?;
                 }
             }

@@ -12,6 +12,16 @@ use serde::Serialize;
 /// row-number offset in the builders and the page-series math here.
 pub const PAGE_SIZE: usize = 50;
 
+/// Previous page number, or `None` on the first page.
+pub fn prev_page(page: usize) -> Option<usize> {
+    (page > 1).then(|| page - 1)
+}
+
+/// Next page number, or `None` on the last page.
+pub fn next_page(page: usize, total_pages: usize) -> Option<usize> {
+    (page < total_pages).then(|| page + 1)
+}
+
 /// Build pagination series matching Pagy's series method with size=13 and ends=true.
 ///
 /// This replicates the Ruby Pagy gem's series algorithm:

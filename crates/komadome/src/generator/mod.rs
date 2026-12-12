@@ -1,6 +1,7 @@
 pub mod builder;
 pub mod contracts;
 pub mod kana;
+pub mod site_paths;
 #[cfg(test)]
 mod snapshots;
 pub mod templates;

@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader::{find_jsonl, load_jsonl};
 use crate::data::models::PersonPageData;
 use crate::generator::builder::person;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_people_internal(
@@ -55,7 +56,8 @@ fn build_person(
     let output_path = config
         .output
         .directory
-        .join(format!("index_pages/person{}.html", data.person.id));
+        .join(site_paths::INDEX_PAGES_DIR)
+        .join(site_paths::person_page_filename(data.person.id));
 
     if let Some(parent) = output_path.parent() {
         fs::create_dir_all(parent)?;

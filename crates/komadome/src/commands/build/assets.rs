@@ -4,6 +4,7 @@ use std::fs;
 use std::sync::LazyLock;
 
 use crate::config::Config;
+use crate::generator::site_paths;
 
 /// Rails asset fingerprint pattern: `name-hexhash.ext` (hash is 8+ hex chars).
 static FINGERPRINT_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -76,7 +77,7 @@ pub fn copy_assets(config: &Config) -> Result<()> {
     // Copy ZIP files
     if let Some(zip_dir) = &assets_config.zip_dir {
         if zip_dir.exists() {
-            let index_pages_out = output_dir.join("index_pages");
+            let index_pages_out = output_dir.join(site_paths::INDEX_PAGES_DIR);
             fs::create_dir_all(&index_pages_out)?;
             for entry in fs::read_dir(zip_dir)? {
                 let entry = entry?;

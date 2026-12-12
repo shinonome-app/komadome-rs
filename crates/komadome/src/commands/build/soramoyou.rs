@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader;
 use crate::data::models::NewsData;
 use crate::generator::builder::soramoyou;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_soramoyou_internal(
@@ -29,7 +30,7 @@ pub fn build_soramoyou_internal(
     let pb = runner::styled_bar(multi, "soramoyou", "40.blue/white", all_data.len() as u64);
 
     let current_year = chrono::Datelike::year(&exported_date);
-    let soramoyou_dir = config.output.directory.join("soramoyou");
+    let soramoyou_dir = config.output.directory.join(site_paths::SORAMOYOU_DIR);
     fs::create_dir_all(&soramoyou_dir)?;
 
     runner::render_each(
@@ -44,10 +45,10 @@ pub fn build_soramoyou_internal(
                 let html = templates
                     .render("soramoyou/index", &ctx)
                     .with_context(|| "Failed to render soramoyou index page")?;
-                let filename = soramoyou::soramoyou_index_filename();
+                let filename = site_paths::soramoyou_index_filename();
                 write_if_changed(soramoyou_dir.join(&filename), &html)?;
                 // Also write as soramoyou{year}.html for the current year
-                let year_filename = soramoyou::soramoyou_year_filename(data.year);
+                let year_filename = site_paths::soramoyou_year_filename(data.year);
                 write_if_changed(soramoyou_dir.join(&year_filename), html)?;
             } else {
                 // Past year -> year template
@@ -55,7 +56,7 @@ pub fn build_soramoyou_internal(
                 let html = templates.render("soramoyou/year", &ctx).with_context(|| {
                     format!("Failed to render soramoyou year page {}", data.year)
                 })?;
-                let filename = soramoyou::soramoyou_year_filename(data.year);
+                let filename = site_paths::soramoyou_year_filename(data.year);
                 write_if_changed(soramoyou_dir.join(&filename), html)?;
             }
             Ok(())

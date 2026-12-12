@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader::{find_jsonl, load_jsonl};
 use crate::data::models::CardData;
 use crate::generator::builder::card;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_cards_internal(
@@ -48,13 +49,10 @@ fn build_card(config: &Config, templates: &TemplateRegistry, card_data: &CardDat
         .render("cards/show", &ctx)
         .with_context(|| format!("Failed to render card {}", card_data.work_id))?;
 
-    let output_path = config
-        .output
-        .directory
-        .join(crate::generator::builder::card_relative_path(
-            card_data.person_id,
-            card_data.work_id,
-        ));
+    let output_path = config.output.directory.join(site_paths::card_relative_path(
+        card_data.person_id,
+        card_data.work_id,
+    ));
 
     if let Some(parent) = output_path.parent() {
         fs::create_dir_all(parent)?;

@@ -9,6 +9,7 @@ use crate::config::Config;
 use crate::data::loader::load_jsonl;
 use crate::data::models::WorkIndexData;
 use crate::generator::builder::work_index;
+use crate::generator::site_paths;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_work_indexes_internal(
@@ -58,8 +59,12 @@ fn build_work_index(
         )
     })?;
 
-    let filename = work_index::work_index_filename(&data.kana_symbol, data.pagination.page);
-    let output_path = config.output.directory.join("index_pages").join(&filename);
+    let filename = site_paths::work_index_filename(&data.kana_symbol, data.pagination.page);
+    let output_path = config
+        .output
+        .directory
+        .join(site_paths::INDEX_PAGES_DIR)
+        .join(&filename);
 
     if let Some(parent) = output_path.parent() {
         fs::create_dir_all(parent)?;

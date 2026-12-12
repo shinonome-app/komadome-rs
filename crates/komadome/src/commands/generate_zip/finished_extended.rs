@@ -11,6 +11,7 @@ use sqlx::PgPool;
 use std::path::Path;
 
 use super::{headers, make_csv_writer, write_header, write_pair};
+use crate::generator::site_paths;
 
 /// 図書カード URL は本番 aozora.gr.jp で固定 (Ruby `Work#card_url` 参照)。
 /// Workfile のダウンロード URL とは違って config の MAIN_SITE_URL に依存しない。
@@ -121,7 +122,12 @@ fn write_row(w: &mut csv::Writer<&mut Vec<u8>>, r: &Row, main_site_url: &str) ->
         .unwrap_or_default();
     let card_url = r
         .first_author_id
-        .map(|aid| format!("{CARD_BASE_URL}/cards/{aid:06}/card{}.html", r.work_id))
+        .map(|aid| {
+            format!(
+                "{CARD_BASE_URL}/{}",
+                site_paths::card_relative_path(aid, r.work_id)
+            )
+        })
         .unwrap_or_default();
 
     let person_id = r.person_id.to_string();
