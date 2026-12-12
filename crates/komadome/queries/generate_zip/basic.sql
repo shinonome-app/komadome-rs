@@ -53,4 +53,6 @@ WHERE (($2::bool AND w.work_status_id = 1 AND w.started_on <= $1)
   OR (NOT $2::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))))
 -- Ruby: order(:sortkey, :sortkey2, :id, 'people.sortkey')
 -- works has no sortkey2; AR が unqualified にして Postgres が people.sortkey2 に解決する。
-ORDER BY w.sortkey, p.sortkey2, w.id, p.sortkey, wp.id
+-- collation は固定する (DB のロケール任せだと、たとえば「100…」で始まる sortkey の
+-- かなとの前後が macOS と Linux の en_US で逆転し、出力順が実行環境で変わる)。
+ORDER BY w.sortkey COLLATE "C", p.sortkey2 COLLATE "C", w.id, p.sortkey COLLATE "C", wp.id

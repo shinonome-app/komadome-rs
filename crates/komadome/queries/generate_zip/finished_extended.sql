@@ -2,7 +2,7 @@ WITH work_order AS (
     -- 各 work の中で最小の people.sortkey2 を求める。
     -- Ruby の `Work.eager_load(:people).order(:sortkey, :sortkey2, :id, ...)`
     -- では unique work の出現位置はその work の lowest sortkey2 行に依存する。
-    SELECT wp.work_id, MIN(p.sortkey2) AS first_p_sortkey2
+    SELECT wp.work_id, MIN(p.sortkey2 COLLATE "C") AS first_p_sortkey2
     FROM work_people wp
     JOIN people p ON p.id = wp.person_id
     GROUP BY wp.work_id
@@ -123,4 +123,5 @@ WHERE w.work_status_id = 1 AND w.started_on <= $1
 -- Ruby: outer SQL は (work.sortkey, people.sortkey2, work.id) で works を並べ、
 -- 各 work 内では `work.work_people.each` (= デフォルト has_many = work_people.id 順)。
 -- ここでは work の代表 sortkey2 を CTE で先に求めて並べることで挙動を再現する。
-ORDER BY w.sortkey, wo.first_p_sortkey2, w.id, wp.id
+-- collation は固定する (basic.sql と同じ理由: DB のロケールで出力順を変えない)。
+ORDER BY w.sortkey COLLATE "C", wo.first_p_sortkey2 COLLATE "C", w.id, wp.id
