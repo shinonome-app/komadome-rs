@@ -172,3 +172,45 @@ fn test_news_data_deserialization() {
     assert!(data.entries[0].flag);
     assert_eq!(data.entries[0].published_on.as_deref(), Some("2024-03-15"));
 }
+
+/// The JSONL is written by this program just before the build reads it, so a missing field means
+/// the two disagree. Fields that change a page (a copyright colour, who is listed) used to default
+/// to `false` / 0 / empty and the page came out wrong without a word; they are errors now.
+#[test]
+fn a_missing_field_that_changes_a_page_is_an_error() {
+    fn without(mut value: serde_json::Value, pointer: &str) -> serde_json::Value {
+        let (parent, key) = pointer.rsplit_once('/').unwrap();
+        value
+            .pointer_mut(parent)
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .remove(key)
+            .unwrap_or_else(|| panic!("{pointer} is not in the fixture"));
+        value
+    }
+    let json = |name: &str| -> serde_json::Value {
+        serde_json::from_str(&std::fs::read_to_string(fixture_path(name)).unwrap()).unwrap()
+    };
+
+    let card = json("card_data.json");
+    for pointer in [
+        "/work_people_details",
+        "/work_people_details/0/copyright_flag",
+        "/workfiles/0/is_html",
+    ] {
+        let err = serde_json::from_value::<CardData>(without(card.clone(), pointer)).unwrap_err();
+        assert!(
+            err.to_string().contains("missing field"),
+            "{pointer}: {err}"
+        );
+    }
+
+    let index = json("person_index_data.json");
+    let pointer = "/sections/0/people/0/published_works_count";
+    let err = serde_json::from_value::<PersonIndexData>(without(index, pointer)).unwrap_err();
+    assert!(
+        err.to_string().contains("missing field"),
+        "{pointer}: {err}"
+    );
+}

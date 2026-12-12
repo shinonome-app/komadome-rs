@@ -13,6 +13,5 @@ pub struct PersonIndexItem {
     pub name_kana: String,
     pub work_count: usize,
     pub copyright_flag: bool,
-    #[serde(default)]
     pub published_works_count: usize,
 }
