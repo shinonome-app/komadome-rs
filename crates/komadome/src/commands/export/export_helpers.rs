@@ -1,11 +1,28 @@
 use anyhow::Result;
+use regex::Regex;
 use serde::Serialize;
 use std::io::Write;
+use std::sync::LazyLock;
 
 use crate::generator::kana::COLUMN_CHARS;
 
 pub const PAGE_SIZE: usize = 50;
 
+/// Old `link.js` script tags to strip from note fields.
+static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(<br\s*/?>)?<div id=?"?link"?></div><script[^>]*src="[^"]*link\.js"[^>]*></script>"#,
+    )
+    .expect("the link.js pattern is a valid regex")
+});
+
+/// Clean up a work's note (remove the old `link.js` references).
+///
+/// Done once, here, when the data is exported: the JSONL the build reads is already clean, and
+/// the pages show it as it is.
+pub fn cleanup_note(note: &str) -> String {
+    LINK_JS_SCRIPT_RE.replace_all(note, "").to_string()
+}
 pub fn calculate_total_pages(total_items: usize) -> usize {
     let pages = (total_items as f64 / PAGE_SIZE as f64).ceil() as usize;
     if pages == 0 { 1 } else { pages }
@@ -76,5 +93,16 @@ mod tests {
         let mut buf = Vec::new();
         write_jsonl_line(&mut buf, &serde_json::json!({"key": "value"})).unwrap();
         assert_eq!(std::str::from_utf8(&buf).unwrap(), "{\"key\":\"value\"}\n");
+    }
+
+    #[test]
+    fn cleanup_note_removes_the_link_js_tags() {
+        // 実データの書式（空 div + script、引用符欠け・相対 src 込み）を丸ごと除去する。
+        let note = r#"本文<br><div id=link"></div><script type="text/javascript" src="../link.js"></script>後ろ"#;
+        assert_eq!(cleanup_note(note), "本文後ろ");
+        assert_eq!(
+            cleanup_note("link.js は文中でもそのまま"),
+            "link.js は文中でもそのまま"
+        );
     }
 }

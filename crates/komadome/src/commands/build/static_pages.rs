@@ -74,7 +74,16 @@ pub fn build_top_internal(config: &Config, templates: &TemplateRegistry) -> Resu
         serde_json::from_reader(std::io::BufReader::new(file))?
     };
 
-    let ctx = top::build_top_context(&data)?;
+    // The fragment edited in the shinonome admin is people's text: if it does not render, say so
+    // and let the page show its default body (`/top/body`) rather than fail the whole build.
+    let editable_content_html = match top::render_editable_content(&data) {
+        Ok(html) => html.unwrap_or_default(),
+        Err(e) => {
+            eprintln!("WARN: editable_content render failed; falling back to /top/body: {e}");
+            String::new()
+        }
+    };
+    let ctx = top::build_top_context(&data, &editable_content_html)?;
     let html = templates
         .render("top/index", &ctx)
         .with_context(|| "Failed to render top page")?;

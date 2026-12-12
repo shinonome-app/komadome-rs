@@ -48,7 +48,7 @@ INSERT INTO people (id, last_name, last_name_kana, last_name_en, first_name, fir
 INSERT INTO base_people (person_id, original_person_id) VALUES (107, 106);
 
 INSERT INTO works (id, title, title_kana, subtitle, kana_type_id, work_status_id, started_on, user_id, sortkey, description, note) VALUES
-  (1, 'ある朝', 'あるあさ', 'その一', 1, 1, '2026-01-01', 1, 'あるあさ', '説明' || E'\n' || '二行目', '注記'),
+  (1, 'ある朝', 'あるあさ', 'その一', 1, 1, '2026-01-01', 1, 'あるあさ', '説明' || E'\n' || '二行目', '注記<br><div id=link"></div><script type="text/javascript" src="../link.js"></script>'),
   (2, '作者不明の話', 'さくしゃふめいのはなし', NULL, 1, 1, '2026-02-01', 1, 'さくしゃふめいのはなし', NULL, NULL),
   (3, '源氏物語', NULL, NULL, 2, 1, '2026-03-01', 1, 'けんじものがたり', NULL, NULL),
   (4, '未来の作品', 'みらいのさくひん', NULL, 1, 1, '2027-01-01', 1, 'みらいのさくひん', NULL, NULL),
