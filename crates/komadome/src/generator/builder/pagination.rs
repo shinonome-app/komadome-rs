@@ -8,17 +8,56 @@
 
 use serde::Serialize;
 
+use crate::data::models::Pagination;
+
 /// Number of works/entries per index page. Single source of truth for both the
 /// row-number offset in the builders and the page-series math here.
 pub const PAGE_SIZE: usize = 50;
 
+/// The paging fields every index page context carries.
+///
+/// The templates read the ones they need: `has_prev` / `has_next` and `prev_page` / `next_page`
+/// for the previous and next links, `has_pagination` to show the pager at all, and `pagination`
+/// for the page numbers. Contexts embed it with `#[serde(flatten)]`.
+#[derive(Serialize)]
+pub struct PageNav {
+    page: usize,
+    total_pages: usize,
+    has_prev: bool,
+    has_next: bool,
+    has_pagination: bool,
+    prev_page: Option<usize>,
+    next_page: Option<usize>,
+    pagination: Vec<PageLink>,
+}
+
+impl From<&Pagination> for PageNav {
+    fn from(pg: &Pagination) -> Self {
+        PageNav {
+            page: pg.page,
+            total_pages: pg.total_pages,
+            has_prev: pg.has_prev(),
+            has_next: pg.has_next(),
+            has_pagination: pg.has_pagination(),
+            prev_page: prev_page(pg.page),
+            next_page: next_page(pg.page, pg.total_pages),
+            pagination: build_pagination(pg.page, pg.total_pages),
+        }
+    }
+}
+
+/// The 1-origin row number of the `index`-th (0-based) entry of the page.
+pub fn entry_row_number(pagination: &Pagination, index: usize) -> usize {
+    (pagination.page - 1) * PAGE_SIZE + index + 1
+}
+
 /// Previous page number, or `None` on the first page.
-pub fn prev_page(page: usize) -> Option<usize> {
+fn prev_page(page: usize) -> Option<usize> {
     (page > 1).then(|| page - 1)
 }
 
 /// Next page number, or `None` on the last page.
-pub fn next_page(page: usize, total_pages: usize) -> Option<usize> {
+fn next_page(page: usize, total_pages: usize) -> Option<usize> {
     (page < total_pages).then(|| page + 1)
 }
 
@@ -322,5 +361,41 @@ mod tests {
             series_to_string(&result),
             "\"1\", 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, :gap, 14"
         );
+    }
+
+    #[test]
+    fn page_nav_gives_every_context_the_same_paging_fields() {
+        let first = serde_json::to_value(PageNav::from(&Pagination {
+            page: 1,
+            total_pages: 3,
+        }))
+        .unwrap();
+        assert_eq!(first["page"], 1);
+        assert_eq!(first["total_pages"], 3);
+        assert_eq!(first["has_prev"], false);
+        assert_eq!(first["has_next"], true);
+        assert_eq!(first["has_pagination"], true);
+        assert!(first["prev_page"].is_null());
+        assert_eq!(first["next_page"], 2);
+        assert_eq!(first["pagination"].as_array().unwrap().len(), 3);
+
+        let only = serde_json::to_value(PageNav::from(&Pagination {
+            page: 1,
+            total_pages: 1,
+        }))
+        .unwrap();
+        assert_eq!(only["has_pagination"], false);
+        assert_eq!(only["has_next"], false);
+    }
+
+    #[test]
+    fn entry_row_numbers_continue_across_pages() {
+        let page = |page| Pagination {
+            page,
+            total_pages: 9,
+        };
+        assert_eq!(entry_row_number(&page(1), 0), 1);
+        assert_eq!(entry_row_number(&page(1), 49), PAGE_SIZE);
+        assert_eq!(entry_row_number(&page(3), 0), 2 * PAGE_SIZE + 1);
     }
 }

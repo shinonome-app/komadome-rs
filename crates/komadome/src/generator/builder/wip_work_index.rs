@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::WipWorkDetailsView;
-use super::pagination::{PAGE_SIZE, PageLink, build_pagination, next_page, prev_page};
+use super::pagination::{PageNav, entry_row_number};
 use crate::data::models::WipWorkIndexData;
 use crate::generator::kana::Kana;
 
@@ -14,13 +14,9 @@ struct WipWorkIndexContext<'a> {
     bgcolor: &'static str,
     kana_symbol: &'a str,
     kana_display: &'a str,
-    page: usize,
-    total_pages: usize,
-    has_pagination: bool,
-    prev_page: Option<usize>,
-    next_page: Option<usize>,
+    #[serde(flatten)]
+    nav: PageNav,
     works: Vec<Work<'a>>,
-    pagination: Vec<PageLink>,
 }
 
 #[derive(Serialize)]
@@ -47,7 +43,7 @@ pub fn build_wip_work_index_context(data: &WipWorkIndexData) -> Result<Value> {
         .iter()
         .enumerate()
         .map(|(idx, w)| Work {
-            row_number: idx + 1 + ((pg.page - 1) * PAGE_SIZE),
+            row_number: entry_row_number(pg, idx),
             id: w.id,
             title: &w.title,
             subtitle: w.subtitle.as_deref().unwrap_or(""),
@@ -66,12 +62,7 @@ pub fn build_wip_work_index_context(data: &WipWorkIndexData) -> Result<Value> {
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
         kana_symbol: &data.kana_symbol,
         kana_display: display_char,
-        page: pg.page,
-        total_pages: pg.total_pages,
-        has_pagination: pg.has_pagination(),
-        prev_page: prev_page(pg.page),
-        next_page: next_page(pg.page, pg.total_pages),
+        nav: PageNav::from(pg),
         works,
-        pagination: build_pagination(pg.page, pg.total_pages),
     })?)
 }

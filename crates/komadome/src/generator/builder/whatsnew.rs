@@ -6,19 +6,7 @@ use serde_json::Value;
 use crate::data::models::{WhatsnewData, WhatsnewEntry};
 use crate::generator::site_paths;
 
-use super::pagination::{PageLink, build_pagination, next_page, prev_page};
-
-/// The paging part shared by both whatsnew pages.
-#[derive(Serialize)]
-struct PageNav {
-    page: usize,
-    total_pages: usize,
-    has_prev: bool,
-    has_next: bool,
-    prev_page: Option<usize>,
-    next_page: Option<usize>,
-    pagination: Vec<PageLink>,
-}
+use super::pagination::PageNav;
 
 #[derive(Serialize)]
 struct Entry<'a> {
@@ -66,19 +54,6 @@ struct WhatsnewYearContext<'a> {
     entries: Vec<Entry<'a>>,
 }
 
-fn page_nav(data: &WhatsnewData) -> PageNav {
-    let pg = &data.pagination;
-    PageNav {
-        page: pg.page,
-        total_pages: pg.total_pages,
-        has_prev: pg.has_prev(),
-        has_next: pg.has_next(),
-        prev_page: prev_page(pg.page),
-        next_page: next_page(pg.page, pg.total_pages),
-        pagination: build_pagination(pg.page, pg.total_pages),
-    }
-}
-
 fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Result<Entry<'_>> {
     Ok(Entry {
         work_id: e.work_id,
@@ -118,7 +93,7 @@ pub fn build_whatsnew_index_context(
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
         current_year: chrono::Datelike::year(today),
         today: today.format("%Y.%m.%d").to_string(),
-        nav: page_nav(data),
+        nav: PageNav::from(&data.pagination),
         entries,
         year_links: year_links.iter().map(|&year| YearLink { year }).collect(),
     })?)
@@ -133,7 +108,7 @@ pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Re
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
         year,
         today: today.format("%Y.%m.%d").to_string(),
-        nav: page_nav(data),
+        nav: PageNav::from(&data.pagination),
         entries: data
             .entries
             .iter()
@@ -146,42 +121,33 @@ pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Re
 mod tests {
     use super::super::pagination::build_pagination_nav_html;
     use super::*;
-    use serde_json::json;
+    use crate::data::models::Pagination;
+    use crate::generator::templates::TemplateRegistry;
+    use crate::test_support::manifest;
 
-    /// whatsnew index 用ページネーション nav の構造化テンプレート版。
-    /// `templates/indexes/works.ntzr` の nav ブロックと同型で、URL だけ whatsnew 用。
-    /// この markup を whatsnew/index.ntzr の `<nav>` にそのまま埋め込む。
-    const NAV_INDEX: &str = r#"        <nav aria-label="pager" class="pagy_nav pagination" role="navigation">{[-#if has_prev]}
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" rel="prev" aria-label="previous" href="/index_pages/whatsnew{[ prev_page ]}.html">前の50件</a>{[/if]}{[-#unless has_prev]}
-  <span class="prev disabled"><!-- 前の50件 --></span>{[/unless]}
-  <span class="px-1">&nbsp;</span>
-  ページ:{[-#each pagination as item]}{[-#if item.is_gap]}
-  <span class="page gap">&hellip;</span>{[/if]}{[-#unless item.is_gap]}{[-#if item.is_current]}
-  <span class="text-2xl">{[ item.page ]}</span>{[/if]}{[-#unless item.is_current]}
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="/index_pages/whatsnew{[ item.page ]}.html">{[ item.page ]}</a>{[/unless]}{[/unless]}{[/each]}{[-#if has_next]}
-  <span class="px-1">&nbsp;</span>
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" rel="next" aria-label="next" href="/index_pages/whatsnew{[ next_page ]}.html">次の50件</a>{[/if]}{[-#unless has_next]}
-  <span class="next disabled"><!-- 次の50件 --></span>{[/unless]}
-</nav>"#;
+    fn fixture() -> WhatsnewData {
+        let path = manifest("tests/fixtures/whatsnew_data.json");
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
 
-    /// whatsnew year 用。NAV_INDEX と URL パターンのみ違う (`whatsnew_{year}_{page}.html`)。
-    const NAV_YEAR: &str = r#"        <nav aria-label="pager" class="pagy_nav pagination" role="navigation">{[-#if has_prev]}
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" rel="prev" aria-label="previous" href="/index_pages/whatsnew_{[ year ]}_{[ prev_page ]}.html">前の50件</a>{[/if]}{[-#unless has_prev]}
-  <span class="prev disabled"><!-- 前の50件 --></span>{[/unless]}
-  <span class="px-1">&nbsp;</span>
-  ページ:{[-#each pagination as item]}{[-#if item.is_gap]}
-  <span class="page gap">&hellip;</span>{[/if]}{[-#unless item.is_gap]}{[-#if item.is_current]}
-  <span class="text-2xl">{[ item.page ]}</span>{[/if]}{[-#unless item.is_current]}
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="/index_pages/whatsnew_{[ year ]}_{[ item.page ]}.html">{[ item.page ]}</a>{[/unless]}{[/unless]}{[/each]}{[-#if has_next]}
-  <span class="px-1">&nbsp;</span>
-  <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" rel="next" aria-label="next" href="/index_pages/whatsnew_{[ year ]}_{[ next_page ]}.html">次の50件</a>{[/if]}{[-#unless has_next]}
-  <span class="next disabled"><!-- 次の50件 --></span>{[/unless]}
-</nav>"#;
+    /// The page-number `<nav>` of a rendered page (there is one above and one below the list).
+    fn navs(html: &str) -> Vec<&str> {
+        let nav = regex::Regex::new(r#"(?s)<nav aria-label="pager".*?</nav>"#).unwrap();
+        nav.find_iter(html).map(|m| m.as_str()).collect()
+    }
 
-    /// テンプレート描画した nav が、旧 `build_pagination_nav_html` を `<nav>` で
-    /// 包んだ出力とバイト単位で一致することを確認する（テンプレート移譲の回帰防止）。
+    fn expected_nav(current: usize, total: usize, url: impl Fn(usize) -> String) -> String {
+        format!(
+            "<nav aria-label=\"pager\" class=\"pagy_nav pagination\" role=\"navigation\">\n{}\n</nav>",
+            build_pagination_nav_html(current, total, url)
+        )
+    }
+
+    /// The pager of the real whatsnew templates (`templates/whatsnew/{index,year}.ntzr`) matches,
+    /// byte for byte, the Rails `PagyNav` markup that `build_pagination_nav_html` reproduces, for
+    /// the first, middle and last page, and for series with and without gaps.
     #[test]
-    fn structured_nav_template_matches_legacy_html() {
+    fn the_pager_of_the_templates_matches_the_legacy_markup() {
         let cases = [
             (1, 1),
             (1, 6),
@@ -194,40 +160,43 @@ mod tests {
             (16, 20),
             (1, 14),
         ];
+        let templates = TemplateRegistry::load(&manifest("../../templates")).unwrap();
+        let today = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
 
-        let nav_index = natsuzora::Template::parse(NAV_INDEX).unwrap();
-        let nav_year = natsuzora::Template::parse(NAV_YEAR).unwrap();
+        for (page, total_pages) in cases {
+            let mut data = fixture();
+            data.pagination = Pagination { page, total_pages };
 
-        for (cur, total) in cases {
-            let mut ctx = json!({
-                "has_prev": super::prev_page(cur).is_some(),
-                "has_next": super::next_page(cur, total).is_some(),
-                "prev_page": super::prev_page(cur),
-                "next_page": super::next_page(cur, total),
-                "pagination": build_pagination(cur, total),
-            });
-
-            // index URL パターン
-            let rendered = nav_index.render(&ctx).unwrap();
-            let expected = wrap_nav(build_pagination_nav_html(cur, total, |p| {
+            data.year = None;
+            let ctx = build_whatsnew_index_context(&data, &today, &[]).unwrap();
+            let html = templates.render("whatsnew/index", &ctx).unwrap();
+            let expected = expected_nav(page, total_pages, |p| {
                 format!("/index_pages/whatsnew{p}.html")
-            }));
-            assert_eq!(rendered, expected, "index mismatch for page {cur}/{total}");
+            });
+            let found = navs(&html);
+            assert!(
+                !found.is_empty(),
+                "no pager in whatsnew/index for {page}/{total_pages}"
+            );
+            for nav in found {
+                assert_eq!(nav, expected, "index {page}/{total_pages}");
+            }
 
-            // year URL パターン
-            ctx["year"] = json!(2023);
-            let rendered = nav_year.render(&ctx).unwrap();
-            let expected = wrap_nav(build_pagination_nav_html(cur, total, |p| {
+            data.year = Some(2023);
+            let ctx = build_whatsnew_year_context(&data, &today).unwrap();
+            let html = templates.render("whatsnew/year", &ctx).unwrap();
+            let expected = expected_nav(page, total_pages, |p| {
                 format!("/index_pages/whatsnew_2023_{p}.html")
-            }));
-            assert_eq!(rendered, expected, "year mismatch for page {cur}/{total}");
+            });
+            let found = navs(&html);
+            assert!(
+                !found.is_empty(),
+                "no pager in whatsnew/year for {page}/{total_pages}"
+            );
+            for nav in found {
+                assert_eq!(nav, expected, "year {page}/{total_pages}");
+            }
         }
-    }
-
-    fn wrap_nav(inner: String) -> String {
-        format!(
-            "        <nav aria-label=\"pager\" class=\"pagy_nav pagination\" role=\"navigation\">\n{inner}\n</nav>"
-        )
     }
 
     #[test]

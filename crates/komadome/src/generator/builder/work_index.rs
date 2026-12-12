@@ -2,7 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::pagination::{PAGE_SIZE, PageLink, build_pagination, next_page, prev_page};
+use super::pagination::{PageNav, entry_row_number};
 use crate::data::models::WorkIndexData;
 use crate::generator::kana::Kana;
 use crate::generator::site_paths;
@@ -14,14 +14,9 @@ struct WorkIndexContext<'a> {
     bgcolor: &'static str,
     kana_symbol: &'a str,
     display_char: &'a str,
-    page: usize,
-    total_pages: usize,
-    has_prev: bool,
-    has_next: bool,
-    prev_page: Option<usize>,
-    next_page: Option<usize>,
+    #[serde(flatten)]
+    nav: PageNav,
     works: Vec<Work<'a>>,
-    pagination: Vec<PageLink>,
 }
 
 #[derive(Serialize)]
@@ -46,7 +41,6 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
     let kana = Kana::from_symbol(&data.kana_symbol);
     let display_char = kana.and_then(|k| k.display_char()).unwrap_or("");
     let pg = &data.pagination;
-    let page_offset = (pg.page - 1) * PAGE_SIZE;
 
     let works = data
         .works
@@ -62,7 +56,7 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
                 person_id: w.person_id,
                 has_person_id: w.person_id.is_some(),
                 card_path: site_paths::card_url(w.id, w.card_person_id.or(w.person_id))?,
-                row_number: page_offset + i + 1,
+                row_number: entry_row_number(pg, i),
                 kana_type: w.kana_type.as_deref().unwrap_or(""),
                 author_text: w.author_text.as_deref().unwrap_or(""),
                 base_author_text: w.base_author_text.as_deref().unwrap_or(""),
@@ -76,14 +70,7 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
         kana_symbol: &data.kana_symbol,
         display_char,
-        page: pg.page,
-        total_pages: pg.total_pages,
-        has_prev: pg.has_prev(),
-        has_next: pg.has_next(),
-        prev_page: prev_page(pg.page),
-        next_page: next_page(pg.page, pg.total_pages),
+        nav: PageNav::from(pg),
         works,
-        // Pagination info for building URLs
-        pagination: build_pagination(pg.page, pg.total_pages),
     })?)
 }
