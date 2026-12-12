@@ -7,14 +7,13 @@ use super::runner;
 use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
-use crate::data::masters::Masters;
 use crate::data::models::WhatsnewData;
 use crate::generator::builder::whatsnew;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_whatsnew_internal(
     config: &Config,
-    masters: &Masters,
+    exported_date: chrono::NaiveDate,
     templates: &TemplateRegistry,
     stats: &BuildStats,
     multi: &MultiProgress,
@@ -31,7 +30,7 @@ pub fn build_whatsnew_internal(
 
     // 「最終更新日」は JSONL export 時刻 (= DB を読み出した時点) を表す。
     // build を再実行しても export し直さない限り表示が変わらない (idempotent)。
-    let today = masters.exported_date();
+    let today = exported_date;
 
     // year_links は footer の年アーカイブリンク。WHATSNEW_FIRST_YEAR(1997)..前年を昇順で全て出す。
     let year_links: Vec<i32> =

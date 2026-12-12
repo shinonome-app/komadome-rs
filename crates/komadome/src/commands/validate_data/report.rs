@@ -126,17 +126,6 @@ pub fn check_file(dir: &Path, spec: &DataFileSpec, sample_n: usize) -> FileRepor
         }
     }
 
-    // masters.json は日付検証など独自ロジックがあるので Masters::load も通す。
-    if spec.name == "masters.json"
-        && let Err(e) = crate::data::masters::Masters::load(&path)
-    {
-        report.findings.push(Finding {
-            severity: Severity::Error,
-            line: None,
-            message: format!("Masters::load 失敗: {e}"),
-        });
-    }
-
     semantic_checks(spec, &values, &mut report);
 
     report.samples = values

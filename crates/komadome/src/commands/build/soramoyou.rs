@@ -7,14 +7,13 @@ use super::runner;
 use super::write_if_changed;
 use crate::config::Config;
 use crate::data::loader;
-use crate::data::masters::Masters;
 use crate::data::models::NewsData;
 use crate::generator::builder::soramoyou;
 use crate::generator::templates::TemplateRegistry;
 
 pub fn build_soramoyou_internal(
     config: &Config,
-    masters: &Masters,
+    exported_date: chrono::NaiveDate,
     templates: &TemplateRegistry,
     stats: &BuildStats,
     multi: &MultiProgress,
@@ -29,7 +28,7 @@ pub fn build_soramoyou_internal(
 
     let pb = runner::styled_bar(multi, "soramoyou", "40.blue/white", all_data.len() as u64);
 
-    let current_year = chrono::Datelike::year(&masters.exported_date());
+    let current_year = chrono::Datelike::year(&exported_date);
     let soramoyou_dir = config.output.directory.join("soramoyou");
     fs::create_dir_all(&soramoyou_dir)?;
 
