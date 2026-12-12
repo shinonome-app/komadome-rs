@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 著作権存続中の人物が関わる、公開済みの作品の数。\n-- $1: 基準日。\nSELECT COUNT(DISTINCT w.id) AS \"count!\"\nFROM works w\nJOIN work_people wp ON wp.work_id = w.id\nJOIN people p ON p.id = wp.person_id\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n  AND p.copyright_flag = true\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "15680b633117b72518796f4743a414a6b8d25a96e5328d463f1345bfe2ae243a"
+}

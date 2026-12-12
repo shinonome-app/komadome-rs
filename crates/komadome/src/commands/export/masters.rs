@@ -17,26 +17,26 @@ struct MastersData {
     worker_roles: Vec<WorkerRoleRow>,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct RoleRow {
     id: i64,
     name: Option<String>,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct WorkStatusRow {
     id: i64,
     name: String,
     sort_order: i32,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct KanaTypeRow {
     id: i64,
     name: Option<String>,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct FiletypeRow {
     id: i64,
     name: Option<String>,
@@ -45,32 +45,32 @@ struct FiletypeRow {
     is_text: bool,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct CompresstypeRow {
     id: i64,
     name: Option<String>,
     extension: Option<String>,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct BooktypeRow {
     id: i64,
     name: String,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct CharsetRow {
     id: i64,
     name: String,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct FileEncodingRow {
     id: i64,
     name: Option<String>,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Serialize)]
 struct WorkerRoleRow {
     id: i64,
     name: Option<String>,
@@ -79,47 +79,59 @@ struct WorkerRoleRow {
 pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     println!("Exporting masters.json...");
 
-    let roles: Vec<RoleRow> = sqlx::query_as("SELECT id, name FROM roles ORDER BY id")
+    let roles: Vec<RoleRow> = sqlx::query_as!(RoleRow, "SELECT id, name FROM roles ORDER BY id")
         .fetch_all(pool)
         .await?;
 
-    let work_statuses: Vec<WorkStatusRow> =
-        sqlx::query_as("SELECT id, name, sort_order FROM work_statuses ORDER BY id")
-            .fetch_all(pool)
-            .await?;
+    let work_statuses: Vec<WorkStatusRow> = sqlx::query_as!(
+        WorkStatusRow,
+        "SELECT id, name, sort_order FROM work_statuses ORDER BY id"
+    )
+    .fetch_all(pool)
+    .await?;
 
     let kana_types: Vec<KanaTypeRow> =
-        sqlx::query_as("SELECT id, name FROM kana_types ORDER BY id")
+        sqlx::query_as!(KanaTypeRow, "SELECT id, name FROM kana_types ORDER BY id")
             .fetch_all(pool)
             .await?;
 
-    let filetypes: Vec<FiletypeRow> =
-        sqlx::query_as("SELECT id, name, extension, is_html, is_text FROM filetypes ORDER BY id")
+    let filetypes: Vec<FiletypeRow> = sqlx::query_as!(
+        FiletypeRow,
+        "SELECT id, name, extension, is_html, is_text FROM filetypes ORDER BY id"
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let compresstypes: Vec<CompresstypeRow> = sqlx::query_as!(
+        CompresstypeRow,
+        "SELECT id, name, extension FROM compresstypes ORDER BY id"
+    )
+    .fetch_all(pool)
+    .await?;
+
+    let booktypes: Vec<BooktypeRow> =
+        sqlx::query_as!(BooktypeRow, "SELECT id, name FROM booktypes ORDER BY id")
             .fetch_all(pool)
             .await?;
 
-    let compresstypes: Vec<CompresstypeRow> =
-        sqlx::query_as("SELECT id, name, extension FROM compresstypes ORDER BY id")
+    let charsets: Vec<CharsetRow> =
+        sqlx::query_as!(CharsetRow, "SELECT id, name FROM charsets ORDER BY id")
             .fetch_all(pool)
             .await?;
 
-    let booktypes: Vec<BooktypeRow> = sqlx::query_as("SELECT id, name FROM booktypes ORDER BY id")
-        .fetch_all(pool)
-        .await?;
+    let file_encodings: Vec<FileEncodingRow> = sqlx::query_as!(
+        FileEncodingRow,
+        "SELECT id, name FROM file_encodings ORDER BY id"
+    )
+    .fetch_all(pool)
+    .await?;
 
-    let charsets: Vec<CharsetRow> = sqlx::query_as("SELECT id, name FROM charsets ORDER BY id")
-        .fetch_all(pool)
-        .await?;
-
-    let file_encodings: Vec<FileEncodingRow> =
-        sqlx::query_as("SELECT id, name FROM file_encodings ORDER BY id")
-            .fetch_all(pool)
-            .await?;
-
-    let worker_roles: Vec<WorkerRoleRow> =
-        sqlx::query_as("SELECT id, name FROM worker_roles ORDER BY id")
-            .fetch_all(pool)
-            .await?;
+    let worker_roles: Vec<WorkerRoleRow> = sqlx::query_as!(
+        WorkerRoleRow,
+        "SELECT id, name FROM worker_roles ORDER BY id"
+    )
+    .fetch_all(pool)
+    .await?;
 
     let count = roles.len()
         + work_statuses.len()

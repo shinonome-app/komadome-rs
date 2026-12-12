@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- トップページの新着作品 (指定の公開日に公開された作品)。\n-- $1: 公開日。\nSELECT id, title, subtitle AS \"subtitle?\", started_on AS \"started_on?\"\nFROM works\nWHERE work_status_id = 1\n  AND started_on = $1\nORDER BY id ASC\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "started_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "d224f487fa29150a0670ad349167e7599db20d4f31ad3bc6d589e2f2202d5c47"
+}

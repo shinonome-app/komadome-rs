@@ -9,7 +9,7 @@
 //! `every_template_has_a_snapshot` fails when a template is added without a case.
 
 use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result};
 use chrono::NaiveDate;
@@ -27,10 +27,7 @@ use crate::data::models::{
     CardData, ListInpData, NewsData, PersonAllIndexData, PersonIndexData, PersonPageData,
     TopPageData, WhatsnewData, WipPersonIndexData, WipWorkIndexData, WorkIndexData,
 };
-
-fn manifest(path: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
-}
+use crate::test_support::{check_golden, manifest};
 
 fn fixture<T: DeserializeOwned>(name: &str) -> T {
     let path = manifest("tests/fixtures").join(name);
@@ -142,24 +139,9 @@ fn golden_path(template: &str) -> PathBuf {
     manifest("tests/golden").join(format!("{}.html", template.replace('/', "__")))
 }
 
-/// The first line that differs, for a readable failure.
-fn first_difference(expected: &str, actual: &str) -> String {
-    for (i, (e, a)) in expected.lines().zip(actual.lines()).enumerate() {
-        if e != a {
-            return format!("line {}:\n  stored: {e}\n  now:    {a}", i + 1);
-        }
-    }
-    format!(
-        "one output is a prefix of the other ({} vs {} lines)",
-        expected.lines().count(),
-        actual.lines().count()
-    )
-}
-
 #[test]
 fn pages_match_their_snapshots() -> Result<()> {
     let registry = TemplateRegistry::load(&manifest("../../templates"))?;
-    let update = std::env::var_os("UPDATE_GOLDEN").is_some();
     let mut failures = Vec::new();
 
     for (template, ctx) in cases()? {
@@ -167,23 +149,12 @@ fn pages_match_their_snapshots() -> Result<()> {
             .render(template, &ctx)
             .with_context(|| format!("rendering {template}"))?;
         let path = golden_path(template);
-
-        if update {
-            std::fs::create_dir_all(path.parent().unwrap())?;
-            std::fs::write(&path, &html)?;
-            continue;
-        }
-        match std::fs::read_to_string(&path) {
-            Ok(expected) if expected == html => {}
-            Ok(expected) => failures.push(format!(
-                "{template}: {}",
-                first_difference(&expected, &html)
-            )),
-            Err(_) => failures.push(format!(
-                "{template}: no snapshot at {} (UPDATE_GOLDEN=1 cargo test snapshots)",
-                path.display()
-            )),
-        }
+        failures.extend(check_golden(
+            template,
+            &path,
+            &html,
+            "UPDATE_GOLDEN=1 cargo test snapshots",
+        ));
     }
 
     assert!(

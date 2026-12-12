@@ -1,0 +1,112 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ob.work_id AS \"work_id!\", ob.title, ob.publisher, ob.first_pubdate,\n       ob.input_edition, ob.proof_edition,\n       bt.name AS \"booktype_name?\", ob.booktype_id\nFROM original_books ob\nLEFT JOIN booktypes bt ON bt.id = ob.booktype_id\nWHERE ob.work_id = ANY($1)\nORDER BY ob.work_id, ob.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "work_id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "work_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "publisher",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "first_pubdate",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "first_pubdate"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "input_edition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "input_edition"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "proof_edition",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "proof_edition"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "booktype_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "booktypes",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "booktype_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "booktype_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true
+    ]
+  },
+  "hash": "b81ea0e012b000c17c76379591c4278e67ccfdd3549d473e3d1409117ec7a74a"
+}

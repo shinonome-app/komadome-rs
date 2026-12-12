@@ -1,0 +1,507 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH work_order AS (\n    -- 各 work の中で最小の people.sortkey2 を求める。\n    -- Ruby の `Work.eager_load(:people).order(:sortkey, :sortkey2, :id, ...)`\n    -- では unique work の出現位置はその work の lowest sortkey2 行に依存する。\n    SELECT wp.work_id, MIN(p.sortkey2 COLLATE \"C\") AS first_p_sortkey2\n    FROM work_people wp\n    JOIN people p ON p.id = wp.person_id\n    GROUP BY wp.work_id\n)\nSELECT\n    w.id AS work_id,\n    w.title,\n    w.title_kana AS \"title_kana?\",\n    w.sortkey AS \"work_sortkey?\",\n    w.subtitle AS \"subtitle?\",\n    w.subtitle_kana AS \"subtitle_kana?\",\n    w.original_title AS \"original_title?\",\n    w.first_appearance AS \"first_appearance?\",\n    bc.num AS \"bibclasses_num?\",\n    kt.name AS \"kana_type_name?\",\n    w.copyright_flag AS work_copyright_flag,\n    w.started_on AS \"started_on?\",\n    w.updated_at AS \"work_updated_at?\",\n    (SELECT person_id FROM work_people\n     WHERE work_id = w.id AND role_id = 1 ORDER BY id LIMIT 1) AS \"first_author_id?\",\n\n    p.id AS person_id,\n    p.last_name AS \"last_name?\",\n    p.first_name AS \"first_name?\",\n    p.last_name_kana AS \"last_name_kana?\",\n    p.first_name_kana AS \"first_name_kana?\",\n    p.sortkey AS \"person_sortkey?\",\n    p.sortkey2 AS person_sortkey2,\n    p.last_name_en AS \"last_name_en?\",\n    p.first_name_en AS \"first_name_en?\",\n\n    r.name AS \"role_name?\",\n    p.born_on AS \"born_on?\",\n    p.died_on AS \"died_on?\",\n    p.copyright_flag AS person_copyright_flag,\n\n    teihon.arr AS \"teihon_json?\",\n    oyahon.arr AS \"oyahon_json?\",\n\n    COALESCE(\n        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)\n         FROM work_workers ww JOIN workers wkr ON wkr.id = ww.worker_id\n         WHERE ww.work_id = w.id AND ww.worker_role_id = 1),\n        ''\n    ) AS \"inputer_text?\",\n    COALESCE(\n        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)\n         FROM work_workers ww JOIN workers wkr ON wkr.id = ww.worker_id\n         WHERE ww.work_id = w.id AND ww.worker_role_id = 2),\n        ''\n    ) AS \"proofreader_text?\",\n\n    tf.url AS \"text_url?\",\n    tf.filename AS \"text_filename?\",\n    tf.updated_at AS \"text_updated_at?\",\n    tf.revision_count AS \"text_revision_count?\",\n    tf_enc.name AS \"text_encoding_name?\",\n    tf_chs.name AS \"text_charset_name?\",\n\n    hf.url AS \"html_url?\",\n    hf.filename AS \"html_filename?\",\n    hf.updated_at AS \"html_updated_at?\",\n    hf.revision_count AS \"html_revision_count?\",\n    hf_enc.name AS \"html_encoding_name?\",\n    hf_chs.name AS \"html_charset_name?\"\n\nFROM works w\nJOIN work_people wp ON wp.work_id = w.id\nJOIN people p ON p.id = wp.person_id\nJOIN roles r ON r.id = wp.role_id\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nLEFT JOIN work_order wo ON wo.work_id = w.id\n\nLEFT JOIN LATERAL (\n    SELECT num FROM bibclasses WHERE work_id = w.id ORDER BY id LIMIT 1\n) bc ON TRUE\n\nLEFT JOIN LATERAL (\n    SELECT json_agg(json_build_object(\n        'title', title,\n        'publisher', publisher,\n        'first_pubdate', first_pubdate,\n        'input_edition', input_edition,\n        'proof_edition', proof_edition\n    ) ORDER BY id) AS arr\n    FROM original_books WHERE work_id = w.id AND booktype_id = 1\n) teihon ON TRUE\nLEFT JOIN LATERAL (\n    SELECT json_agg(json_build_object(\n        'title', title,\n        'publisher', publisher,\n        'first_pubdate', first_pubdate\n    ) ORDER BY id) AS arr\n    FROM original_books WHERE work_id = w.id AND booktype_id <> 1\n) oyahon ON TRUE\n\nLEFT JOIN LATERAL (\n    SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,\n           wf.file_encoding_id, wf.charset_id\n    FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id\n    WHERE wf.work_id = w.id AND ft.is_text = TRUE\n    ORDER BY wf.id LIMIT 1\n) tf ON TRUE\nLEFT JOIN file_encodings tf_enc ON tf_enc.id = tf.file_encoding_id\nLEFT JOIN charsets tf_chs ON tf_chs.id = tf.charset_id\n\nLEFT JOIN LATERAL (\n    SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,\n           wf.file_encoding_id, wf.charset_id\n    FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id\n    WHERE wf.work_id = w.id AND ft.is_html = TRUE\n    ORDER BY wf.id LIMIT 1\n) hf ON TRUE\nLEFT JOIN file_encodings hf_enc ON hf_enc.id = hf.file_encoding_id\nLEFT JOIN charsets hf_chs ON hf_chs.id = hf.charset_id\n\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n-- Ruby: outer SQL は (work.sortkey, people.sortkey2, work.id) で works を並べ、\n-- 各 work 内では `work.work_people.each` (= デフォルト has_many = work_people.id 順)。\n-- ここでは work の代表 sortkey2 を CTE で先に求めて並べることで挙動を再現する。\n-- collation は固定する (basic.sql と同じ理由: DB のロケールで出力順を変えない)。\nORDER BY w.sortkey COLLATE \"C\", wo.first_p_sortkey2 COLLATE \"C\", w.id, wp.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "title_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "work_sortkey?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "sortkey"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "subtitle_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "original_title?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "original_title"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "first_appearance?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "first_appearance"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "bibclasses_num?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "bibclasses",
+            "name": "num"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "kana_type_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "work_copyright_flag",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "copyright_flag"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "started_on"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "work_updated_at?",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "first_author_id?",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 14,
+        "name": "person_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "last_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "last_name"
+          }
+        }
+      },
+      {
+        "ordinal": 16,
+        "name": "first_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "first_name"
+          }
+        }
+      },
+      {
+        "ordinal": 17,
+        "name": "last_name_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "last_name_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 18,
+        "name": "first_name_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "first_name_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 19,
+        "name": "person_sortkey?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "sortkey"
+          }
+        }
+      },
+      {
+        "ordinal": 20,
+        "name": "person_sortkey2",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "sortkey2"
+          }
+        }
+      },
+      {
+        "ordinal": 21,
+        "name": "last_name_en?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "last_name_en"
+          }
+        }
+      },
+      {
+        "ordinal": 22,
+        "name": "first_name_en?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "first_name_en"
+          }
+        }
+      },
+      {
+        "ordinal": 23,
+        "name": "role_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "roles",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 24,
+        "name": "born_on?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "born_on"
+          }
+        }
+      },
+      {
+        "ordinal": 25,
+        "name": "died_on?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "died_on"
+          }
+        }
+      },
+      {
+        "ordinal": 26,
+        "name": "person_copyright_flag",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "copyright_flag"
+          }
+        }
+      },
+      {
+        "ordinal": 27,
+        "name": "teihon_json?",
+        "type_info": "Json",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 28,
+        "name": "oyahon_json?",
+        "type_info": "Json",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 29,
+        "name": "inputer_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 30,
+        "name": "proofreader_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 31,
+        "name": "text_url?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "ordinal": 32,
+        "name": "text_filename?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "filename"
+          }
+        }
+      },
+      {
+        "ordinal": 33,
+        "name": "text_updated_at?",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 34,
+        "name": "text_revision_count?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "revision_count"
+          }
+        }
+      },
+      {
+        "ordinal": 35,
+        "name": "text_encoding_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "file_encodings",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 36,
+        "name": "text_charset_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "charsets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 37,
+        "name": "html_url?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "ordinal": 38,
+        "name": "html_filename?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "filename"
+          }
+        }
+      },
+      {
+        "ordinal": 39,
+        "name": "html_updated_at?",
+        "type_info": "Timestamp",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "updated_at"
+          }
+        }
+      },
+      {
+        "ordinal": 40,
+        "name": "html_revision_count?",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "revision_count"
+          }
+        }
+      },
+      {
+        "ordinal": 41,
+        "name": "html_encoding_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "file_encodings",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 42,
+        "name": "html_charset_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "charsets",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      null,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      null,
+      null,
+      null,
+      null,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "83b1af26bea192533416d208a95c4ffd52f38c4db1777d8b54e4dfaa7a6c1a83"
+}

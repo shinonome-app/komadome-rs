@@ -1,0 +1,167 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT wf.id, wf.work_id, wf.filename, wf.filesize,\n       ft.name AS \"filetype_name?\", wf.filetype_id,\n       COALESCE(ft.is_html, false) AS \"is_html!\",\n       ct.name AS \"compresstype_name?\",\n       cs.name AS \"charset_name?\",\n       fe.name AS \"file_encoding_name?\",\n       wf.url, wf.registered_on, wf.last_updated_on\nFROM workfiles wf\nLEFT JOIN filetypes ft ON ft.id = wf.filetype_id\nLEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id\nLEFT JOIN charsets cs ON cs.id = wf.charset_id\nLEFT JOIN file_encodings fe ON fe.id = wf.file_encoding_id\nWHERE wf.work_id = ANY($1)\nORDER BY wf.work_id, wf.filetype_id, wf.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "work_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "filename",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "filename"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "filesize",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "filesize"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "filetype_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filetypes",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "filetype_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "filetype_id"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "is_html!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "compresstype_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compresstypes",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "charset_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "charsets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "file_encoding_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "file_encodings",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "url",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "url"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "registered_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "registered_on"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "last_updated_on",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "workfiles",
+            "name": "last_updated_on"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      null,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "hash": "d4e0c943aa61e09d9fa0f3f6c8c60ad0268030aacd03cf4727160019e08eda56"
+}

@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ww.work_id,\n       w.name AS \"worker_name?\",\n       wr.name AS \"worker_role_name?\"\nFROM work_workers ww\nLEFT JOIN workers w ON w.id = ww.worker_id\nLEFT JOIN worker_roles wr ON wr.id = ww.worker_role_id\nWHERE ww.work_id = ANY($1)\nORDER BY ww.work_id, ww.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "work_id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "work_workers",
+            "name": "work_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "worker_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "workers",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "worker_role_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "worker_roles",
+            "name": "name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8Array"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true
+    ]
+  },
+  "hash": "04f3a09be16f7cfdf4e0036bcc5b234957253a7f8101d55d1e78bd53a6a47856"
+}

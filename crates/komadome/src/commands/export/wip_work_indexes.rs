@@ -9,7 +9,6 @@ use crate::generator::kana::ROMA2KANA;
 use super::db_helpers::KANA_PATTERN;
 use super::export_helpers::{PAGE_SIZE, calculate_total_pages, write_jsonl_line};
 
-#[derive(sqlx::FromRow)]
 struct WipWorkRow {
     id: i64,
     title: String,

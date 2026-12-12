@@ -10,7 +10,6 @@ use crate::data::models::{
 };
 
 // DB row types
-#[derive(sqlx::FromRow)]
 struct PersonRow {
     id: i64,
     last_name: String,
@@ -25,7 +24,6 @@ struct PersonRow {
     sortkey: Option<String>,
 }
 
-#[derive(sqlx::FromRow)]
 struct PersonWorkRow {
     person_id: i64,
     work_id: i64,
@@ -40,7 +38,6 @@ struct PersonWorkRow {
     card_person_id: Option<i64>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkPersonRow {
     work_id: i64,
     person_id: i64,
@@ -50,14 +47,12 @@ struct WorkPersonRow {
     role_id: i64,
 }
 
-#[derive(sqlx::FromRow)]
 struct PersonSiteRow {
     person_id: i64,
     site_name: Option<String>,
     site_url: Option<String>,
 }
 
-#[derive(sqlx::FromRow)]
 struct OtherBasePersonRow {
     person_id: i64,
     original_person_id: i64,
@@ -70,21 +65,10 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let today = crate::clock::build_date();
 
     // Fetch all people
-    let people: Vec<PersonRow> = sqlx::query_as(
-        r#"
-        SELECT id, last_name, first_name, last_name_kana, first_name_kana,
-               -- Ruby Person#name_en は last_en/first_en どちらかが non-null なら
-               -- "{last_en}, {first_en}" を返す (片方 null は空文字列扱いで comma+space を残す)。
-               CASE WHEN last_name_en IS NOT NULL OR first_name_en IS NOT NULL
-                    THEN CONCAT(COALESCE(last_name_en, ''), ', ', COALESCE(first_name_en, ''))
-                    ELSE NULL END AS name_en,
-               born_on, died_on, copyright_flag, description, sortkey
-        FROM people
-        ORDER BY id
-        "#,
-    )
-    .fetch_all(pool)
-    .await?;
+    let people: Vec<PersonRow> =
+        sqlx::query_file_as!(PersonRow, "queries/export/person_pages_people.sql")
+            .fetch_all(pool)
+            .await?;
 
     let person_ids: Vec<i64> = people.iter().map(|p| p.id).collect();
 
@@ -104,50 +88,30 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let work_people_rows: Vec<WorkPersonRow> = if all_work_ids.is_empty() {
         vec![]
     } else {
-        sqlx::query_as(
-            r#"
-            SELECT wp.work_id, wp.person_id,
-                   CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name,
-                   r.name AS role_name,
-                   wp.role_id
-            FROM work_people wp
-            JOIN people p ON p.id = wp.person_id
-            LEFT JOIN roles r ON r.id = wp.role_id
-            WHERE wp.work_id = ANY($1)
-            ORDER BY wp.work_id, wp.role_id, wp.person_id
-            "#,
+        sqlx::query_file_as!(
+            WorkPersonRow,
+            "queries/export/person_pages_work_people.sql",
+            &all_work_ids
         )
-        .bind(&all_work_ids)
         .fetch_all(pool)
         .await?
     };
 
     // Fetch person sites
-    let site_rows: Vec<PersonSiteRow> = sqlx::query_as(
-        r#"
-        SELECT ps.person_id, s.name AS site_name, s.url AS site_url
-        FROM person_sites ps
-        JOIN sites s ON s.id = ps.site_id
-        WHERE ps.person_id = ANY($1)
-        ORDER BY ps.person_id, ps.id
-        "#,
+    let site_rows: Vec<PersonSiteRow> = sqlx::query_file_as!(
+        PersonSiteRow,
+        "queries/export/person_pages_sites.sql",
+        &person_ids
     )
-    .bind(&person_ids)
     .fetch_all(pool)
     .await?;
 
     // Fetch other_base_people
-    let other_base_people_rows: Vec<OtherBasePersonRow> = sqlx::query_as(
-        r#"
-        SELECT bp.person_id, bp.original_person_id,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS name
-        FROM base_people bp
-        JOIN people p ON p.id = bp.original_person_id
-        WHERE bp.person_id = ANY($1)
-        ORDER BY bp.person_id, bp.original_person_id
-        "#,
+    let other_base_people_rows: Vec<OtherBasePersonRow> = sqlx::query_file_as!(
+        OtherBasePersonRow,
+        "queries/export/person_pages_other_base_people.sql",
+        &person_ids
     )
-    .bind(&person_ids)
     .fetch_all(pool)
     .await?;
 

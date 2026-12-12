@@ -9,7 +9,6 @@ use crate::data::models::{NewsData, NewsEntry};
 
 const BEGIN_YEAR: i32 = 1997;
 
-#[derive(sqlx::FromRow)]
 struct NewsEntryRow {
     id: i64,
     title: String,
@@ -27,17 +26,10 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let mut count = 0;
 
     for year in BEGIN_YEAR..=current_year {
-        let entries: Vec<NewsEntryRow> = sqlx::query_as(
-            r#"
-            SELECT id, title, body, published_on, flag
-            FROM news_entries
-            WHERE extract(year FROM published_on) = $1
-            ORDER BY published_on DESC, id ASC
-            "#,
-        )
-        .bind(year)
-        .fetch_all(pool)
-        .await?;
+        let entries: Vec<NewsEntryRow> =
+            sqlx::query_file_as!(NewsEntryRow, "queries/export/news.sql", year)
+                .fetch_all(pool)
+                .await?;
 
         let data = NewsData {
             year,

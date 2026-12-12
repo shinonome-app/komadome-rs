@@ -12,7 +12,6 @@ use crate::data::models::{
 };
 
 // DB row types
-#[derive(sqlx::FromRow)]
 struct WorkRow {
     id: i64,
     title: String,
@@ -29,7 +28,6 @@ struct WorkRow {
     description: Option<String>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkPersonRow {
     work_id: i64,
     person_id: i64,
@@ -44,7 +42,6 @@ struct WorkPersonRow {
     copyright_flag: bool,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkfileRow {
     id: i64,
     work_id: i64,
@@ -61,7 +58,6 @@ struct WorkfileRow {
     last_updated_on: Option<chrono::NaiveDate>,
 }
 
-#[derive(sqlx::FromRow)]
 struct OriginalBookRow {
     work_id: i64,
     title: String,
@@ -73,14 +69,12 @@ struct OriginalBookRow {
     booktype_id: Option<i64>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkWorkerRow {
     work_id: i64,
     worker_name: Option<String>,
     worker_role_name: Option<String>,
 }
 
-#[derive(sqlx::FromRow)]
 struct BibclassRow {
     work_id: i64,
     name: String,
@@ -88,7 +82,6 @@ struct BibclassRow {
     note: Option<String>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkSiteRow {
     work_id: i64,
     site_name: Option<String>,
@@ -307,21 +300,10 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let today = crate::clock::build_date();
 
     // Fetch published works with kana_type name
-    let works: Vec<WorkRow> = sqlx::query_as(
-        r#"
-        SELECT w.id, w.title, w.title_kana, w.subtitle, w.subtitle_kana,
-               w.original_title, w.collection, w.collection_kana,
-               kt.name AS kana_type_name,
-               w.started_on, w.note, w.first_appearance, w.description
-        FROM works w
-        LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-        WHERE w.work_status_id = 1 AND w.started_on <= $1
-        ORDER BY w.id
-        "#,
-    )
-    .bind(today)
-    .fetch_all(pool)
-    .await?;
+    let works: Vec<WorkRow> =
+        sqlx::query_file_as!(WorkRow, "queries/export/cards_works.sql", today)
+            .fetch_all(pool)
+            .await?;
 
     let work_ids: Vec<i64> = works.iter().map(|w| w.id).collect();
 
@@ -333,105 +315,48 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     }
 
     // Fetch all related data in bulk
-    let work_people: Vec<WorkPersonRow> = sqlx::query_as(
-        r#"
-        SELECT wp.work_id, wp.person_id, wp.role_id,
-               r.name AS role_name,
-               CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS person_name,
-               CONCAT(COALESCE(p.last_name_kana, ''), ' ', COALESCE(p.first_name_kana, '')) AS person_name_kana,
-               -- Ruby Person#name_en に合わせる ("{last_en}, {first_en}"、片方 null は空文字列)
-               CASE WHEN p.last_name_en IS NOT NULL OR p.first_name_en IS NOT NULL
-                    THEN CONCAT(COALESCE(p.last_name_en, ''), ', ', COALESCE(p.first_name_en, ''))
-                    ELSE NULL END AS person_name_en,
-               p.born_on, p.died_on,
-               p.description AS person_description,
-               p.copyright_flag
-        FROM work_people wp
-        JOIN people p ON p.id = wp.person_id
-        JOIN roles r ON r.id = wp.role_id
-        WHERE wp.work_id = ANY($1)
-        ORDER BY wp.work_id, wp.id
-        "#,
+    let work_people: Vec<WorkPersonRow> = sqlx::query_file_as!(
+        WorkPersonRow,
+        "queries/export/cards_work_people.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 
-    let workfiles: Vec<WorkfileRow> = sqlx::query_as(
-        r#"
-        SELECT wf.id, wf.work_id, wf.filename, wf.filesize,
-               ft.name AS filetype_name, wf.filetype_id,
-               COALESCE(ft.is_html, false) AS is_html,
-               ct.name AS compresstype_name,
-               cs.name AS charset_name,
-               fe.name AS file_encoding_name,
-               wf.url, wf.registered_on, wf.last_updated_on
-        FROM workfiles wf
-        LEFT JOIN filetypes ft ON ft.id = wf.filetype_id
-        LEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id
-        LEFT JOIN charsets cs ON cs.id = wf.charset_id
-        LEFT JOIN file_encodings fe ON fe.id = wf.file_encoding_id
-        WHERE wf.work_id = ANY($1)
-        ORDER BY wf.work_id, wf.filetype_id, wf.id
-        "#,
+    let workfiles: Vec<WorkfileRow> =
+        sqlx::query_file_as!(WorkfileRow, "queries/export/cards_workfiles.sql", &work_ids)
+            .fetch_all(pool)
+            .await?;
+
+    let original_books: Vec<OriginalBookRow> = sqlx::query_file_as!(
+        OriginalBookRow,
+        "queries/export/cards_original_books.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 
-    let original_books: Vec<OriginalBookRow> = sqlx::query_as(
-        r#"
-        SELECT ob.work_id, ob.title, ob.publisher, ob.first_pubdate,
-               ob.input_edition, ob.proof_edition,
-               bt.name AS booktype_name, ob.booktype_id
-        FROM original_books ob
-        LEFT JOIN booktypes bt ON bt.id = ob.booktype_id
-        WHERE ob.work_id = ANY($1)
-        ORDER BY ob.work_id, ob.id
-        "#,
+    let work_workers: Vec<WorkWorkerRow> = sqlx::query_file_as!(
+        WorkWorkerRow,
+        "queries/export/cards_work_workers.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 
-    let work_workers: Vec<WorkWorkerRow> = sqlx::query_as(
-        r#"
-        SELECT ww.work_id,
-               w.name AS worker_name,
-               wr.name AS worker_role_name
-        FROM work_workers ww
-        LEFT JOIN workers w ON w.id = ww.worker_id
-        LEFT JOIN worker_roles wr ON wr.id = ww.worker_role_id
-        WHERE ww.work_id = ANY($1)
-        ORDER BY ww.work_id, ww.id
-        "#,
+    let bibclasses: Vec<BibclassRow> = sqlx::query_file_as!(
+        BibclassRow,
+        "queries/export/cards_bibclasses.sql",
+        &work_ids
     )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 
-    let bibclasses: Vec<BibclassRow> = sqlx::query_as(
-        r#"
-        SELECT work_id, name, num, note
-        FROM bibclasses
-        WHERE work_id = ANY($1)
-        ORDER BY work_id, id
-        "#,
+    let work_sites: Vec<WorkSiteRow> = sqlx::query_file_as!(
+        WorkSiteRow,
+        "queries/export/cards_work_sites.sql",
+        &work_ids
     )
-    .bind(&work_ids)
-    .fetch_all(pool)
-    .await?;
-
-    let work_sites: Vec<WorkSiteRow> = sqlx::query_as(
-        r#"
-        SELECT ws.work_id, s.name AS site_name, s.url AS site_url
-        FROM work_sites ws
-        JOIN sites s ON s.id = ws.site_id
-        WHERE ws.work_id = ANY($1)
-        ORDER BY ws.work_id, ws.id
-        "#,
-    )
-    .bind(&work_ids)
     .fetch_all(pool)
     .await?;
 

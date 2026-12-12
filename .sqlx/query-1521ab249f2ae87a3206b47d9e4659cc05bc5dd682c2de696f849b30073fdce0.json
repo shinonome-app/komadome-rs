@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- shinonome の管理画面で編集した、トップページの断片 (公開中の最新の 1 件)。\n-- shinonome の EditableContent.latest_published_for と、並び順を合わせる。\nSELECT value AS \"value?\" FROM editable_contents\nWHERE area_name = 'top' AND \"key\" = 'main' AND status = 'published'\nORDER BY published_at DESC, created_at DESC\nLIMIT 1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "value?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "editable_contents",
+            "name": "value"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "1521ab249f2ae87a3206b47d9e4659cc05bc5dd682c2de696f849b30073fdce0"
+}

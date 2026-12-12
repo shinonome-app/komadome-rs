@@ -1,0 +1,141 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id, last_name, first_name AS \"first_name?\", last_name_kana, first_name_kana AS \"first_name_kana?\",\n       -- Ruby Person#name_en は last_en/first_en どちらかが non-null なら\n       -- \"{last_en}, {first_en}\" を返す (片方 null は空文字列扱いで comma+space を残す)。\n       CASE WHEN last_name_en IS NOT NULL OR first_name_en IS NOT NULL\n            THEN CONCAT(COALESCE(last_name_en, ''), ', ', COALESCE(first_name_en, ''))\n            ELSE NULL END AS \"name_en?\",\n       born_on AS \"born_on?\", died_on AS \"died_on?\", copyright_flag AS \"copyright_flag!\", description AS \"description?\", sortkey AS \"sortkey?\"\nFROM people\nORDER BY id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "last_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "last_name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "first_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "first_name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "last_name_kana",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "last_name_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "first_name_kana?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "first_name_kana"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "name_en?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "born_on?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "born_on"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "died_on?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "died_on"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "copyright_flag!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "copyright_flag"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "description?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "description"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "sortkey?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "sortkey"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      false,
+      true,
+      null,
+      true,
+      true,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "2807d7aedbd290915864abb128c5c5e21de73167f66a9ac030bb4f13129425a3"
+}

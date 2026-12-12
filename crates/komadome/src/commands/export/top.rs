@@ -6,35 +6,18 @@ use std::path::Path;
 
 use crate::data::models::{TopNewWork, TopPageData, TopTopic};
 
-#[derive(sqlx::FromRow)]
-struct LatestDateRow {
-    started_on: Option<chrono::NaiveDate>,
-}
-
 /// 指定年に公開 (work_status_id = 1, started_on <= today) された作品の最新 started_on。
 async fn max_started_on(
     pool: &PgPool,
     today: chrono::NaiveDate,
     year: i32,
 ) -> Result<Option<chrono::NaiveDate>> {
-    let row: Option<LatestDateRow> = sqlx::query_as(
-        r#"
-        SELECT MAX(started_on) AS started_on
-        FROM works
-        WHERE work_status_id = 1
-          AND started_on IS NOT NULL
-          AND started_on <= $1
-          AND extract(year FROM started_on) = $2
-        "#,
-    )
-    .bind(today)
-    .bind(year)
-    .fetch_optional(pool)
-    .await?;
-    Ok(row.and_then(|r| r.started_on))
+    let row = sqlx::query_file!("queries/export/top_latest_date.sql", today, year)
+        .fetch_one(pool)
+        .await?;
+    Ok(row.started_on)
 }
 
-#[derive(sqlx::FromRow)]
 struct NewWorkRow {
     id: i64,
     title: String,
@@ -43,14 +26,12 @@ struct NewWorkRow {
     started_on: Option<chrono::NaiveDate>,
 }
 
-#[derive(sqlx::FromRow)]
 struct WorkPersonRow {
     work_id: i64,
     person_id: i64,
     person_name: String,
 }
 
-#[derive(sqlx::FromRow)]
 struct NewsRow {
     id: i64,
     title: String,
@@ -72,18 +53,9 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
     // Fetch new works for that date
     let new_works_rows: Vec<NewWorkRow> = if let Some(date) = latest_date {
-        sqlx::query_as(
-            r#"
-            SELECT id, title, subtitle, started_on
-            FROM works
-            WHERE work_status_id = 1
-              AND started_on = $1
-            ORDER BY id ASC
-            "#,
-        )
-        .bind(date)
-        .fetch_all(pool)
-        .await?
+        sqlx::query_file_as!(NewWorkRow, "queries/export/top_new_works.sql", date)
+            .fetch_all(pool)
+            .await?
     } else {
         vec![]
     };
@@ -92,19 +64,9 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
     // Fetch authors for new works
     let authors: Vec<WorkPersonRow> = if !work_ids.is_empty() {
-        sqlx::query_as(
-            r#"
-            SELECT wp.work_id, wp.person_id,
-                   CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS person_name
-            FROM work_people wp
-            JOIN people p ON p.id = wp.person_id
-            WHERE wp.work_id = ANY($1) AND wp.role_id = 1
-            ORDER BY wp.work_id, wp.id
-            "#,
-        )
-        .bind(&work_ids)
-        .fetch_all(pool)
-        .await?
+        sqlx::query_file_as!(WorkPersonRow, "queries/export/top_authors.sql", &work_ids)
+            .fetch_all(pool)
+            .await?
     } else {
         vec![]
     };
@@ -138,30 +100,15 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         .collect();
 
     // Latest news entry published_on
-    let latest_news: Option<NewsRow> = sqlx::query_as(
-        r#"
-        SELECT id, title, published_on
-        FROM news_entries
-        WHERE published_on IS NOT NULL
-        ORDER BY published_on DESC
-        LIMIT 1
-        "#,
-    )
-    .fetch_optional(pool)
-    .await?;
+    let latest_news: Option<NewsRow> =
+        sqlx::query_file_as!(NewsRow, "queries/export/top_latest_news.sql")
+            .fetch_optional(pool)
+            .await?;
 
     // Topics (flagged news entries, latest 10)
-    let topic_rows: Vec<NewsRow> = sqlx::query_as(
-        r#"
-        SELECT id, title, published_on
-        FROM news_entries
-        WHERE flag = true AND published_on IS NOT NULL
-        ORDER BY published_on DESC
-        LIMIT 10
-        "#,
-    )
-    .fetch_all(pool)
-    .await?;
+    let topic_rows: Vec<NewsRow> = sqlx::query_file_as!(NewsRow, "queries/export/top_topics.sql")
+        .fetch_all(pool)
+        .await?;
 
     let topics: Vec<TopTopic> = topic_rows
         .into_iter()
@@ -174,44 +121,29 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         .collect();
 
     // Work counts
-    let works_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM works WHERE work_status_id = 1 AND started_on <= $1",
+    let works_count: i64 = sqlx::query_scalar!(
+        r#"SELECT COUNT(*) AS "count!" FROM works WHERE work_status_id = 1 AND started_on <= $1"#,
+        today
     )
-    .bind(today)
     .fetch_one(pool)
     .await?;
 
     // Copyright count: works where any associated person has copyright_flag = true
-    let works_copyright_count: i64 = sqlx::query_scalar(
-        r#"
-        SELECT COUNT(DISTINCT w.id)
-        FROM works w
-        JOIN work_people wp ON wp.work_id = w.id
-        JOIN people p ON p.id = wp.person_id
-        WHERE w.work_status_id = 1 AND w.started_on <= $1
-          AND p.copyright_flag = true
-        "#,
-    )
-    .bind(today)
-    .fetch_one(pool)
-    .await?;
+    let works_copyright_count: i64 =
+        sqlx::query_file_scalar!("queries/export/top_copyright_count.sql", today)
+            .fetch_one(pool)
+            .await?;
 
     let works_noncopyright_count = works_count - works_copyright_count;
 
     // Latest published editable content (natsuzora fragment edited in shinonome admin).
     // Ordering matches shinonome's EditableContent.latest_published_for.
-    let editable_content: Option<String> = sqlx::query_scalar(
-        r#"
-        SELECT value FROM editable_contents
-        WHERE area_name = 'top' AND "key" = 'main' AND status = 'published'
-        ORDER BY published_at DESC, created_at DESC
-        LIMIT 1
-        "#,
-    )
-    .fetch_optional(pool)
-    .await?
-    .flatten()
-    .filter(|s: &String| !s.trim().is_empty());
+    let editable_content: Option<String> =
+        sqlx::query_file_scalar!("queries/export/top_editable_content.sql")
+            .fetch_optional(pool)
+            .await?
+            .flatten()
+            .filter(|s: &String| !s.trim().is_empty());
 
     let data = TopPageData {
         new_works,

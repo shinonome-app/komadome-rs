@@ -1,0 +1,25 @@
+{
+  "new_works": [
+    {
+      "work_id": 9,
+      "title": "並び順のない作品",
+      "subtitle": null,
+      "author_text": "紫式部 ",
+      "card_person_id": 102
+    }
+  ],
+  "new_works_published_on": "2026-05-15",
+  "latest_news_published_on": "2026-06-01",
+  "topics": [
+    {
+      "id": 1,
+      "title": "お知らせ一",
+      "published_on": "2026-06-01",
+      "year": 2026
+    }
+  ],
+  "works_count": 5,
+  "works_copyright_count": 1,
+  "works_noncopyright_count": 4,
+  "editable_content": "<p>編集された内容</p>"
+}
