@@ -78,22 +78,19 @@ fn page_nav(data: &WhatsnewData) -> PageNav {
     }
 }
 
-fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Entry<'_> {
-    Entry {
+fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Result<Entry<'_>> {
+    Ok(Entry {
         work_id: e.work_id,
         title: &e.title,
         subtitle: e.subtitle.as_deref().unwrap_or(""),
-        card_person_dir: e
-            .card_person_id
-            .map(super::card_person_dir)
-            .unwrap_or_default(),
+        card_person_dir: super::card_dir(e.work_id, e.card_person_id)?,
         author_text: e.author_text.as_deref().unwrap_or(""),
         inputer_text: e.inputer_text.as_deref().unwrap_or(""),
         proofreader_text: e.proofreader_text.as_deref().unwrap_or(""),
         translator_text: e.translator_text.as_deref().unwrap_or(""),
         started_on: e.started_on.as_deref().unwrap_or(""),
         is_recent,
-    }
+    })
 }
 
 /// Build whatsnew index page context (current year)
@@ -113,7 +110,7 @@ pub fn build_whatsnew_index_context(
             });
             entry(e, Some(is_recent))
         })
-        .collect();
+        .collect::<Result<Vec<_>>>()?;
 
     Ok(serde_json::to_value(WhatsnewIndexContext {
         page_title: "新規公開作品 | 青空文庫",
@@ -136,7 +133,11 @@ pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Re
         year,
         today: today.format("%Y.%m.%d").to_string(),
         nav: page_nav(data),
-        entries: data.entries.iter().map(|e| entry(e, None)).collect(),
+        entries: data
+            .entries
+            .iter()
+            .map(|e| entry(e, None))
+            .collect::<Result<_>>()?,
     })?)
 }
 

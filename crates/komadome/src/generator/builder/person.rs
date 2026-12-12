@@ -64,31 +64,32 @@ struct Site<'a> {
     url: &'a str,
 }
 
-impl<'a> From<&'a PersonWorkInfo> for Work<'a> {
-    fn from(w: &'a PersonWorkInfo) -> Self {
-        Work {
-            id: w.id,
-            title: &w.title,
-            title_kana: w.title_kana.as_deref().unwrap_or(""),
-            subtitle: w.subtitle.as_deref().unwrap_or(""),
-            role: w.role.as_deref().unwrap_or(""),
-            role_id: w.role_id,
-            kana_type: w.kana_type.as_deref().unwrap_or(""),
-            card_person_id: w
-                .card_person_id
-                .map(super::card_person_dir)
-                .unwrap_or_default(),
-            work_people: w
-                .work_people
-                .iter()
-                .map(|wp| WorkPerson {
-                    person_id: wp.person_id,
-                    name: &wp.name,
-                    role_name: wp.role_name.as_deref().unwrap_or(""),
-                })
-                .collect(),
-        }
-    }
+/// A work of the page. A published work links to its card, so it must have an author
+/// (`card_dir` fails without one); an unpublished work has no card page and no link.
+fn work(w: &PersonWorkInfo, published: bool) -> Result<Work<'_>> {
+    Ok(Work {
+        id: w.id,
+        title: &w.title,
+        title_kana: w.title_kana.as_deref().unwrap_or(""),
+        subtitle: w.subtitle.as_deref().unwrap_or(""),
+        role: w.role.as_deref().unwrap_or(""),
+        role_id: w.role_id,
+        kana_type: w.kana_type.as_deref().unwrap_or(""),
+        card_person_id: if published {
+            super::card_dir(w.id, w.card_person_id)?
+        } else {
+            String::new()
+        },
+        work_people: w
+            .work_people
+            .iter()
+            .map(|wp| WorkPerson {
+                person_id: wp.person_id,
+                name: &wp.name,
+                role_name: wp.role_name.as_deref().unwrap_or(""),
+            })
+            .collect(),
+    })
 }
 
 /// Build person page context
@@ -137,9 +138,17 @@ pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
                 name: &p.name,
             })
             .collect(),
-        works: data.works.iter().map(Work::from).collect(),
+        works: data
+            .works
+            .iter()
+            .map(|w| work(w, true))
+            .collect::<Result<_>>()?,
         has_unpublished_works: !data.unpublished_works.is_empty(),
-        unpublished_works: data.unpublished_works.iter().map(Work::from).collect(),
+        unpublished_works: data
+            .unpublished_works
+            .iter()
+            .map(|w| work(w, false))
+            .collect::<Result<_>>()?,
         sites: data
             .sites
             .iter()
