@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::Path;
 
 use super::db_helpers;
-use super::export_helpers::write_jsonl_line;
+use super::export_helpers::{cleanup_note, write_jsonl_line};
 use crate::data::models::{
     AuthorInfo, BibclassInfo, CardData, OriginalBookInfo, PersonRef, SiteInfo, WorkPersonDetail,
     WorkWorkerInfo, WorkfileInfo,
@@ -256,10 +256,7 @@ impl WorkAssociations {
             bibclasses: collect_infos(bibclasses_by_work, work.id),
             sites: collect_infos(sites_by_work, work.id),
             work_people_details,
-            note: work
-                .note
-                .as_deref()
-                .map(crate::generator::builder::card::cleanup_note),
+            note: work.note.as_deref().map(cleanup_note),
             person_ids,
         }
     }

@@ -1,21 +1,10 @@
-use std::sync::LazyLock;
-
 use anyhow::Result;
-use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 
 use super::text::nl2br;
 use crate::data::models::{CardData, PersonRef, WorkfileInfo};
 use crate::generator::site_paths;
-
-/// Old `link.js` script tags to strip from note fields.
-static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r#"(<br\s*/?>)?<div id=?"?link"?></div><script[^>]*src="[^"]*link\.js"[^>]*></script>"#,
-    )
-    .expect("the link.js pattern is a valid regex")
-});
 
 /// The data of a 図書カード page (`contracts/cards/show.ntzc`).
 #[derive(Serialize)]
@@ -38,7 +27,7 @@ struct CardContext<'a> {
     collection_kana: &'a str,
     kana_type: &'a str,
     started_on: &'a str,
-    note: String,
+    note: &'a str,
     first_appearance: &'a str,
     description: String,
     has_copyright: bool,
@@ -230,11 +219,7 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         collection_kana: card.collection_kana.as_deref().unwrap_or(""),
         kana_type: card.kana_type.as_deref().unwrap_or(""),
         started_on: card.started_on.as_deref().unwrap_or(""),
-        note: card
-            .note
-            .as_ref()
-            .map(|n| cleanup_note(n))
-            .unwrap_or_default(),
+        note: card.note.as_deref().unwrap_or(""),
         first_appearance: card.first_appearance.as_deref().unwrap_or(""),
         description: card.description.as_deref().map(nl2br).unwrap_or_default(),
         has_copyright: card.has_copyright(),
@@ -314,11 +299,6 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
     })?)
 }
 
-/// Clean up note field (remove old link.js references, etc.)
-pub fn cleanup_note(note: &str) -> String {
-    LINK_JS_SCRIPT_RE.replace_all(note, "").to_string()
-}
-
 /// Build the href for the top "いますぐ XHTML 版で読む" link.
 /// Ruby Workfile#download_url に合わせ、`{main_site_url}{download_path}` の絶対 URL。
 fn workfile_top_xhtml_url(f: &WorkfileInfo, person_id: i64, main_site_url: &str) -> Option<String> {
@@ -360,14 +340,6 @@ fn workfile_download_display(f: &WorkfileInfo) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_cleanup_note() {
-        // 実データの書式（空 div + script、引用符欠け・相対 src 込み）を丸ごと除去する。
-        let note = r#"本文<br><div id=link"></div><script type="text/javascript" src="../link.js"></script>後ろ"#;
-        let cleaned = cleanup_note(note);
-        assert_eq!(cleaned, "本文後ろ");
-    }
 
     #[test]
     fn description_newlines_become_br() {
