@@ -20,10 +20,10 @@ todo = "warn"
 
 [workspace.dependencies]
 # Template engine
-natsuzora = "0.6"
+natsuzora = "0.7.0-rc.1"
 
 # Schema validation
-natsuzora-contract = { version = "0.6", default-features = false }
+natsuzora-contract = { version = "0.7.0-rc.1", default-features = false }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
