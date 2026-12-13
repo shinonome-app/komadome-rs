@@ -159,6 +159,40 @@ mod tests {
         Ok(())
     }
 
+    /// 「著者」の定義は、検査と各ページのデータの SQL に、別々に書いてある (docs/sql.md)。
+    /// 検査が名指す作品は、work_indexes で `card_person_id` が NULL の作品と同じでなければならない。
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn the_author_check_agrees_with_the_pages_data(pool: PgPool) -> Result<()> {
+        let today = pin_today();
+        let dir = tempfile::TempDir::new()?;
+        work_indexes::export(&pool, dir.path()).await?;
+
+        let mut from_pages: Vec<i64> = fs::read_to_string(dir.path().join("work_indexes.jsonl"))?
+            .lines()
+            .flat_map(|line| {
+                let page: serde_json::Value = serde_json::from_str(line).unwrap();
+                page["works"].as_array().unwrap().clone()
+            })
+            .filter(|w| w["card_person_id"].is_null())
+            .map(|w| w["id"].as_i64().unwrap())
+            .collect();
+        from_pages.sort();
+
+        let from_check: Vec<i64> =
+            sqlx::query_file!("queries/export/works_without_author.sql", today)
+                .fetch_all(&pool)
+                .await?
+                .into_iter()
+                .map(|w| w.id)
+                .collect();
+        assert_eq!(from_check, from_pages);
+        assert!(
+            !from_check.is_empty(),
+            "the fixture must exercise the check"
+        );
+        Ok(())
+    }
+
     #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
     async fn a_published_work_without_an_author_stops_the_export(pool: PgPool) -> Result<()> {
         let today = pin_today();
