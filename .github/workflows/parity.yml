@@ -84,7 +84,7 @@ jobs:
           working-directory: komadome
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.94
 
       - name: Install nokogiri gem
         run: gem install nokogiri
@@ -173,7 +173,7 @@ jobs:
           working-directory: komadome
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.94
 
       - name: Install nokogiri gem
         run: gem install nokogiri
