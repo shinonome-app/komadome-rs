@@ -59,6 +59,21 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 - 列が `Option` でも、外部結合も式も通さず、テーブルの列をそのまま選ぶだけなら、`?` は要らない
   (sqlx は、テーブルの NOT NULL から、正しく推定できる)。それ以外は、上のとおり、明示する。
 
+## 「著者」の定義 (図書カードの URL)
+
+図書カードの URL は `/cards/<最初の著者>/card<作品>.html` で、「最初の著者」は、
+`work_people` の `role_id = 1` のうち `id` が最小の人物。この定義は、次の SQL に同じ形で書いてある。
+変えるときは、すべてを一緒に変える。
+
+- `export/works_without_author.sql` (著者のいない公開作品で export を止める検査)
+- `export/work_indexes.sql` (`LEFT JOIN LATERAL`)
+- `export/person_works.sql`
+- `export/top_authors.sql`
+- `export/whatsnew_card_people.sql`
+
+検査だけが先に変わると、検査は通るのにビルドで落ちる。`export/mod.rs` のテスト
+`the_author_check_agrees_with_the_pages_data` が、検査と `work_indexes` の食い違いを検出する。
+
 ## 移行の状況
 
 `export` と `generate_zip` の SQL は、すべて、コンパイル時に検査される形になった (`sqlx::query_as` などに、

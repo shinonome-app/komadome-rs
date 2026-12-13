@@ -112,9 +112,8 @@ pub fn whatsnew_year_filename(year: i32, page: usize) -> String {
 
 // --- file names of the pages under `SORAMOYOU_DIR` ---
 
-pub fn soramoyou_index_filename() -> String {
-    "soramoyouindex.html".to_string()
-}
+/// The index of the current year, under `SORAMOYOU_DIR`.
+pub const SORAMOYOU_INDEX_PAGE: &str = "soramoyouindex.html";
 
 pub fn soramoyou_year_filename(year: i32) -> String {
     format!("soramoyou{year}.html")
@@ -136,7 +135,7 @@ mod tests {
         assert_eq!(list_inp_filename(101, 3), "list_inp101_3.html");
         assert_eq!(whatsnew_index_filename(2), "whatsnew2.html");
         assert_eq!(whatsnew_year_filename(2023, 4), "whatsnew_2023_4.html");
-        assert_eq!(soramoyou_index_filename(), "soramoyouindex.html");
+        assert_eq!(SORAMOYOU_INDEX_PAGE, "soramoyouindex.html");
         assert_eq!(soramoyou_year_filename(2023), "soramoyou2023.html");
     }
 

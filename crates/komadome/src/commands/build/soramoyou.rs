@@ -45,8 +45,7 @@ pub fn build_soramoyou_internal(
                 let html = templates
                     .render("soramoyou/index", &ctx)
                     .with_context(|| "Failed to render soramoyou index page")?;
-                let filename = site_paths::soramoyou_index_filename();
-                write_if_changed(soramoyou_dir.join(&filename), &html)?;
+                write_if_changed(soramoyou_dir.join(site_paths::SORAMOYOU_INDEX_PAGE), &html)?;
                 // Also write as soramoyou{year}.html for the current year
                 let year_filename = site_paths::soramoyou_year_filename(data.year);
                 write_if_changed(soramoyou_dir.join(&year_filename), html)?;
