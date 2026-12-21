@@ -25,13 +25,21 @@ CI と Docker は DB を持たないので、`SQLX_OFFLINE=true` で `.sqlx/` �
 SQL かスキーマを変えたら、メタデータを作り直してコミットする:
 
     cargo install sqlx-cli --version 0.9.1 --no-default-features --features postgres,rustls
-    DATABASE_URL=postgres://localhost/shinonome_development cargo sqlx prepare --workspace
+    make sqlx-prepare
 
 (`sqlx-cli` の版は、Cargo.lock の sqlx に合わせる。0.9 の sqlx-cli は `--locked` で入れられない。) 作り直さないと、オフラインのビルドは
 `no cached data for this query` で失敗する。
 
-`cargo sqlx prepare --workspace --check` は、`.sqlx/` が古いと失敗する。CI (ci.yml の sqlx ジョブ) は、
-db/schema.sql を入れた Postgres 17 に対して実行する。
+`make sqlx-prepare` は、一時の DB を作り、db/schema.sql だけを入れて、`cargo sqlx prepare --workspace` を実行し、
+DB を消す。サーバーは `SQLX_PG` (既定は `postgres://localhost`) で変えられる。
+
+`make sqlx-check` (`cargo sqlx prepare --workspace --check`) は、`.sqlx/` が古いと失敗する。CI (ci.yml の sqlx ジョブ) は、
+db/schema.sql を入れた Postgres 17 に対して、同じ検査を実行する。
+
+**開発用の DB (`shinonome_development`) に対して作り直さないこと。** スキーマが同じでも、sqlx は外部結合や式の列の NULL を、
+実行計画から推定する (上の「NULL の印」)。計画はデータの量で変わるので、データの入った DB では、空の DB と違う推定が
+`.sqlx/` に書かれる。`?` と `!` の印があるので Rust の型は変わらないが、ファイルの中身が CI の作るものと食い違い、
+CI の検査が落ちる。
 
 ## テスト (本物の Postgres で export を試す)
 
