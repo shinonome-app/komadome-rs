@@ -101,14 +101,15 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
     // Latest news entry published_on
     let latest_news: Option<NewsRow> =
-        sqlx::query_file_as!(NewsRow, "queries/export/top_latest_news.sql")
+        sqlx::query_file_as!(NewsRow, "queries/export/top_latest_news.sql", today)
             .fetch_optional(pool)
             .await?;
 
     // Topics (flagged news entries, latest 10)
-    let topic_rows: Vec<NewsRow> = sqlx::query_file_as!(NewsRow, "queries/export/top_topics.sql")
-        .fetch_all(pool)
-        .await?;
+    let topic_rows: Vec<NewsRow> =
+        sqlx::query_file_as!(NewsRow, "queries/export/top_topics.sql", today)
+            .fetch_all(pool)
+            .await?;
 
     let topics: Vec<TopTopic> = topic_rows
         .into_iter()

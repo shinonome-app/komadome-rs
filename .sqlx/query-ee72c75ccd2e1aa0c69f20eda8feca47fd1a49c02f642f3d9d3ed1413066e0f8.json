@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- トピック (flag の立ったお知らせの、新しい 10 件)。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE flag = true AND published_on IS NOT NULL\nORDER BY published_on DESC\nLIMIT 10\n",
+  "query": "-- 最新のお知らせ (公開日が $1 = 基準日 以前のもの)。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE published_on <= $1\nORDER BY published_on DESC\nLIMIT 1\n",
   "describe": {
     "columns": [
       {
@@ -38,7 +38,9 @@
       }
     ],
     "parameters": {
-      "Left": []
+      "Left": [
+        "Date"
+      ]
     },
     "nullable": [
       false,
@@ -46,5 +48,5 @@
       true
     ]
   },
-  "hash": "5f53e91c9ff4dec835e4b344cf1fc6575125e556e76eaaef388710200ce7b06b"
+  "hash": "ee72c75ccd2e1aa0c69f20eda8feca47fd1a49c02f642f3d9d3ed1413066e0f8"
 }
