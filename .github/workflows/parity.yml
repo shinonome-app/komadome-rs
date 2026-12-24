@@ -21,6 +21,9 @@ on:
       - 'templates/**'
       - 'contracts/**'
       - 'scripts/compare_builds.rb'
+      # 依存の更新（natsuzora など）も出力を変えうる。
+      - 'Cargo.toml'
+      - 'Cargo.lock'
 
 env:
   DATE: ${{ inputs.date || '' }}
