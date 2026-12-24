@@ -1,5 +1,5 @@
 mod cards;
-mod checks;
+pub(crate) mod checks;
 pub mod db;
 pub mod db_helpers;
 pub mod export_helpers;
@@ -58,7 +58,11 @@ pub async fn run(config: &Config, args: ExportArgs) -> Result<()> {
 
 /// 1種別をエクスポートする。網羅 match なので `ExportTarget` に追加すると
 /// コンパイルエラーで漏れを検知できる。
-async fn export_one(target: ExportTarget, pool: &PgPool, output_dir: &Path) -> Result<()> {
+pub(crate) async fn export_one(
+    target: ExportTarget,
+    pool: &PgPool,
+    output_dir: &Path,
+) -> Result<()> {
     match target {
         ExportTarget::Masters => masters::export(pool, output_dir).await?,
         ExportTarget::Cards => cards::export(pool, output_dir).await?,
