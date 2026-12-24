@@ -16,21 +16,28 @@ RUN cargo build --release --locked -p komadome
 
 ### 2) add Tailwind CLI
 
+# Tailwind のhash値はリリースの sha256sums.txt にある。
+
 FROM debian:bookworm-slim AS tailwind
 ARG TAILWIND_VERSION=v3.4.17
-ADD https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-x64 /usr/local/bin/tailwindcss
+ADD --checksum=sha256:7d24f7fa191d2193b78cd5f5a42a6093e14409521908529f42d80b11fde1f1d4 \
+    https://github.com/tailwindlabs/tailwindcss/releases/download/${TAILWIND_VERSION}/tailwindcss-linux-x64 \
+    /usr/local/bin/tailwindcss
 RUN chmod 0755 /usr/local/bin/tailwindcss
 
 ### 3) runtime
 
 FROM debian:bookworm-slim AS runtime
 ARG SUPERCRONIC_VERSION=v0.2.33
+# 独自に取得したhash値
+ARG SUPERCRONIC_SHA256=feefa310da569c81b99e1027b86b27b51e6ee9ab647747b49099645120cfc671
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates openssh-client rsync tzdata libssl3 curl \
  && curl -fsSLo /usr/local/bin/supercronic \
       "https://github.com/aptible/supercronic/releases/download/${SUPERCRONIC_VERSION}/supercronic-linux-amd64" \
+ && echo "${SUPERCRONIC_SHA256}  /usr/local/bin/supercronic" | sha256sum -c - \
  && chmod +x /usr/local/bin/supercronic \
  && apt-get purge -y curl \
  && apt-get autoremove -y \
