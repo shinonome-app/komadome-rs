@@ -209,7 +209,7 @@ mod tests {
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         assert_eq!(archive.len(), 1);
         let mut entry = archive.by_index(0).unwrap();
-        assert_eq!(entry.name(), "test.csv");
+        assert_eq!(entry.name().unwrap(), "test.csv");
         let mut content = Vec::new();
         std::io::copy(&mut entry, &mut content).unwrap();
         assert_eq!(content, b"a,b,c\r\n");
@@ -267,7 +267,7 @@ mod db_tests {
             let mut archive = zip::ZipArchive::new(fs::File::open(dir.path().join(name))?)?;
             assert_eq!(archive.len(), 1, "{name} should hold one CSV");
             let mut entry = archive.by_index(0)?;
-            let csv_name = entry.name().to_string();
+            let csv_name = entry.name()?.into_owned();
             let mut text = String::new();
             entry.read_to_string(&mut text)?;
             failures.extend(check_golden(
