@@ -6,7 +6,7 @@ name: Schema drift
 #
 # 失敗したら、ローカルで次を実行して、db/schema.sql と .sqlx/ を更新する (docs/sql.md):
 #   scripts/dump-schema.sh <shinonome のチェックアウト>
-#   DATABASE_URL=... cargo sqlx prepare --workspace
+#   make sqlx-prepare
 
 on:
   schedule:

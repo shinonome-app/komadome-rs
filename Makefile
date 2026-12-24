@@ -1,5 +1,5 @@
-# Parity check between komadome (Ruby) and komadome-rs (Rust)
-# See docs/parity.md for background.
+# Parity check between komadome (Ruby) and komadome-rs (Rust), and the SQL metadata (.sqlx/).
+# See docs/parity.md and docs/sql.md for background.
 
 DATE ?= $(shell date +%Y-%m-%d)
 RUBY_KOMADOME ?= ../komadome
@@ -9,10 +9,14 @@ RUBY_BUILD ?= $(RUBY_KOMADOME)/tmp/build
 COMPARE ?= ruby scripts/compare_builds.rb
 # ZIP_MODE=rust で komadome-rs の generate-zip を使用（デフォルト: shinonome）
 ZIP_MODE ?= shinonome
+# .sqlx/ を作り直すときに使う、一時の DB (終われば消す)。SQLX_PG は、DB を作れるサーバー。
+SQLX_PG ?= postgres://localhost
+SQLX_DB ?= komadome_sqlx_prepare
 
 .PHONY: parity parity-fixture parity-fast \
 	setup-fixture generate-zips generate-zips-shinonome generate-zips-rust \
 	build-rs build-ruby build-ruby-fixture \
+	sqlx-prepare sqlx-check \
 	compare clean help
 
 help: ## Show this help
@@ -70,6 +74,29 @@ build-ruby: ## Build Ruby output with fixed date
 
 build-ruby-fixture: setup-fixture generate-zips build-ruby ## Build Ruby output with fixture data
 	@echo "=== Building Ruby with fixture (DATE=$(DATE)) ==="
+
+# ---------------------------------------------------------------------------
+# SQL metadata (.sqlx/)
+# ---------------------------------------------------------------------------
+
+# CI (ci.yml の sqlx ジョブ) と同じく、db/schema.sql だけを入れた空の DB に対して実行する。
+# データの入った DB では、sqlx の NULL の推定が変わり、CI の検査と食い違う (docs/sql.md)。
+# $(1) は `cargo sqlx prepare --workspace` に足す引数。
+define sqlx_prepare
+	@set -e; \
+	psql -q -v ON_ERROR_STOP=1 "$(SQLX_PG)/postgres" \
+		-c "SET client_min_messages = warning" \
+		-c "DROP DATABASE IF EXISTS $(SQLX_DB)" -c "CREATE DATABASE $(SQLX_DB)"; \
+	trap 'psql -q "$(SQLX_PG)/postgres" -c "DROP DATABASE IF EXISTS $(SQLX_DB)"' EXIT; \
+	psql -q -v ON_ERROR_STOP=1 "$(SQLX_PG)/$(SQLX_DB)" -f db/schema.sql >/dev/null; \
+	DATABASE_URL="$(SQLX_PG)/$(SQLX_DB)" SQLX_OFFLINE=false cargo sqlx prepare --workspace $(1)
+endef
+
+sqlx-prepare: ## Regenerate .sqlx/ against a scratch DB holding db/schema.sql
+	$(call sqlx_prepare,)
+
+sqlx-check: ## Check .sqlx/ is up to date, as CI does
+	$(call sqlx_prepare,--check)
 
 # ---------------------------------------------------------------------------
 # Compare / clean

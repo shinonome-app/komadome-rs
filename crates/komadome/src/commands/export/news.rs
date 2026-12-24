@@ -20,14 +20,15 @@ struct NewsEntryRow {
 pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     println!("Exporting news.jsonl...");
 
-    let current_year = Datelike::year(&crate::clock::build_date());
+    let today = crate::clock::build_date();
+    let current_year = Datelike::year(&today);
 
     let mut file = std::io::BufWriter::new(std::fs::File::create(output_dir.join("news.jsonl"))?);
     let mut count = 0;
 
     for year in BEGIN_YEAR..=current_year {
         let entries: Vec<NewsEntryRow> =
-            sqlx::query_file_as!(NewsEntryRow, "queries/export/news.sql", year)
+            sqlx::query_file_as!(NewsEntryRow, "queries/export/news.sql", year, today)
                 .fetch_all(pool)
                 .await?;
 

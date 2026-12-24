@@ -3,7 +3,8 @@
 -- 少ない行で、SQL の分かれ目を通す。とくに、NULL になりうる列と、公開の境界:
 --   著者のいない公開作品 (2)、著者のいない作業中の作品 (6)、定本のない作業中の作品 (6)、
 --   sortkey が NULL の作品 (9) と人物 (105)、かな以外で始まる sortkey (7, 人物 103)、
---   公開日が基準日より後の公開済みの作品 (4, 作業中として扱う)、非公開の作品 (8, どこにも出ない)。
+--   公開日が基準日より後の公開済みの作品 (4, 作業中として扱う)、非公開の作品 (8, どこにも出ない)、
+--   公開日のないお知らせ (3) と、公開日が基準日より後のお知らせ (4)。どちらも、どこにも出ない。
 --
 -- 規則 (docs/sql.md): 公開済み = work_status_id が 1 で started_on <= 基準日。
 --                     作業中   = work_status_id が 3〜11、または 1 で started_on > 基準日。
@@ -89,5 +90,6 @@ INSERT INTO work_sites (work_id, site_id) VALUES (1, 1);
 INSERT INTO news_entries (id, published_on, title, body, flag) VALUES
   (1, '2026-06-01', 'お知らせ一', '一行目' || E'\n' || '二行目', true),
   (2, '2026-05-01', 'お知らせ二', '本文', false),
-  (3, NULL, '日付のないお知らせ', '本文', true);
+  (3, NULL, '日付のないお知らせ', '本文', true),
+  (4, '2026-06-16', '基準日より後のお知らせ', '本文', true);
 INSERT INTO editable_contents (area_name, key, value, status) VALUES ('top', 'main', '<p>編集された内容</p>', 'published');
