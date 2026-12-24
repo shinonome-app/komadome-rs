@@ -335,7 +335,11 @@ fn export_date(config: &Config) -> Result<chrono::NaiveDate> {
     Ok(ExportInfo::load(&config.data.directory.join("masters.json"))?.date())
 }
 
-/// The exports and the build against a real database holding `tests/db/data.sql`.
+/// The whole pipeline against a real database holding `tests/db/data.sql`: the exports,
+/// then the build of every page from what they wrote, as `deploy/run-build.sh` runs them
+/// (without the ZIPs and the CSS). The snapshots of the pages (`generator/snapshots.rs`)
+/// render a template from a fixture; what is checked here is the part between them and
+/// the files: which data goes to which template, and where each page is written.
 ///
 /// Run: `DATABASE_URL=postgres://localhost/postgres cargo test build::`.
 #[cfg(test)]
@@ -344,7 +348,8 @@ mod tests {
     use crate::cli::ExportTarget;
     use crate::commands::export;
     use crate::config::{BuildConfig, DataConfig, OutputConfig, TemplatesConfig};
-    use crate::test_support::{manifest, pin_today};
+    use crate::data::models::CardData;
+    use crate::test_support::{check_golden, manifest, pin_today};
     use clap::ValueEnum;
     use sqlx::PgPool;
     use std::path::Path;
@@ -371,6 +376,108 @@ mod tests {
         for &target in ExportTarget::value_variants() {
             export::export_one(target, pool, data).await?;
         }
+        Ok(())
+    }
+
+    /// Every file under `dir`, as `path<TAB>bytes<TAB>title`, sorted. The `<title>` says
+    /// which template and which record a page was rendered from; the size tells apart
+    /// the pages whose titles are the same (そらもよう of each year), and shows which
+    /// pages a change reaches.
+    fn pages(dir: &Path) -> Result<String> {
+        let title = regex::Regex::new(r"(?s)<title>(.*?)</title>")?;
+        let mut lines = Vec::new();
+        let mut pending = vec![dir.to_path_buf()];
+        while let Some(d) = pending.pop() {
+            for entry in fs::read_dir(&d)? {
+                let path = entry?.path();
+                if path.is_dir() {
+                    pending.push(path);
+                    continue;
+                }
+                let rel = path.strip_prefix(dir)?.to_string_lossy().replace('\\', "/");
+                let text = fs::read_to_string(&path).unwrap_or_default();
+                let page_title = title
+                    .captures(&text)
+                    .map(|c| c[1].split_whitespace().collect::<Vec<_>>().join(" "))
+                    .unwrap_or_default();
+                lines.push(format!("{rel}\t{}\t{page_title}\n", text.len()));
+            }
+        }
+        lines.sort();
+        Ok(lines.concat())
+    }
+
+    #[sqlx::test(fixtures("../../../../../db/schema.sql", "../../../tests/db/data.sql"))]
+    async fn the_site_is_built_from_the_database(pool: PgPool) -> Result<()> {
+        let today = pin_today();
+        // The fixture has a published work without an author (work 2), which stops the
+        // export. Give it one, as whoever reads that error would.
+        sqlx::query("INSERT INTO work_people (work_id, person_id, role_id) VALUES (2, 101, 1)")
+            .execute(&pool)
+            .await?;
+        export::checks::published_works_have_an_author(&pool, today).await?;
+
+        let data = tempfile::TempDir::new()?;
+        let output = tempfile::TempDir::new()?;
+        export_all(&pool, data.path()).await?;
+
+        let stats = build_site(&config(data.path(), output.path()))?;
+        stats.finish()?;
+
+        let failure = check_golden(
+            "pages",
+            &manifest("tests/golden/build/pages.tsv"),
+            &pages(output.path())?,
+            "UPDATE_GOLDEN=1 DATABASE_URL=... cargo test build::",
+        );
+        assert!(
+            failure.is_none(),
+            "the files of the site, their sizes or their titles differ from the snapshot:\n{}",
+            failure.unwrap_or_default()
+        );
+        Ok(())
+    }
+
+    /// The works of the "no author" placeholder (person 0) have no card on the site:
+    /// neither a card whose first author is the placeholder, nor one without authors
+    /// that is filed under it.
+    #[test]
+    fn a_card_of_the_no_author_placeholder_is_not_built() -> Result<()> {
+        let card: CardData = serde_json::from_str(&fs::read_to_string(manifest(
+            "tests/fixtures/card_data.json",
+        ))?)?;
+        let mut first_author_is_placeholder = card.clone();
+        first_author_is_placeholder.work_id = 2;
+        first_author_is_placeholder.authors[0].id = 0;
+        let mut filed_under_placeholder = card.clone();
+        filed_under_placeholder.work_id = 3;
+        filed_under_placeholder.person_id = 0;
+        filed_under_placeholder.authors.clear();
+
+        let data = tempfile::TempDir::new()?;
+        let output = tempfile::TempDir::new()?;
+        let jsonl: String = [
+            &card,
+            &first_author_is_placeholder,
+            &filed_under_placeholder,
+        ]
+        .iter()
+        .map(|c| serde_json::to_string(c).map(|line| line + "\n"))
+        .collect::<serde_json::Result<_>>()?;
+        fs::write(data.path().join("cards.jsonl"), jsonl)?;
+
+        let config = config(data.path(), output.path());
+        let templates = TemplateRegistry::load(&config.templates.directory)?;
+        let stats = BuildStats::default();
+        let multi = MultiProgress::with_draw_target(indicatif::ProgressDrawTarget::hidden());
+        cards::build_cards_internal(&config, &templates, &stats, &multi)?;
+        stats.finish()?;
+
+        let built: Vec<String> = pages(output.path())?
+            .lines()
+            .map(|line| line.split('\t').next().unwrap_or_default().to_string())
+            .collect();
+        assert_eq!(built, ["cards/000100/card12345.html"]);
         Ok(())
     }
 
