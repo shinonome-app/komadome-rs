@@ -85,4 +85,60 @@ mod tests {
             .unwrap();
         assert_eq!(result, "Hello, World!\n");
     }
+
+    /// `{[!unsecure x ]}` outputs its value as HTML: Natsuzora neither escapes it nor
+    /// checks where it is written. It is for the columns that people who edit the
+    /// database write as HTML on purpose, and nothing else. This is the whole list; a
+    /// template that gains an `unsecure` (a `{[ title ]}` turned into one by mistake,
+    /// say) fails here, where the snapshots would pass, their fixtures having no markup
+    /// in such values.
+    #[test]
+    fn unsecure_is_only_where_the_value_is_html() {
+        // (template, value): where the HTML comes from
+        let expected: &[(&str, &str)] = &[
+            // works.description, with newlines turned into <br>
+            ("cards/show", "description"),
+            // works.first_appearance
+            ("cards/show", "first_appearance"),
+            // works.note, without the link.js tags of the old site
+            ("cards/show", "note"),
+            // people.description, with newlines turned into <br>
+            ("cards/show", "wp.description"),
+            // people.description
+            ("people/show", "description"),
+            // news_entries.body, with newlines turned into <br>
+            ("soramoyou/index", "entry.body_html"),
+            ("soramoyou/year", "entry.body_html"),
+            // editable_contents.value, a Natsuzora fragment rendered by top::render_editable_content
+            ("top/index", "editable_content_html"),
+        ];
+
+        let dir = crate::test_support::manifest("../../templates");
+        let tag = regex::Regex::new(r"\{\[-?\s*!\s*unsecure\s+([A-Za-z0-9_.]+)").unwrap();
+        let mut found: Vec<(String, String)> = Vec::new();
+        for path in crate::generator::find_files_with_ext(&dir, "ntzr").unwrap() {
+            let name = path
+                .strip_prefix(&dir)
+                .unwrap()
+                .to_string_lossy()
+                .replace('\\', "/")
+                .trim_end_matches(".ntzr")
+                .to_string();
+            let source = fs::read_to_string(&path).unwrap();
+            for m in tag.captures_iter(&source) {
+                found.push((name.clone(), m[1].to_string()));
+            }
+        }
+        found.sort();
+
+        let expected: Vec<(String, String)> = expected
+            .iter()
+            .map(|(t, v)| (t.to_string(), v.to_string()))
+            .collect();
+        assert_eq!(
+            found, expected,
+            "the places where a template outputs HTML unescaped changed; \
+             list a new one here only if its value is HTML written on purpose"
+        );
+    }
 }
