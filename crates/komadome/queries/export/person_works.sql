@@ -11,7 +11,7 @@ SELECT wp.person_id, w.id AS work_id, w.title, w.title_kana AS "title_kana?", w.
        kt.name AS "kana_type_name?",
        (SELECT wp2.person_id FROM work_people wp2
         WHERE wp2.work_id = w.id AND wp2.role_id = 1
-        ORDER BY wp2.id LIMIT 1) AS "card_person_id?"
+        ORDER BY wp2.person_id, wp2.id LIMIT 1) AS "card_person_id?"
 FROM work_people wp
 JOIN works w ON w.id = wp.work_id
 LEFT JOIN roles r ON r.id = wp.role_id

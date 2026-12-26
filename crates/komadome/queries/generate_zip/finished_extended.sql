@@ -22,7 +22,7 @@ SELECT
     w.started_on AS "started_on?",
     w.updated_at AS "work_updated_at?",
     (SELECT person_id FROM work_people
-     WHERE work_id = w.id AND role_id = 1 ORDER BY id LIMIT 1) AS "first_author_id?",
+     WHERE work_id = w.id AND role_id = 1 ORDER BY person_id, id LIMIT 1) AS "first_author_id?",
 
     p.id AS person_id,
     p.last_name AS "last_name?",

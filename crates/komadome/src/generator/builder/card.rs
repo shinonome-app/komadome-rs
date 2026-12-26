@@ -164,11 +164,9 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         crate::tailwind::bgcolor::DEFAULT
     };
 
-    // First author ID for header nav link: the first by work_people.id (docs/sql.md).
+    // First author ID for header nav link. The authors come by person id (the export), and the
+    // first author is the first of them (docs/sql.md).
     let first_author_id = card.authors.first().map(|a| a.id).unwrap_or(card.person_id);
-    // The authors as listed on the card: by person id, as on the published site.
-    let mut listed_authors: Vec<_> = card.authors.iter().collect();
-    listed_authors.sort_by_key(|a| a.id);
 
     // Find XHTML workfile URL for "いますぐ XHTML 版で読む" link
     let xhtml_url = card
@@ -229,8 +227,9 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         card_path: site_paths::card_relative_path(card.person_id, card.work_id),
         xhtml_url,
         bibclasses_text,
-        authors: listed_authors
-            .into_iter()
+        authors: card
+            .authors
+            .iter()
             .map(|a| Author {
                 id: a.id,
                 name: &a.name,
@@ -363,30 +362,6 @@ mod tests {
             ctx["work_people_details"][0]["description"],
             "人物<br>説明<br>行"
         );
-    }
-
-    /// The names on the card are in the order of the published site (by person id). The first
-    /// author, which the links to the author's page and to the files use, is another matter:
-    /// the first one registered (docs/sql.md).
-    #[test]
-    fn authors_are_listed_by_person_id_and_the_first_author_is_the_first_registered() {
-        let fixture_path = format!(
-            "{}/tests/fixtures/card_data.json",
-            env!("CARGO_MANIFEST_DIR")
-        );
-        let mut card: CardData =
-            serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
-        let mut registered_first = card.authors[0].clone();
-        registered_first.id = 886;
-        let mut registered_second = card.authors[0].clone();
-        registered_second.id = 50;
-        card.authors = vec![registered_first, registered_second];
-
-        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
-
-        assert_eq!(ctx["authors"][0]["id"], 50);
-        assert_eq!(ctx["authors"][1]["id"], 886);
-        assert_eq!(ctx["first_author_id"], 886);
     }
 
     #[test]

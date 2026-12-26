@@ -28,7 +28,7 @@ LEFT JOIN LATERAL (
     FROM work_people wp2
     JOIN people pe ON pe.id = wp2.person_id
     WHERE wp2.work_id = w.id AND wp2.role_id = 1
-    ORDER BY wp2.id
+    ORDER BY wp2.person_id, wp2.id
     LIMIT 1
 ) author_p ON true
 LEFT JOIN base_people bp ON bp.person_id = author_p.id

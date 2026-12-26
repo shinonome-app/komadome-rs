@@ -36,7 +36,7 @@ LEFT JOIN LATERAL (
     FROM work_people wp2
     JOIN people pe ON pe.id = wp2.person_id
     WHERE wp2.work_id = w.id AND wp2.role_id = 1
-    ORDER BY wp2.id
+    ORDER BY wp2.person_id, wp2.id
     LIMIT 1
 ) p ON true
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
