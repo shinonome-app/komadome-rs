@@ -32,8 +32,8 @@ struct CardContext<'a> {
     description: String,
     has_copyright: bool,
     card_path: String,
-    /// null when the work has no XHTML file.
-    xhtml_url: Option<String>,
+    /// The "いますぐ…版で読む" links: one for each HTML or XHTML file of the work.
+    read_links: Vec<ReadLink>,
     bibclasses_text: String,
     authors: Vec<Author<'a>>,
     translators: Vec<Contributor<'a>>,
@@ -111,6 +111,27 @@ impl<'a> From<&'a WorkfileInfo> for Workfile<'a> {
     }
 }
 
+/// `booktypes.id` of the 底本 (2 is the 底本の親本).
+const BOOKTYPE_TEIHON: i64 = 1;
+
+/// The edition used for the input or for the proofreading, as the card shows it: for the 底本
+/// only, as on the published site. A 親本 has neither line, also when the data has them.
+fn shown_edition(edition: &Option<String>, is_teihon: bool) -> &str {
+    if is_teihon {
+        edition.as_deref().unwrap_or("")
+    } else {
+        ""
+    }
+}
+
+/// A link to read the work in the browser, at the top of the card.
+#[derive(Serialize)]
+struct ReadLink {
+    /// "XHTML" or "HTML", as the published site writes it: by the name of the file type.
+    label: &'static str,
+    url: String,
+}
+
 #[derive(Serialize)]
 struct OriginalBook<'a> {
     is_first: bool,
@@ -168,12 +189,24 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
     // first author is the first of them (docs/sql.md).
     let first_author_id = card.authors.first().map(|a| a.id).unwrap_or(card.person_id);
 
-    // Find XHTML workfile URL for "いますぐ XHTML 版で読む" link
-    let xhtml_url = card
+    // The links to read the work in the browser: every HTML and XHTML file, in the order of
+    // the files (by file type and id, so the HTML ones come first), as on the published site.
+    let read_links: Vec<ReadLink> = card
         .workfiles
         .iter()
-        .find(|f| f.is_html)
-        .and_then(|f| workfile_top_xhtml_url(f, first_author_id, main_site_url));
+        .filter(|f| f.is_html)
+        .filter_map(|f| {
+            let url = workfile_top_xhtml_url(f, first_author_id, main_site_url)?;
+            let is_xhtml = f
+                .filetype
+                .as_deref()
+                .is_some_and(|name| name.starts_with('X'));
+            Some(ReadLink {
+                label: if is_xhtml { "XHTML" } else { "HTML" },
+                url,
+            })
+        })
+        .collect();
 
     // Format bibclasses as comma-separated string
     let bibclasses_text = card
@@ -225,7 +258,7 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         description: card.description.as_deref().map(nl2br).unwrap_or_default(),
         has_copyright: card.has_copyright(),
         card_path: site_paths::card_relative_path(card.person_id, card.work_id),
-        xhtml_url,
+        read_links,
         bibclasses_text,
         authors: card
             .authors
@@ -244,15 +277,18 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
             .original_books
             .iter()
             .enumerate()
-            .map(|(i, b)| OriginalBook {
-                is_first: i == 0,
-                title: &b.title,
-                publisher: b.publisher.as_deref().unwrap_or(""),
-                first_pubdate: b.first_pubdate.as_deref().unwrap_or(""),
-                input_edition: b.input_edition.as_deref().unwrap_or(""),
-                proof_edition: b.proof_edition.as_deref().unwrap_or(""),
-                booktype: b.booktype.as_deref().unwrap_or(""),
-                booktype_id: b.booktype_id,
+            .map(|(i, b)| {
+                let is_teihon = b.booktype_id == Some(BOOKTYPE_TEIHON);
+                OriginalBook {
+                    is_first: i == 0,
+                    title: &b.title,
+                    publisher: b.publisher.as_deref().unwrap_or(""),
+                    first_pubdate: b.first_pubdate.as_deref().unwrap_or(""),
+                    input_edition: shown_edition(&b.input_edition, is_teihon),
+                    proof_edition: shown_edition(&b.proof_edition, is_teihon),
+                    booktype: b.booktype.as_deref().unwrap_or(""),
+                    booktype_id: b.booktype_id,
+                }
             })
             .collect(),
         work_workers: card
@@ -282,7 +318,8 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
                 role_name: &wp.role_name,
                 person_id: wp.person_id,
                 name: &wp.name,
-                name_kana: &wp.name_kana,
+                // "姓読み 名読み"; only the space is left when the person has neither.
+                name_kana: wp.name_kana.trim(),
                 name_en: wp.name_en.as_deref().unwrap_or(""),
                 born_on: wp.born_on.as_deref().unwrap_or(""),
                 died_on: wp.died_on.as_deref().unwrap_or(""),
@@ -362,6 +399,70 @@ mod tests {
             ctx["work_people_details"][0]["description"],
             "人物<br>説明<br>行"
         );
+    }
+
+    /// One link for each HTML or XHTML file, labelled by its type, in the order of the files.
+    #[test]
+    fn there_is_a_read_link_for_each_html_and_xhtml_file() {
+        let fixture_path = format!(
+            "{}/tests/fixtures/card_data.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut card: CardData =
+            serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
+        let file = |filetype: &str, filename: &str, is_html: bool| {
+            let mut f = card.workfiles[0].clone();
+            f.filetype = Some(filetype.to_string());
+            f.filename = Some(filename.to_string());
+            f.url = None;
+            f.is_html = is_html;
+            f
+        };
+        card.workfiles = vec![
+            file("テキストファイル(ルビあり)", "1_ruby.zip", false),
+            file("HTMLファイル", "1.html", true),
+            file("XHTMLファイル", "1_100.html", true),
+        ];
+        let person = card.authors[0].id;
+
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
+
+        assert_eq!(
+            ctx["read_links"],
+            serde_json::json!([
+                { "label": "HTML", "url": format!("https://www.aozora.gr.jp/cards/{person:06}/files/1.html") },
+                { "label": "XHTML", "url": format!("https://www.aozora.gr.jp/cards/{person:06}/files/1_100.html") },
+            ])
+        );
+
+        card.workfiles.truncate(1);
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
+        assert_eq!(ctx["read_links"], serde_json::json!([]));
+    }
+
+    #[test]
+    fn the_editions_are_shown_for_the_teihon_only() {
+        let fixture_path = format!(
+            "{}/tests/fixtures/card_data.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut card: CardData =
+            serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
+        let book = |booktype_id| {
+            let mut b = card.original_books[0].clone();
+            b.booktype_id = Some(booktype_id);
+            b.input_edition = Some("初版".to_string());
+            b.proof_edition = Some("第2刷".to_string());
+            b
+        };
+        card.original_books = vec![book(1), book(2)];
+
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
+
+        assert_eq!(ctx["original_books"][0]["input_edition"], "初版");
+        assert_eq!(ctx["original_books"][0]["proof_edition"], "第2刷");
+        assert_eq!(ctx["original_books"][1]["input_edition"], "");
+        assert_eq!(ctx["original_books"][1]["proof_edition"], "");
     }
 
     #[test]

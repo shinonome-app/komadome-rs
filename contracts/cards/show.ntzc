@@ -25,6 +25,10 @@ original_books: []{
 }
 original_title: scalar
 page_title: scalar
+read_links: []{
+  label: scalar
+  url: scalar
+}
 rodoku_url: scalar
 sites: []{
   name: scalar
@@ -63,4 +67,3 @@ workfiles: []{
   last_updated_on: scalar
   registered_on: scalar
 }
-xhtml_url: scalar?

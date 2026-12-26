@@ -5,8 +5,9 @@ SELECT wp.work_id, wp.person_id, wp.role_id,
        r.name AS "role_name!",
        CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "person_name!",
        CONCAT(COALESCE(p.last_name_kana, ''), ' ', COALESCE(p.first_name_kana, '')) AS "person_name_kana!",
-       -- Ruby Person#name_en に合わせる ("{last_en}, {first_en}"、片方 null は空文字列)
-       CASE WHEN p.last_name_en IS NOT NULL OR p.first_name_en IS NOT NULL
+       -- Ruby Person#name_en に合わせる ("{last_en}, {first_en}"、片方がなければ空文字列)。
+       -- どちらもなければ (NULL でも空文字列でも) NULL: 図書カードは「ローマ字表記」の行を出さない。
+       CASE WHEN COALESCE(p.last_name_en, '') <> '' OR COALESCE(p.first_name_en, '') <> ''
             THEN CONCAT(COALESCE(p.last_name_en, ''), ', ', COALESCE(p.first_name_en, ''))
             ELSE NULL END AS "person_name_en?",
        p.born_on, p.died_on,

@@ -107,9 +107,9 @@
 
   <div class="text-right py-4">
     ［
-    <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="#download">ファイルのダウンロード</a>{[-#if xhtml_url]}
+    <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="#download">ファイルのダウンロード</a>{[-#each read_links as link]}
     ｜
-    <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="{[ xhtml_url ]}">いますぐXHTML版で読む</a>{[/if]}
+    <a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="{[ link.url ]}">いますぐ{[ link.label ]}版で読む</a>{[/each]}
     ］
   </div>
 
@@ -120,17 +120,17 @@
       <tr>
         <th class="text-left text-red-800 w-1/6 align-top">分類：</th>
         <td>{[ bibclasses_text ]}</td>
-      </tr>{[/if]}{[-#if description]}
-      <tr>
-        <th class="text-left text-red-800 align-top break-keep">作品について：</th>
-        <td class="[&_img]:inline [&_img]:align-middle [&_a]:text-blue-600 [&_a]:underline [&_a]:hover:text-gray-900">
-          {[!unsecure description ]}
-        </td>
       </tr>{[/if]}{[-#if first_appearance]}
       <tr>
         <th class="text-left text-red-800 align-top">初出：</th>
         <td>
           {[!unsecure first_appearance ]}
+        </td>
+      </tr>{[/if]}{[-#if description]}
+      <tr>
+        <th class="text-left text-red-800 align-top break-keep">作品について：</th>
+        <td class="[&_img]:inline [&_img]:align-middle [&_a]:text-blue-600 [&_a]:underline [&_a]:hover:text-gray-900">
+          {[!unsecure description ]}
         </td>
       </tr>{[/if]}
 
@@ -193,17 +193,17 @@ var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'http
       <tr>
         <th class="text-left text-red-800 w-1/6 align-top">作家名：</th>
         <td><a class="underline text-blue-700" href="/index_pages/person{[ wp.person_id ]}.html">{[ wp.name ]}</a></td>
-      </tr>
-      <tr><th class="text-left text-red-800 w-1/6 align-top">作家名読み：</th><td>{[ wp.name_kana ]}</td></tr>
-      <tr><th class="text-left text-red-800 w-1/6 align-top">ローマ字表記：</th><td>{[ wp.name_en ]}</td></tr>
-      <tr><th class="text-left text-red-800 w-1/6 align-top">生年：</th><td>{[ wp.born_on ]}</td></tr>
-      <tr><th class="text-left text-red-800 w-1/6 align-top">没年：</th><td>{[ wp.died_on ]}</td></tr>
+      </tr>{[-#if wp.name_kana]}
+      <tr><th class="text-left text-red-800 w-1/6 align-top">作家名読み：</th><td>{[ wp.name_kana ]}</td></tr>{[/if]}{[-#if wp.name_en]}
+      <tr><th class="text-left text-red-800 w-1/6 align-top">ローマ字表記：</th><td>{[ wp.name_en ]}</td></tr>{[/if]}{[-#if wp.born_on]}
+      <tr><th class="text-left text-red-800 w-1/6 align-top">生年：</th><td>{[ wp.born_on ]}</td></tr>{[/if]}{[-#if wp.died_on]}
+      <tr><th class="text-left text-red-800 w-1/6 align-top">没年：</th><td>{[ wp.died_on ]}</td></tr>{[/if]}{[-#if wp.description]}
       <tr>
         <th class="text-left text-red-800 w-1/6 align-top">人物について：</th>
         <td class="[&_img]:inline [&_img]:align-middle">
           {[!unsecure wp.description ]}
         </td>
-      </tr>
+      </tr>{[/if]}
     </table>{[/each]}
   </div>
 
@@ -211,10 +211,10 @@ var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'http
 
   <div class="p-4">{[-#each original_books as book]}{[-#unless book.is_first]}
     <hr class="border-gray-400 my-2">{[/unless]}
-    <table summary="底本データ" class="w-full">
-      <tr><th class="text-left text-red-800 w-1/6">{[ book.booktype ]}：</th><td>{[ book.title ]}</td></tr>
-      <tr><th class="text-left text-red-800">出版社：</th><td>{[ book.publisher ]}</td></tr>
-      <tr><th class="text-left text-red-800">初版発行日：</th><td>{[ book.first_pubdate ]}</td></tr>{[-#if book.input_edition]}
+    <table summary="底本データ" class="w-full">{[-#if book.title]}
+      <tr><th class="text-left text-red-800 w-1/6">{[ book.booktype ]}：</th><td>{[ book.title ]}</td></tr>{[/if]}{[-#if book.publisher]}
+      <tr><th class="text-left text-red-800">出版社：</th><td>{[ book.publisher ]}</td></tr>{[/if]}{[-#if book.first_pubdate]}
+      <tr><th class="text-left text-red-800">初版発行日：</th><td>{[ book.first_pubdate ]}</td></tr>{[/if]}{[-#if book.input_edition]}
       <tr><th class="text-left text-red-800">入力に使用：</th><td>{[ book.input_edition ]}</td></tr>{[/if]}{[-#if book.proof_edition]}
       <tr><th class="text-left text-red-800">校正に使用：</th><td>{[ book.proof_edition ]}</td></tr>{[/if]}
     </table>{[/each]}
