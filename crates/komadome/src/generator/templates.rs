@@ -97,15 +97,22 @@ mod tests {
         // (template, value): where the HTML comes from
         let expected: &[(&str, &str)] = &[
             // works.description, with newlines turned into <br>
+            // original_books.note: the public note of a book, written by an administrator. The
+            // published site writes it as HTML, and some notes have <br> or a link.
+            ("cards/show", "book.note"),
             ("cards/show", "description"),
             // works.first_appearance
             ("cards/show", "first_appearance"),
             // works.note, without the link.js tags of the old site
             ("cards/show", "note"),
+            // sites.note: the public note of a related site, as original_books.note
+            ("cards/show", "site.note"),
             // people.description, with newlines turned into <br>
             ("cards/show", "wp.description"),
             // people.description
             ("people/show", "description"),
+            // sites.note
+            ("people/show", "site.note"),
             // news_entries.body, with newlines turned into <br>
             ("soramoyou/index", "entry.body_html"),
             ("soramoyou/year", "entry.body_html"),

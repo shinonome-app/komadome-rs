@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- 図書カードの底本。底本、底本の親本の順 (現行サイトと同じ)。\n-- $1: 作品 ID の配列。\nSELECT ob.work_id AS \"work_id!\", ob.title, ob.publisher, ob.first_pubdate,\n       ob.input_edition, ob.proof_edition,\n       bt.name AS \"booktype_name?\", ob.booktype_id\nFROM original_books ob\nLEFT JOIN booktypes bt ON bt.id = ob.booktype_id\nWHERE ob.work_id = ANY($1)\nORDER BY ob.work_id, ob.booktype_id, ob.id\n",
+  "query": "-- 図書カードの底本。底本、底本の親本の順 (現行サイトと同じ)。\n-- note は公開する備考。非公開の備考 (original_book_secrets.memo) は読まない。\n-- $1: 作品 ID の配列。\nSELECT ob.work_id AS \"work_id!\", ob.title, ob.publisher, ob.first_pubdate,\n       ob.input_edition, ob.proof_edition, ob.note,\n       bt.name AS \"booktype_name?\", ob.booktype_id\nFROM original_books ob\nLEFT JOIN booktypes bt ON bt.id = ob.booktype_id\nWHERE ob.work_id = ANY($1)\nORDER BY ob.work_id, ob.booktype_id, ob.id\n",
   "describe": {
     "columns": [
       {
@@ -71,6 +71,17 @@
       },
       {
         "ordinal": 6,
+        "name": "note",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "note"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
         "name": "booktype_name?",
         "type_info": "Text",
         "origin": {
@@ -81,7 +92,7 @@
         }
       },
       {
-        "ordinal": 7,
+        "ordinal": 8,
         "name": "booktype_id",
         "type_info": "Int8",
         "origin": {
@@ -104,9 +115,10 @@
       true,
       true,
       true,
+      true,
       false,
       true
     ]
   },
-  "hash": "1e8b4ba65c4a1de8d0ccca4717b00c9d746b08186a278e0a5284c74b3dc9f5b1"
+  "hash": "229940c19dadd91f4992715fc74180fd94e241c30a27856a134c40d799e136c7"
 }

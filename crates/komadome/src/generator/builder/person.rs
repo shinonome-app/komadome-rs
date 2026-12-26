@@ -2,6 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::shown_note;
 use crate::data::models::{PersonPageData, PersonWorkInfo};
 use crate::generator::kana::Kana;
 use crate::generator::site_paths;
@@ -63,6 +64,7 @@ struct WorkPerson<'a> {
 struct Site<'a> {
     name: &'a str,
     url: &'a str,
+    note: &'a str,
 }
 
 /// A work of the page. A published work links to its card, so it must have an author
@@ -157,6 +159,7 @@ pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
             .map(|s| Site {
                 name: s.name.as_deref().unwrap_or(""),
                 url: s.url.as_deref().unwrap_or(""),
+                note: shown_note(&s.note),
             })
             .collect(),
     })?)

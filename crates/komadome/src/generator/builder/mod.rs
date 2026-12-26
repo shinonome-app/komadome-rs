@@ -52,6 +52,12 @@ pub struct Section<'a, P> {
     pub people: Vec<P>,
 }
 
+/// A public note (備考) as a page shows it: without the white space around it, and empty when it
+/// has nothing else. A template leaves the 備考 row out for an empty note.
+pub fn shown_note(note: &Option<String>) -> &str {
+    note.as_deref().map(str::trim).unwrap_or("")
+}
+
 /// The names of a text that has one name on a line, for a template to show each on its own line.
 pub fn names(text: &Option<String>) -> Vec<&str> {
     text.as_deref()

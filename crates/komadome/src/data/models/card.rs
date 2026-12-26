@@ -44,6 +44,8 @@ pub struct OriginalBookInfo {
     pub first_pubdate: Option<String>,
     pub input_edition: Option<String>,
     pub proof_edition: Option<String>,
+    /// The public note (備考) of the book. The secret memo is never exported.
+    pub note: Option<String>,
     pub booktype: Option<String>,
     pub booktype_id: Option<i64>,
 }

@@ -574,7 +574,8 @@ CREATE TABLE public.original_books (
     proof_edition text,
     booktype_id bigint,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    note text
 );
 
 
@@ -907,7 +908,8 @@ CREATE TABLE public.sites (
     url text NOT NULL,
     updated_by bigint,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    note text
 );
 
 

@@ -2,6 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::shown_note;
 use super::text::nl2br;
 use crate::data::models::{CardData, PersonRef, WorkfileInfo};
 use crate::generator::site_paths;
@@ -150,6 +151,7 @@ struct OriginalBook<'a> {
     first_pubdate: &'a str,
     input_edition: &'a str,
     proof_edition: &'a str,
+    note: &'a str,
     booktype: &'a str,
     booktype_id: Option<i64>,
 }
@@ -185,6 +187,7 @@ struct WorkPersonDetail<'a> {
 struct Site<'a> {
     name: &'a str,
     url: &'a str,
+    note: &'a str,
 }
 
 /// Build card page context from card data
@@ -306,6 +309,8 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
                     first_pubdate: b.first_pubdate.as_deref().unwrap_or(""),
                     input_edition: shown_edition(&b.input_edition, is_teihon),
                     proof_edition: shown_edition(&b.proof_edition, is_teihon),
+                    // 底本にも親本にも出す (現行サイトと同じ)。
+                    note: shown_note(&b.note),
                     booktype: b.booktype.as_deref().unwrap_or(""),
                     booktype_id: b.booktype_id,
                 }
@@ -352,6 +357,7 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
             .map(|s| Site {
                 name: s.name.as_deref().unwrap_or(""),
                 url: s.url.as_deref().unwrap_or(""),
+                note: shown_note(&s.note),
             })
             .collect(),
     })?)
