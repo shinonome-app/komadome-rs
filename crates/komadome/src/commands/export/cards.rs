@@ -10,6 +10,7 @@ use crate::data::models::{
     AuthorInfo, BibclassInfo, CardData, OriginalBookInfo, PersonRef, SiteInfo, WorkPersonDetail,
     WorkWorkerInfo, WorkfileInfo,
 };
+use crate::generator::site_paths;
 
 // DB row types
 struct WorkRow {
@@ -49,6 +50,8 @@ struct WorkfileRow {
     filesize: Option<i32>,
     filetype_name: Option<String>,
     filetype_id: i64,
+    filetype_extension: Option<String>,
+    compresstype_extension: Option<String>,
     is_html: bool,
     compresstype_name: Option<String>,
     charset_name: Option<String>,
@@ -93,7 +96,12 @@ impl From<&WorkfileRow> for WorkfileInfo {
     fn from(wf: &WorkfileRow) -> Self {
         WorkfileInfo {
             id: wf.id,
-            filename: wf.filename.clone(),
+            filename: site_paths::workfile_name(
+                wf.work_id,
+                wf.filename.as_deref(),
+                wf.filetype_extension.as_deref(),
+                wf.compresstype_extension.as_deref(),
+            ),
             filesize: wf.filesize,
             filetype: wf.filetype_name.clone(),
             filetype_id: wf.filetype_id,

@@ -13,6 +13,9 @@
 --   一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、これとは別で、登録の順 (作品 10, 14)。
 --   作品 11 は、最初の著者 (work_people.id が最小 = 104) と、人物 ID が最小の著者 (101) が違う。
 --
+-- 名前の登録されていないファイル (作品 10): 名前は、作品 ID と、ファイル種別、圧縮形式の拡張子から決まる
+--   (generator/site_paths.rs の workfile_name)。10.ebk (圧縮なし) と 10_ruby.zip。
+--
 -- 規則 (docs/sql.md): 公開済み = work_status_id が 1 で started_on <= 基準日。
 --                     作業中   = work_status_id が 3〜15、または 1 で started_on > 基準日。
 --                     12 (入力取り消し) は、現行サイトが作業中の一覧に載せているので、作業中に含める (作品 16)。
@@ -139,3 +142,12 @@ INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id,
   (18, '受領した作品', 'じゅりょうしたさくひん', NULL, NULL, 1, 14, '2026-05-07', 1, 'しゆりようしたさくひん'),
   (19, '保留の作品', 'ほりゅうのさくひん', NULL, NULL, 1, 15, '2026-05-08', 1, 'ほりゆうのさくひん');
 INSERT INTO work_people (work_id, person_id, role_id) VALUES (17, 104, 1), (18, 104, 1), (19, 104, 1);
+
+-- 名前の登録されていないファイル。filename が NULL のものと、空文字列のもの。
+INSERT INTO compresstypes (id, name, extension) VALUES (2, '圧縮なし', 'none');
+INSERT INTO filetypes (id, name, extension, is_html, is_text, is_rtxt) VALUES
+  (3, 'エキスパンドブックファイル', 'ebk', false, false, false),
+  (4, 'テキストファイル(ルビあり、旧)', 'rtxt', false, true, true);
+INSERT INTO workfiles (work_id, filetype_id, compresstype_id, file_encoding_id, charset_id, filesize, filename, url, registered_on, last_updated_on) VALUES
+  (10, 3, 2, 1, 1, 2345, NULL, NULL, '2026-01-10', NULL),
+  (10, 4, 1, 1, 1, 3456, '', NULL, '2026-01-10', NULL);

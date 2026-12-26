@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT wf.id, wf.work_id, wf.filename, wf.filesize,\n       ft.name AS \"filetype_name?\", wf.filetype_id,\n       COALESCE(ft.is_html, false) AS \"is_html!\",\n       ct.name AS \"compresstype_name?\",\n       cs.name AS \"charset_name?\",\n       fe.name AS \"file_encoding_name?\",\n       wf.url, wf.registered_on, wf.last_updated_on\nFROM workfiles wf\nLEFT JOIN filetypes ft ON ft.id = wf.filetype_id\nLEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id\nLEFT JOIN charsets cs ON cs.id = wf.charset_id\nLEFT JOIN file_encodings fe ON fe.id = wf.file_encoding_id\nWHERE wf.work_id = ANY($1)\nORDER BY wf.work_id, wf.filetype_id, wf.id\n",
+  "query": "-- 図書カードに載せるファイル。\n-- $1: 作品 ID の配列。\n-- 拡張子 (ファイル種別のものと、圧縮形式のもの) は、名前が登録されていないファイルの名前を決めるのに使う\n-- (generator/site_paths.rs の workfile_name)。\nSELECT wf.id, wf.work_id, wf.filename, wf.filesize,\n       ft.name AS \"filetype_name?\", wf.filetype_id,\n       ft.extension AS \"filetype_extension?\",\n       ct.extension AS \"compresstype_extension?\",\n       COALESCE(ft.is_html, false) AS \"is_html!\",\n       ct.name AS \"compresstype_name?\",\n       cs.name AS \"charset_name?\",\n       fe.name AS \"file_encoding_name?\",\n       wf.url, wf.registered_on, wf.last_updated_on\nFROM workfiles wf\nLEFT JOIN filetypes ft ON ft.id = wf.filetype_id\nLEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id\nLEFT JOIN charsets cs ON cs.id = wf.charset_id\nLEFT JOIN file_encodings fe ON fe.id = wf.file_encoding_id\nWHERE wf.work_id = ANY($1)\nORDER BY wf.work_id, wf.filetype_id, wf.id\n",
   "describe": {
     "columns": [
       {
@@ -71,12 +71,34 @@
       },
       {
         "ordinal": 6,
+        "name": "filetype_extension?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "filetypes",
+            "name": "extension"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "compresstype_extension?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "compresstypes",
+            "name": "extension"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
         "name": "is_html!",
         "type_info": "Bool",
         "origin": "Expression"
       },
       {
-        "ordinal": 7,
+        "ordinal": 9,
         "name": "compresstype_name?",
         "type_info": "Text",
         "origin": {
@@ -87,7 +109,7 @@
         }
       },
       {
-        "ordinal": 8,
+        "ordinal": 10,
         "name": "charset_name?",
         "type_info": "Text",
         "origin": {
@@ -98,7 +120,7 @@
         }
       },
       {
-        "ordinal": 9,
+        "ordinal": 11,
         "name": "file_encoding_name?",
         "type_info": "Text",
         "origin": {
@@ -109,7 +131,7 @@
         }
       },
       {
-        "ordinal": 10,
+        "ordinal": 12,
         "name": "url",
         "type_info": "Text",
         "origin": {
@@ -120,7 +142,7 @@
         }
       },
       {
-        "ordinal": 11,
+        "ordinal": 13,
         "name": "registered_on",
         "type_info": "Date",
         "origin": {
@@ -131,7 +153,7 @@
         }
       },
       {
-        "ordinal": 12,
+        "ordinal": 14,
         "name": "last_updated_on",
         "type_info": "Date",
         "origin": {
@@ -154,6 +176,8 @@
       true,
       true,
       false,
+      true,
+      true,
       null,
       true,
       false,
@@ -163,5 +187,5 @@
       true
     ]
   },
-  "hash": "d4e0c943aa61e09d9fa0f3f6c8c60ad0268030aacd03cf4727160019e08eda56"
+  "hash": "aab9c1d9c95727b8e4b0d5bb8cc791f9999e453c6d39f604d3c33e529ea79dbe"
 }

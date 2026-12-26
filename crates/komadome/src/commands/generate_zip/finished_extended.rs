@@ -56,6 +56,8 @@ struct Row {
 
     text_url: Option<String>,
     text_filename: Option<String>,
+    text_filetype_extension: Option<String>,
+    text_compresstype_extension: Option<String>,
     text_updated_at: Option<PrimitiveDateTime>,
     text_revision_count: Option<i32>,
     text_encoding_name: Option<String>,
@@ -63,6 +65,8 @@ struct Row {
 
     html_url: Option<String>,
     html_filename: Option<String>,
+    html_filetype_extension: Option<String>,
+    html_compresstype_extension: Option<String>,
     html_updated_at: Option<PrimitiveDateTime>,
     html_revision_count: Option<i32>,
     html_encoding_name: Option<String>,
@@ -141,16 +145,30 @@ fn write_row(w: &mut csv::Writer<&mut Vec<u8>>, r: &Row, main_site_url: &str) ->
     let oyahon0 = BookCols::from_json(oyahon, 0);
     let oyahon1 = BookCols::from_json(oyahon, 1);
 
+    // A file registered long ago has no name stored; it is published under the name the
+    // site derives for it (site_paths::workfile_name), as on the card.
+    let text_filename = site_paths::workfile_name(
+        r.work_id,
+        r.text_filename.as_deref(),
+        r.text_filetype_extension.as_deref(),
+        r.text_compresstype_extension.as_deref(),
+    );
+    let html_filename = site_paths::workfile_name(
+        r.work_id,
+        r.html_filename.as_deref(),
+        r.html_filetype_extension.as_deref(),
+        r.html_compresstype_extension.as_deref(),
+    );
     // text/html ファイルのダウンロード URL を Workfile#download_url と同形式で構築する。
     let text_dl_url = build_download_url(
         r.text_url.as_deref(),
-        r.text_filename.as_deref(),
+        text_filename.as_deref(),
         r.first_author_id,
         main_site_url,
     );
     let html_dl_url = build_download_url(
         r.html_url.as_deref(),
-        r.html_filename.as_deref(),
+        html_filename.as_deref(),
         r.first_author_id,
         main_site_url,
     );

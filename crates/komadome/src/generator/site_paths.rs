@@ -58,6 +58,39 @@ pub fn card_url(work_id: i64, card_person_id: Option<i64>) -> Result<String> {
     ))
 }
 
+// --- files of a work ---
+
+/// The name a file is published under, in `/cards/<person>/files/`.
+///
+/// Files registered long ago have no name stored (`workfiles.filename` is NULL or empty). The
+/// published site names them from the id of the work and two extensions, that of the file type
+/// and that of the compression:
+///
+/// - text with ruby (`rtxt`): `<work>_ruby.<compression>`, or `<work>_ruby.txt` when not compressed;
+/// - any other type: `<work>_<type>.<compression>`, or `<work>.<type>` when not compressed.
+///
+/// So work 5 has `5.ebk`, and work 1078 has `1078_ruby.zip`, `1078_txt.zip` and `1078.html`.
+/// Without a file type there is nothing to name the file from, and the name stays missing.
+pub fn workfile_name(
+    work_id: i64,
+    filename: Option<&str>,
+    filetype_extension: Option<&str>,
+    compresstype_extension: Option<&str>,
+) -> Option<String> {
+    if let Some(name) = filename.filter(|name| !name.is_empty()) {
+        return Some(name.to_string());
+    }
+    let file_ext = filetype_extension.filter(|ext| !ext.is_empty())?;
+    // "none" is the extension of the "not compressed" row of compresstypes.
+    let archive_ext = compresstype_extension.filter(|ext| !ext.is_empty() && *ext != "none");
+    Some(match (file_ext, archive_ext) {
+        ("rtxt", None) => format!("{work_id}_ruby.txt"),
+        ("rtxt", Some(archive)) => format!("{work_id}_ruby.{archive}"),
+        (_, None) => format!("{work_id}.{file_ext}"),
+        (_, Some(archive)) => format!("{work_id}_{file_ext}.{archive}"),
+    })
+}
+
 /// The anchor of a news entry on its page (`#000537`).
 pub fn news_anchor(id: i64) -> String {
     format!("{id:06}")
@@ -166,5 +199,60 @@ mod tests {
         assert_eq!(news_anchor(537), "000537");
         assert_eq!(news_anchor(1), "000001");
         assert_eq!(news_anchor(1234567), "1234567");
+    }
+
+    #[test]
+    fn a_stored_name_is_used_as_it_is() {
+        assert_eq!(
+            workfile_name(5, Some("5_ruby_21311.zip"), Some("rtxt"), Some("zip")).as_deref(),
+            Some("5_ruby_21311.zip")
+        );
+    }
+
+    /// The names the published site gives the files that have none stored (its bookcard.php).
+    #[test]
+    fn a_file_without_a_name_is_named_from_the_work_and_the_extensions() {
+        let name = |file_ext, archive_ext| workfile_name(1078, None, file_ext, archive_ext);
+        // text with ruby
+        assert_eq!(
+            name(Some("rtxt"), Some("zip")).as_deref(),
+            Some("1078_ruby.zip")
+        );
+        assert_eq!(
+            name(Some("rtxt"), Some("none")).as_deref(),
+            Some("1078_ruby.txt")
+        );
+        // the other types
+        assert_eq!(
+            name(Some("txt"), Some("zip")).as_deref(),
+            Some("1078_txt.zip")
+        );
+        assert_eq!(
+            name(Some("html"), Some("none")).as_deref(),
+            Some("1078.html")
+        );
+        assert_eq!(name(Some("ebk"), Some("none")).as_deref(), Some("1078.ebk"));
+        assert_eq!(
+            name(Some("ttz"), Some("zip")).as_deref(),
+            Some("1078_ttz.zip")
+        );
+    }
+
+    #[test]
+    fn an_empty_name_and_a_missing_compression_count_as_none() {
+        assert_eq!(
+            workfile_name(5, Some(""), Some("ebk"), None).as_deref(),
+            Some("5.ebk")
+        );
+        assert_eq!(
+            workfile_name(5, Some(""), Some("ebk"), Some("")).as_deref(),
+            Some("5.ebk")
+        );
+    }
+
+    #[test]
+    fn a_file_without_a_name_and_without_a_type_has_no_name() {
+        assert_eq!(workfile_name(5, None, None, Some("zip")), None);
+        assert_eq!(workfile_name(5, Some(""), Some(""), None), None);
     }
 }
