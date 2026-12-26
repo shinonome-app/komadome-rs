@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, last_name, first_name AS \"first_name?\", last_name_kana, first_name_kana AS \"first_name_kana?\",\n       -- Ruby Person#name_en は last_en/first_en どちらかが non-null なら\n       -- \"{last_en}, {first_en}\" を返す (片方 null は空文字列扱いで comma+space を残す)。\n       CASE WHEN last_name_en IS NOT NULL OR first_name_en IS NOT NULL\n            THEN CONCAT(COALESCE(last_name_en, ''), ', ', COALESCE(first_name_en, ''))\n            ELSE NULL END AS \"name_en?\",\n       born_on AS \"born_on?\", died_on AS \"died_on?\", copyright_flag AS \"copyright_flag!\", description AS \"description?\", sortkey AS \"sortkey?\"\nFROM people\nORDER BY id\n",
+  "query": "SELECT id, last_name, first_name AS \"first_name?\", last_name_kana, first_name_kana AS \"first_name_kana?\",\n       -- Ruby Person#name_en に合わせる (\"{last_en}, {first_en}\"、片方がなければ空文字列)。\n       -- どちらもなければ (NULL でも空文字列でも) NULL: 作家ページは「ローマ字表記」の行を出さない。\n       CASE WHEN COALESCE(last_name_en, '') <> '' OR COALESCE(first_name_en, '') <> ''\n            THEN CONCAT(COALESCE(last_name_en, ''), ', ', COALESCE(first_name_en, ''))\n            ELSE NULL END AS \"name_en?\",\n       born_on AS \"born_on?\", died_on AS \"died_on?\", copyright_flag AS \"copyright_flag!\", description AS \"description?\", sortkey AS \"sortkey?\"\nFROM people\nORDER BY id\n",
   "describe": {
     "columns": [
       {
@@ -137,5 +137,5 @@
       true
     ]
   },
-  "hash": "2807d7aedbd290915864abb128c5c5e21de73167f66a9ac030bb4f13129425a3"
+  "hash": "d93dc7d0cce5f7deaf59bac23bf98370e0959a188a62688442980f96bb6b49bf"
 }

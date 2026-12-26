@@ -121,7 +121,8 @@ pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
         last_name: &person.last_name,
         first_name: person.first_name.as_deref().unwrap_or(""),
         full_name,
-        full_name_kana: person.full_name_kana(),
+        // "姓読み 名読み"; only the space is left when the person has neither, and the row is left out.
+        full_name_kana: person.full_name_kana().trim().to_string(),
         last_name_kana: &person.last_name_kana,
         first_name_kana: person.first_name_kana.as_deref().unwrap_or(""),
         name_en: person.name_en.as_deref().unwrap_or(""),
