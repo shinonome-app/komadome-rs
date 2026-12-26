@@ -53,6 +53,89 @@ pub const ROMA2KANA: &[(&str, Option<&str>)] = &[
     ("zz", None), // その他
 ];
 
+/// The first characters of a reading (sortkey) that belong to the page of a kana, as the
+/// published site decides it (`getKanaQuery` of the old system): the voiced, the half-voiced
+/// and the katakana forms go with the plain hiragana ("ぱんとまいむ" and "ハ…" are on the page of
+/// は). A reading that starts with none of them is on the page of the others ("zz").
+pub const KANA_VARIANTS: &[(&str, &str)] = &[
+    ("あ", "あア"),
+    ("い", "いイ"),
+    ("う", "うウヴ"),
+    ("え", "えエ"),
+    ("お", "おオ"),
+    ("か", "かがカガ"),
+    ("き", "きぎキギ"),
+    ("く", "くぐクグ"),
+    ("け", "けげケゲ"),
+    ("こ", "こごコゴ"),
+    ("さ", "さざサザ"),
+    ("し", "しじシジ"),
+    ("す", "すずスズ"),
+    ("せ", "せぜセゼ"),
+    ("そ", "そぞソゾ"),
+    ("た", "ただタダ"),
+    ("ち", "ちぢチヂ"),
+    ("つ", "つづツヅ"),
+    ("て", "てでテデ"),
+    ("と", "とどトド"),
+    ("な", "なナ"),
+    ("に", "にニ"),
+    ("ぬ", "ぬヌ"),
+    ("ね", "ねネ"),
+    ("の", "のノ"),
+    ("は", "はばぱハバパ"),
+    ("ひ", "ひびぴヒビピ"),
+    ("ふ", "ふぶぷフブプ"),
+    ("へ", "へべぺヘベペ"),
+    ("ほ", "ほぼぽホボポ"),
+    ("ま", "まマ"),
+    ("み", "みミ"),
+    ("む", "むム"),
+    ("め", "めメ"),
+    ("も", "もモ"),
+    ("や", "やヤ"),
+    ("ゆ", "ゆユ"),
+    ("よ", "よヨ"),
+    ("ら", "らラ"),
+    ("り", "りリ"),
+    ("る", "るル"),
+    ("れ", "れレ"),
+    ("ろ", "ろロ"),
+    ("わ", "わワ"),
+    ("を", "をヲ"),
+    ("ん", "んン"),
+];
+
+/// Opening quotation marks at the start of a reading. The published site skips them:
+/// "「うえにすにしす」かいせつ" is on the page of う.
+pub const LEADING_QUOTES: &str = "“「『";
+
+/// The regular expression (PostgreSQL) of the readings that start with a kana of any page.
+/// A reading that does not match is on the page of the others ("zz"). The ranges are those
+/// of the old system; they take in the voiced forms, and also small kana such as "っ",
+/// which are on no page there either.
+pub const ANY_KANA_PATTERN: &str =
+    "^[“「『]*[あいうえおか-もやゆよら-ろわをんアイウエオカ-モヤユヨラ-ロワヲンヴ]";
+
+/// The regular expression (PostgreSQL) of the readings on the page of `kana` (a plain
+/// hiragana, as in `ROMA2KANA`). `None` for a character that has no page.
+pub fn sortkey_pattern(kana: &str) -> Option<String> {
+    KANA_VARIANTS
+        .iter()
+        .find(|(k, _)| *k == kana)
+        .map(|(_, variants)| format!("^[{LEADING_QUOTES}]*[{variants}]"))
+}
+
+/// The kana whose page a reading is on, by the same rule as `sortkey_pattern`. `None` when
+/// it is on the page of the others.
+pub fn kana_of_sortkey(sortkey: &str) -> Option<&'static str> {
+    let first = sortkey.chars().find(|c| !LEADING_QUOTES.contains(*c))?;
+    KANA_VARIANTS
+        .iter()
+        .find(|(_, variants)| variants.contains(first))
+        .map(|(kana, _)| *kana)
+}
+
 /// Characters in each kana column
 pub const COLUMN_CHARS: &[(&str, &str)] = &[
     ("a", "あいうえお"),
@@ -90,27 +173,13 @@ impl Kana {
         })
     }
 
-    /// Create a Kana from a hiragana character
-    pub fn from_kana(kana: &str) -> Self {
-        let first_char = kana.chars().next();
-
-        for (symbol, kana_char) in ROMA2KANA {
-            if let Some(k) = kana_char
-                && Some(*k) == first_char.map(|c| c.to_string()).as_deref()
-                && let Some(idx) = SYMBOLS.iter().position(|&s| s == *symbol)
-            {
-                return Self {
-                    symbol: symbol.to_string(),
-                    index: idx,
-                };
-            }
-        }
-
-        // Default to "zz" (other)
-        Self {
-            symbol: "zz".to_string(),
-            index: SYMBOLS.len() - 1,
-        }
+    /// The kana page of a reading (sortkey), by the rule of the published site
+    /// (`kana_of_sortkey`): "ぱ…", "ハ…" and "「は…" are all は. Anything else is "zz".
+    pub fn from_kana(sortkey: &str) -> Self {
+        let symbol = kana_of_sortkey(sortkey)
+            .and_then(|kana| ROMA2KANA.iter().find(|(_, k)| *k == Some(kana)))
+            .map_or("zz", |(symbol, _)| *symbol);
+        Self::from_symbol(symbol).expect("ROMA2KANA and SYMBOLS list the same symbols")
     }
 
     /// Get the display kana character for this symbol
@@ -163,6 +232,43 @@ pub fn column_display(column: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_reading_is_on_the_page_of_its_plain_hiragana() {
+        // (reading, page): the rule of getKanaQuery of the old system
+        for (sortkey, kana) in [
+            ("はなし", Some("は")),
+            ("ぱんとまいむ", Some("は")),
+            ("ぶるーへろん", Some("ふ")),
+            ("メーテーのあさ", Some("め")),
+            ("アツシヤアけのほうかい", Some("あ")),
+            ("ヴエニス", Some("う")),
+            ("「うえにすにしす」かいせつ", Some("う")),
+            ("『“ちやありい", Some("ち")),
+            ("っ", None),
+            ("ゐ", None),
+            ("ABC", None),
+            ("「", None),
+            ("", None),
+        ] {
+            assert_eq!(kana_of_sortkey(sortkey), kana, "{sortkey}");
+        }
+        assert_eq!(Kana::from_kana("ぱんとまいむ").symbol, "ha");
+        assert_eq!(Kana::from_kana("ABC").symbol, "zz");
+    }
+
+    #[test]
+    fn the_pattern_of_a_page_is_that_of_the_old_system() {
+        assert_eq!(sortkey_pattern("は").unwrap(), "^[“「『]*[はばぱハバパ]");
+        assert_eq!(sortkey_pattern("う").unwrap(), "^[“「『]*[うウヴ]");
+        assert_eq!(sortkey_pattern("他"), None);
+        // every kana with a page has a pattern
+        for (symbol, kana) in ROMA2KANA {
+            if let Some(kana) = kana {
+                assert!(sortkey_pattern(kana).is_some(), "{symbol}");
+            }
+        }
+    }
 
     #[test]
     fn test_from_symbol() {

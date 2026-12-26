@@ -170,3 +170,17 @@ INSERT INTO person_sites (person_id, site_id) VALUES (104, 2);
 -- 備考が link.js のタグだけの作品 (10) と、空文字列の作品 (12)。
 UPDATE works SET note = '<div id=link"></div><script type="text/javascript" src="../link.js"></script>' WHERE id = 10;
 UPDATE works SET note = '' WHERE id = 12;
+
+-- かなのページへの振り分け (現行サイトの規則。generator/kana.rs): 濁音、半濁音、カタカナで始まる読みは
+-- 清音のひらがなのページに載せ、先頭のかぎ括弧は読み飛ばす。
+--   公開中: 作品 21 (ぱ → は)、22 (メ → め)、23 (「う → う)。作業中: 作品 24 (ぶ → ふ)。
+--   人物 108 (バ → は) は、作品 21 の著者。
+INSERT INTO people (id, last_name, last_name_kana, last_name_en, first_name, first_name_kana, first_name_en,
+                    born_on, died_on, copyright_flag, url, description, sortkey, sortkey2) VALUES
+  (108, 'バニヤン', 'ばにやん', NULL, 'ジョン', 'じょん', NULL, NULL, NULL, false, NULL, NULL, 'バニヤン', 'しよん');
+INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id, work_status_id, started_on, user_id, sortkey) VALUES
+  (21, 'PANTOMIME', 'パントマイム', NULL, NULL, 1, 1, '2026-02-10', 1, 'ぱんとまいむ'),
+  (22, '五月祭の朝', 'メーデーのあさ', NULL, NULL, 1, 1, '2026-02-11', 1, 'メーテーのあさ'),
+  (23, '「ヴェニスに死す」解説', '「ヴェニスにしす」かいせつ', NULL, NULL, 1, 1, '2026-02-12', 1, '「うえにすにしす」かいせつ'),
+  (24, '青い鷺', 'ブルーヘロン', NULL, NULL, 1, 3, '2026-05-05', 1, 'ぶるーへろん');
+INSERT INTO work_people (work_id, person_id, role_id) VALUES (21, 108, 1), (22, 101, 1), (23, 101, 1), (24, 101, 1);

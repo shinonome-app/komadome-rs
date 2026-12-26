@@ -1,12 +1,15 @@
 -- 作業中の作品を、かな列ごとの 作品一覧 ページ用に取り出す。
 -- $1: 基準日。
--- $2: sortkey に当てる正規表現。
+-- $2: sortkey に当てる正規表現 (export/db_helpers.rs の sortkey_filter)。現行サイトと同じく、濁音、半濁音、
+--     カタカナで始まる読みは清音のひらがなのページに載せ、先頭のかぎ括弧は読み飛ばす。
 -- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの ("zz" 列 = かな以外)。
 --     sortkey が NULL の作品は、どちらでも対象外。
 -- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。
 -- 欄につなぐ名前は、現行サイトと同じ: 著者名、著者基本名 (著者ごとの基本人物。ない著者は飛ばす)、翻訳者名等
 -- (著者以外の全員) は人物 ID の順で、名前に人物 ID を添える。入力者、校正者は耕作員 ID の順。
 -- 人物の名前は 1 行に 1 人 (改行でつなぐ)。入力者、校正者は「、」でつなぐ。
+-- 文字列の並びは、DB のロケールによらず、文字コードの順 (COLLATE "C")。本番の DB は LOCALE 'C' で、現行サイトと
+-- 合うことを確かめたのもこの順 (docs/sql.md)。
 SELECT w.id, w.title, w.subtitle AS "subtitle?",
        kt.name AS "kana_type_name?",
        authors.author_text AS "author_text?",
@@ -64,4 +67,4 @@ LEFT JOIN LATERAL (
 ) teihon ON true
 WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $1))
   AND (w.sortkey ~ $2) = $3
-ORDER BY w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id
+ORDER BY w.sortkey COLLATE "C", w.title_kana COLLATE "C", w.subtitle_kana COLLATE "C" NULLS FIRST, w.id

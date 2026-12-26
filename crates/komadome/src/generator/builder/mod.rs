@@ -53,7 +53,8 @@ pub struct Section<'a, P> {
 }
 
 /// A public note (備考) as a page shows it: without the white space around it, and empty when it
-/// has nothing else. A template leaves the 備考 row out for an empty note.
+/// has nothing else. A template leaves the 備考 row out for an empty note; the related sites of
+/// the page of a person keep the row, as the published site does.
 pub fn shown_note(note: &Option<String>) -> &str {
     note.as_deref().map(str::trim).unwrap_or("")
 }

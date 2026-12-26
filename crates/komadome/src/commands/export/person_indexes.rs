@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
 
-use super::db_helpers::KANA_PATTERN;
+use super::db_helpers::sortkey_filter;
 use super::export_helpers::{base_people, column_display, write_jsonl_line};
 use crate::data::models::{PersonIndexData, PersonIndexItem, PersonIndexSection};
 use crate::generator::kana::COLUMN_CHARS;
@@ -34,7 +34,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 
         let sections = if kana_chars.is_empty() {
             // For "zz" column, create one section with kana_char "他"
-            let people = fetch_people(pool, KANA_PATTERN, false, today).await?;
+            let people = fetch_people(pool, None, today).await?;
             vec![PersonIndexSection {
                 kana_char: "他".to_string(),
                 section_index: 1,
@@ -55,8 +55,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
             // For regular columns, create one section per kana character
             let mut sections = Vec::new();
             for (idx, kana_char) in kana_chars.chars().enumerate() {
-                let pattern = format!("{kana_char}%");
-                let people = fetch_people(pool, &pattern, true, today).await?;
+                let people = fetch_people(pool, Some(&kana_char.to_string()), today).await?;
                 sections.push(PersonIndexSection {
                     kana_char: kana_char.to_string(),
                     section_index: idx + 1,
@@ -92,20 +91,20 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     Ok(count)
 }
 
-/// 公開中の人物 (`queries/export/person_indexes.sql`)。`like` が true なら `pattern` は LIKE の式、
-/// false なら (かな以外の列) 正規表現で、一致しないものを集める。
+/// 公開中の人物 (`queries/export/person_indexes.sql`)。`kana` の節に載せる人物 (sortkey がそのかなで始まる。
+/// 濁音、カタカナを含む)。None なら、かな以外 ("zz" 列)。
 async fn fetch_people(
     pool: &PgPool,
-    pattern: &str,
-    like: bool,
+    kana: Option<&str>,
     today: time::Date,
 ) -> Result<Vec<PersonRow>> {
+    let (pattern, matches) = sortkey_filter(kana);
     Ok(sqlx::query_file_as!(
         PersonRow,
         "queries/export/person_indexes.sql",
         pattern,
         today,
-        like
+        matches
     )
     .fetch_all(pool)
     .await?)

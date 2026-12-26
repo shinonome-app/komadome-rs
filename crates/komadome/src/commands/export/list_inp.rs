@@ -29,13 +29,6 @@ struct WorkRow {
     teihon_title: Option<String>,
     teihon_publisher: Option<String>,
     teihon_input_edition: Option<String>,
-    // The three below are selected only because SELECT DISTINCT needs the ORDER BY columns.
-    #[allow(dead_code)]
-    sortkey: Option<String>,
-    #[allow(dead_code)]
-    title_kana: Option<String>,
-    #[allow(dead_code)]
-    subtitle_kana: Option<String>,
 }
 
 pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {

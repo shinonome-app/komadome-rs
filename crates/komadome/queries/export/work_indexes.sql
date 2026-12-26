@@ -1,7 +1,8 @@
 -- 公開中の作品を、かな列ごとの 作品一覧 ページ用に取り出す。
 --
 -- $1: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。
--- $2: sortkey に当てる正規表現。
+-- $2: sortkey に当てる正規表現 (export/db_helpers.rs の sortkey_filter)。現行サイトと同じく、濁音、半濁音、
+--     カタカナで始まる読みは清音のひらがなのページに載せ、先頭のかぎ括弧は読み飛ばす。
 -- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの ("zz" 列 = かな以外)。
 --     sortkey が NULL の作品は、どちらでも対象外 (NULL との比較は偽でも真でもない)。
 -- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。
@@ -11,6 +12,8 @@
 --
 -- 列名の末尾の "!" は NULL にならない、"?" は NULL になりうる、の印 (docs/sql.md)。
 -- 外部結合 (LEFT JOIN LATERAL) から来る列は、sqlx が NULL にならないと誤推定するので "?" で明示する。
+-- 文字列の並びは、DB のロケールによらず、文字コードの順 (COLLATE "C")。本番の DB は LOCALE 'C' で、現行サイトと
+-- 合うことを確かめたのもこの順 (docs/sql.md)。
 SELECT w.id AS "id!",
        w.title AS "title!",
        w.title_kana AS "title_kana?",
@@ -50,4 +53,4 @@ LEFT JOIN LATERAL (
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
 WHERE w.work_status_id = 1 AND w.started_on <= $1
   AND (w.sortkey ~ $2) = $3
-ORDER BY w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id
+ORDER BY w.sortkey COLLATE "C", w.title_kana COLLATE "C", w.subtitle_kana COLLATE "C" NULLS FIRST, w.id

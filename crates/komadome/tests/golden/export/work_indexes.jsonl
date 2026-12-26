@@ -1,6 +1,6 @@
 {"kana_symbol":"a","page":1,"total_pages":1,"works":[{"id":1,"title":"ある朝","title_kana":"あるあさ","subtitle":"その一","author_name":"太宰 治","person_id":101,"card_person_id":101,"kana_type":"新字新仮名","author_text":"太宰 治","base_author_text":"","translator_text":"森 鴎外"}]}
 {"kana_symbol":"i","page":1,"total_pages":1,"works":[]}
-{"kana_symbol":"u","page":1,"total_pages":1,"works":[]}
+{"kana_symbol":"u","page":1,"total_pages":1,"works":[{"id":23,"title":"「ヴェニスに死す」解説","title_kana":"「ヴェニスにしす」かいせつ","subtitle":null,"author_name":"太宰 治","person_id":101,"card_person_id":101,"kana_type":"新字新仮名","author_text":"太宰 治","base_author_text":"","translator_text":""}]}
 {"kana_symbol":"e","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"o","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ka","page":1,"total_pages":1,"works":[]}
@@ -23,7 +23,7 @@
 {"kana_symbol":"nu","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ne","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"no","page":1,"total_pages":1,"works":[]}
-{"kana_symbol":"ha","page":1,"total_pages":1,"works":[]}
+{"kana_symbol":"ha","page":1,"total_pages":1,"works":[{"id":21,"title":"PANTOMIME","title_kana":"パントマイム","subtitle":null,"author_name":"バニヤン ジョン","person_id":108,"card_person_id":108,"kana_type":"新字新仮名","author_text":"バニヤン ジョン","base_author_text":"","translator_text":""}]}
 {"kana_symbol":"hi","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"hu","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"he","page":1,"total_pages":1,"works":[]}
@@ -31,7 +31,7 @@
 {"kana_symbol":"ma","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"mi","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"mu","page":1,"total_pages":1,"works":[]}
-{"kana_symbol":"me","page":1,"total_pages":1,"works":[]}
+{"kana_symbol":"me","page":1,"total_pages":1,"works":[{"id":22,"title":"五月祭の朝","title_kana":"メーデーのあさ","subtitle":null,"author_name":"太宰 治","person_id":101,"card_person_id":101,"kana_type":"新字新仮名","author_text":"太宰 治","base_author_text":"","translator_text":""}]}
 {"kana_symbol":"mo","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ya","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"yu","page":1,"total_pages":1,"works":[]}
