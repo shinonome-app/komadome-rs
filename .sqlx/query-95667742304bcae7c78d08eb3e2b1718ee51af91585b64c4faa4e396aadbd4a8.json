@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- 最新のお知らせ (公開日が $1 = 基準日 以前のもの)。\n-- 同じ公開日のものは、news.sql の並び (id の小さい順) で先に来るほうを取る。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE published_on <= $1\nORDER BY published_on DESC, id ASC\nLIMIT 1\n",
+  "query": "-- 最新のお知らせ (公開日が $1 = 基準日 以前のもの)。\n-- 同じ公開日のものは、news.sql の並び (id の大きい順) で先に来るほうを取る。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE published_on <= $1\nORDER BY published_on DESC, id DESC\nLIMIT 1\n",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       true
     ]
   },
-  "hash": "8bd7da315fb633296098a5c754c673c92529292792777e76dcebae3200446658"
+  "hash": "95667742304bcae7c78d08eb3e2b1718ee51af91585b64c4faa4e396aadbd4a8"
 }

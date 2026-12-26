@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- トピック (flag の立った、公開日が $1 = 基準日 以前のお知らせの、新しい 10 件)。\n-- 同じ公開日のものは、news.sql と同じく id の小さい順。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE flag = true AND published_on <= $1\nORDER BY published_on DESC, id ASC\nLIMIT 10\n",
+  "query": "-- トピック (flag の立った、公開日が $1 = 基準日 以前のお知らせの、新しい 10 件)。\n-- 同じ公開日のものは、news.sql と同じく id の大きい順 (現行サイトと同じ)。\nSELECT id, title, published_on AS \"published_on?\"\nFROM news_entries\nWHERE flag = true AND published_on <= $1\nORDER BY published_on DESC, id DESC\nLIMIT 10\n",
   "describe": {
     "columns": [
       {
@@ -48,5 +48,5 @@
       true
     ]
   },
-  "hash": "2d7240c919270c84b563257a0b830e46a89d1d4af466a983c8024c8ae0f4e082"
+  "hash": "6b33c0ffc3fea2cdb653f02c4e2e37d09e9ddb41bb25391dd430aa2b776cfa21"
 }

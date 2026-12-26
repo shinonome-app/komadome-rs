@@ -148,6 +148,16 @@ pub fn whatsnew_year_filename(year: i32, page: usize) -> String {
 /// The index of the current year, under `SORAMOYOU_DIR`.
 pub const SORAMOYOU_INDEX_PAGE: &str = "soramoyouindex.html";
 
+/// The first year the soramoyou pages link to ("1997年のそらもよう").
+pub const SORAMOYOU_FIRST_YEAR: i32 = 1997;
+
+/// The first year whose soramoyou page is generated. The database has the news from late 2001
+/// on; the pages of 1997 to 2001 are files written by hand, which the published site keeps as
+/// they are (the old system never generated them). Generating them would write pages with no
+/// news, or with a few, over those files. So the pages of the years before this one are not
+/// built, and not exported; they are still linked, and are put on the site as static files.
+pub const SORAMOYOU_FIRST_GENERATED_YEAR: i32 = 2002;
+
 pub fn soramoyou_year_filename(year: i32) -> String {
     format!("soramoyou{year}.html")
 }
