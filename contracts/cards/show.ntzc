@@ -15,6 +15,9 @@ has_copyright: bool
 has_note: bool
 kana_type: scalar
 note: scalar
+og_image: scalar
+og_title: scalar
+og_url: scalar
 original_books: []{
   booktype: scalar
   first_pubdate: scalar
