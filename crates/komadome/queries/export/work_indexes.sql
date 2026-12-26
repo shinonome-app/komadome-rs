@@ -12,6 +12,8 @@
 --
 -- 列名の末尾の "!" は NULL にならない、"?" は NULL になりうる、の印 (docs/sql.md)。
 -- 外部結合 (LEFT JOIN LATERAL) から来る列は、sqlx が NULL にならないと誤推定するので "?" で明示する。
+-- 文字列の並びは、DB のロケールによらず、文字コードの順 (COLLATE "C")。本番の DB は LOCALE 'C' で、現行サイトと
+-- 合うことを確かめたのもこの順 (docs/sql.md)。
 SELECT w.id AS "id!",
        w.title AS "title!",
        w.title_kana AS "title_kana?",
@@ -51,4 +53,4 @@ LEFT JOIN LATERAL (
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
 WHERE w.work_status_id = 1 AND w.started_on <= $1
   AND (w.sortkey ~ $2) = $3
-ORDER BY w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id
+ORDER BY w.sortkey COLLATE "C", w.title_kana COLLATE "C", w.subtitle_kana COLLATE "C" NULLS FIRST, w.id

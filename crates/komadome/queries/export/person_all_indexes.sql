@@ -7,6 +7,8 @@
 -- (sortkey、姓読み、sortkey2、名読み、姓、名、id)
 -- 件数は、現行サイトと同じく、人物と作品の組 (work_people の行) を数える: 著者と翻訳者を兼ねる作品は 2 件。
 -- base_person_*: 別名の人物の基本人物 (base_people)。一覧で「(→基本人物)」と出す。人物 0 (著者なし) は載せない。
+-- 文字列の並びは、DB のロケールによらず、文字コードの順 (COLLATE "C")。本番の DB は LOCALE 'C' で、現行サイトと
+-- 合うことを確かめたのもこの順 (docs/sql.md)。
 SELECT p.id AS "id!",
        CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "name!",
        (SELECT COUNT(*)
@@ -35,4 +37,5 @@ SELECT p.id AS "id!",
 FROM people p
 WHERE (p.sortkey ~ $1) = $3
   AND p.id <> 0
-ORDER BY p.sortkey, p.last_name_kana, p.sortkey2, p.first_name_kana, p.last_name, p.first_name, p.id
+ORDER BY p.sortkey COLLATE "C", p.last_name_kana COLLATE "C", p.sortkey2 COLLATE "C", p.first_name_kana COLLATE "C",
+         p.last_name COLLATE "C", p.first_name COLLATE "C", p.id
