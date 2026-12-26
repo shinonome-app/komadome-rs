@@ -94,7 +94,7 @@ async fn fetch_people(
     pool: &PgPool,
     pattern: &str,
     like: bool,
-    today: chrono::NaiveDate,
+    today: time::Date,
 ) -> Result<Vec<PersonRow>> {
     Ok(sqlx::query_file_as!(
         PersonRow,

@@ -5,10 +5,10 @@
 //! (同じ人物でも別 role なら 2 行)。
 
 use anyhow::Result;
-use chrono::{NaiveDate, NaiveDateTime};
 use serde_json::Value;
 use sqlx::PgPool;
 use std::path::Path;
+use time::{Date, PrimitiveDateTime};
 
 use super::{headers, make_csv_writer, write_header, write_pair};
 use crate::generator::site_paths;
@@ -29,8 +29,8 @@ struct Row {
     bibclasses_num: Option<String>,
     kana_type_name: Option<String>,
     work_copyright_flag: bool,
-    started_on: Option<NaiveDate>,
-    work_updated_at: Option<NaiveDateTime>,
+    started_on: Option<Date>,
+    work_updated_at: Option<PrimitiveDateTime>,
     first_author_id: Option<i64>,
 
     person_id: i64,
@@ -56,14 +56,14 @@ struct Row {
 
     text_url: Option<String>,
     text_filename: Option<String>,
-    text_updated_at: Option<NaiveDateTime>,
+    text_updated_at: Option<PrimitiveDateTime>,
     text_revision_count: Option<i32>,
     text_encoding_name: Option<String>,
     text_charset_name: Option<String>,
 
     html_url: Option<String>,
     html_filename: Option<String>,
-    html_updated_at: Option<NaiveDateTime>,
+    html_updated_at: Option<PrimitiveDateTime>,
     html_revision_count: Option<i32>,
     html_encoding_name: Option<String>,
     html_charset_name: Option<String>,
@@ -72,7 +72,7 @@ struct Row {
 pub async fn generate(
     pool: &PgPool,
     zip_dir: &Path,
-    today: NaiveDate,
+    today: Date,
     main_site_url: &str,
 ) -> Result<()> {
     println!("[finished_extended] querying...");
@@ -110,15 +110,12 @@ fn write_row(w: &mut csv::Writer<&mut Vec<u8>>, r: &Row, main_site_url: &str) ->
     };
 
     let work_id = r.work_id.to_string();
-    let started_on = r
-        .started_on
-        .map(|d| d.format("%Y-%m-%d").to_string())
-        .unwrap_or_default();
+    let started_on = r.started_on.map(crate::dates::iso).unwrap_or_default();
     // Rails 設定が `default_timezone = :local`、`time_zone = 'Asia/Tokyo'` のため、
-    // TIMESTAMP カラムは JST で保存・読み出される。NaiveDateTime をそのまま整形すれば JST。
+    // TIMESTAMP カラムは JST で保存・読み出される。PrimitiveDateTime をそのまま整形すれば JST。
     let work_updated_at = r
         .work_updated_at
-        .map(|d| d.format("%Y-%m-%d").to_string())
+        .map(|at| crate::dates::iso(at.date()))
         .unwrap_or_default();
     let card_url = r
         .first_author_id
@@ -296,8 +293,8 @@ fn build_download_url(
 /// `YYYY-MM-DD HH:MM:SS +0900` 形式で書き出す。
 ///
 /// shinonome は `default_timezone = :local` で TIMESTAMP を JST のまま保存しているため、
-/// 読み出した NaiveDateTime をそのまま整形すれば JST になる。
-fn format_workfile_timestamp(ts: Option<NaiveDateTime>) -> String {
+/// 読み出した PrimitiveDateTime をそのまま整形すれば JST になる。
+fn format_workfile_timestamp(ts: Option<PrimitiveDateTime>) -> String {
     let Some(ts) = ts else { return String::new() };
-    format!("{} +0900", ts.format("%Y-%m-%d %H:%M:%S"))
+    format!("{} +0900", crate::dates::iso_seconds(ts))
 }

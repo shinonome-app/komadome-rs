@@ -331,7 +331,7 @@ pub fn run_soramoyou(config: &Config, args: SoramoyouArgs) -> Result<()> {
 }
 
 /// The date the JSONL files were exported (`masters.json`): the build's "today".
-fn export_date(config: &Config) -> Result<chrono::NaiveDate> {
+fn export_date(config: &Config) -> Result<time::Date> {
     Ok(ExportInfo::load(&config.data.directory.join("masters.json"))?.date())
 }
 

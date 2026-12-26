@@ -5,6 +5,7 @@ mod clock;
 mod commands;
 mod config;
 mod data;
+mod dates;
 mod generator;
 mod tailwind;
 #[cfg(test)]

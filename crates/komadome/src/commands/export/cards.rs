@@ -22,7 +22,7 @@ struct WorkRow {
     collection: Option<String>,
     collection_kana: Option<String>,
     kana_type_name: Option<String>,
-    started_on: Option<chrono::NaiveDate>,
+    started_on: Option<time::Date>,
     note: Option<String>,
     first_appearance: Option<String>,
     description: Option<String>,
@@ -54,8 +54,8 @@ struct WorkfileRow {
     charset_name: Option<String>,
     file_encoding_name: Option<String>,
     url: Option<String>,
-    registered_on: Option<chrono::NaiveDate>,
-    last_updated_on: Option<chrono::NaiveDate>,
+    registered_on: Option<time::Date>,
+    last_updated_on: Option<time::Date>,
 }
 
 struct OriginalBookRow {

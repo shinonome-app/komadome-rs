@@ -14,7 +14,7 @@ use crate::generator::templates::TemplateRegistry;
 
 pub fn build_whatsnew_internal(
     config: &Config,
-    exported_date: chrono::NaiveDate,
+    exported_date: time::Date,
     templates: &TemplateRegistry,
     stats: &BuildStats,
     multi: &MultiProgress,
@@ -34,8 +34,7 @@ pub fn build_whatsnew_internal(
     let today = exported_date;
 
     // year_links は footer の年アーカイブリンク。WHATSNEW_FIRST_YEAR(1997)..前年を昇順で全て出す。
-    let year_links: Vec<i32> =
-        (crate::commands::WHATSNEW_FIRST_YEAR..chrono::Datelike::year(&today)).collect();
+    let year_links: Vec<i32> = (crate::commands::WHATSNEW_FIRST_YEAR..today.year()).collect();
 
     let index_pages_dir = config.output.directory.join(site_paths::INDEX_PAGES_DIR);
     fs::create_dir_all(&index_pages_dir)?;

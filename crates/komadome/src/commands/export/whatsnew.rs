@@ -1,5 +1,4 @@
 use anyhow::Result;
-use chrono::Datelike;
 use serde::Serialize;
 use sqlx::PgPool;
 use std::collections::HashMap;
@@ -16,7 +15,7 @@ struct WorkRow {
     id: i64,
     title: String,
     subtitle: Option<String>,
-    started_on: Option<chrono::NaiveDate>,
+    started_on: Option<time::Date>,
 }
 
 struct WorkPersonRow {
@@ -35,7 +34,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     println!("Exporting whatsnew.jsonl...");
 
     let today = crate::clock::build_date();
-    let current_year = Datelike::year(&today);
+    let current_year = today.year();
 
     let mut file =
         std::io::BufWriter::new(std::fs::File::create(output_dir.join("whatsnew.jsonl"))?);
@@ -59,7 +58,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 async fn build_year_entries(
     pool: &PgPool,
     year: i32,
-    until_date: chrono::NaiveDate,
+    until_date: time::Date,
 ) -> Result<Vec<WhatsnewEntry>> {
     // Fetch works for this year
     let works: Vec<WorkRow> = sqlx::query_file_as!(

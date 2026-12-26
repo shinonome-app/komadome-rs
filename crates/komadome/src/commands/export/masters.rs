@@ -144,7 +144,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         + worker_roles.len();
 
     let masters = MastersData {
-        exported_on: crate::clock::build_date().format("%Y-%m-%d").to_string(),
+        exported_on: crate::dates::iso(crate::clock::build_date()),
         roles,
         work_statuses,
         kana_types,

@@ -77,7 +77,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 async fn fetch_works(
     pool: &PgPool,
     kana_char: Option<&str>,
-    today: chrono::NaiveDate,
+    today: time::Date,
 ) -> Result<Vec<WorkRow>> {
     // 通常のカナ列は sortkey がその文字で始まるものに一致、
     // "zz" 列はカナ以外 (KANA_PATTERN に一致しない) を集める。

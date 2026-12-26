@@ -1,5 +1,4 @@
 use anyhow::Result;
-use chrono::NaiveDate;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -61,8 +60,15 @@ fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Entry> {
             let published_on_display = e
                 .published_on
                 .as_ref()
-                .and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok())
-                .map(|d| format!("{}年{:02}月{:02}日", d.year(), d.month(), d.day()))
+                .and_then(|s| crate::dates::parse(s).ok())
+                .map(|d| {
+                    format!(
+                        "{}年{:02}月{:02}日",
+                        d.year(),
+                        crate::dates::month_number(d),
+                        d.day()
+                    )
+                })
                 .unwrap_or_default();
 
             let body_html = super::text::nl2br(&e.body);
@@ -79,5 +85,3 @@ fn build_entries(entries: &[crate::data::models::NewsEntry]) -> Vec<Entry> {
         })
         .collect()
 }
-
-use chrono::Datelike;

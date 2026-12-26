@@ -129,7 +129,7 @@ mod tests {
             assert!(err.contains("has no author"), "{page}: {err}");
         }
 
-        let today = chrono::NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let today = crate::dates::ymd(2024, 6, 15);
         let whatsnew = fixture("whatsnew_data.json", &["/entries/0/card_person_id"]);
         fails(
             whatsnew::build_whatsnew_index_context(&whatsnew, &today, &[]),
