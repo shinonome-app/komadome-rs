@@ -59,13 +59,18 @@ mod tests {
     /// 「公開済み」「作業中」の規則は、各 `queries/**/*.sql` に直接書かれている。
     /// 規則 (公開済み = work_status_id 1 で公開日が基準日以前、作業中 = ステータス 3〜11、
     /// または公開日が基準日より後の 1) を変えるときに、書き換え漏れが残らないよう、
-    /// `work_status_id` を使う述語が、この 3 つの形のどれかであることを確かめる。
+    /// `work_status_id` を使う述語が、決まった形のどれかであることを確かめる。
+    ///
+    /// 形は、作品の表の別名 `w` を含めて決める。別名なしの `work_status_id = 1` も、
+    /// この検査で失敗する (別名のない述語は、以前はこの検査から漏れていた)。
     #[test]
-    fn queries_state_the_publication_rule_in_one_of_three_forms() {
-        const FORMS: [&str; 3] = [
-            "= 1 AND w.started_on <= $",
-            "IN (3,4,5,6,7,8,9,10,11)",
-            "= 1 AND w.started_on > $",
+    fn queries_state_the_publication_rule_in_one_of_the_known_forms() {
+        const FORMS: [&str; 4] = [
+            "w.work_status_id = 1 AND w.started_on <= $",
+            "w.work_status_id IN (3,4,5,6,7,8,9,10,11)",
+            "w.work_status_id = 1 AND w.started_on > $",
+            // 公開日を 1 日に決めて取る (top_new_works.sql)。
+            "w.work_status_id = 1 AND w.started_on = $",
         ];
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("queries");
         let mut seen = 0;
@@ -84,17 +89,19 @@ mod tests {
                     .collect::<Vec<_>>()
                     .join(" ");
                 let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
-                for (i, _) in code.match_indices("w.work_status_id ") {
+                for (i, _) in code.match_indices("work_status_id") {
+                    // 述語は、別名から始まる。
+                    let start = if code[..i].ends_with("w.") { i - 2 } else { i };
                     // `ON ws.id = w.work_status_id` は結合の条件で、規則ではない。
-                    if code[..i].trim_end().ends_with('=') {
+                    if code[..start].trim_end().ends_with('=') {
                         continue;
                     }
-                    let rest = &code[i + "w.work_status_id ".len()..];
+                    let predicate = &code[start..];
                     assert!(
-                        FORMS.iter().any(|form| rest.starts_with(form)),
+                        FORMS.iter().any(|form| predicate.starts_with(form)),
                         "{}: unexpected work_status_id predicate: {}",
                         path.display(),
-                        &rest[..rest.len().min(60)]
+                        predicate.chars().take(70).collect::<String>()
                     );
                     seen += 1;
                 }

@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 指定年に公開された作品の、最新の公開日 (なければ NULL)。\n-- $1: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。$2: 年。\nSELECT MAX(w.started_on) AS \"started_on?\"\nFROM works w\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n  AND w.started_on IS NOT NULL\n  AND extract(year FROM w.started_on)::int = $2\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "3fa4bca6cc475fbf6637bafe0d99e7bd7c84d160d2f87edbfad403c3363d1a65"
+}

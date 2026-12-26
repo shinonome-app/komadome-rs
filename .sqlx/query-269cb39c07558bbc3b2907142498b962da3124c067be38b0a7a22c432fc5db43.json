@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- トップページの新着作品 (指定の公開日に公開された作品)。\n-- $1: 公開日。\nSELECT id, title, subtitle AS \"subtitle?\", started_on AS \"started_on?\"\nFROM works\nWHERE work_status_id = 1\n  AND started_on = $1\nORDER BY id ASC\n",
+  "query": "-- トップページの新着作品 (指定の公開日に公開された作品)。\n-- $1: 公開日。top_latest_date.sql が返した日 (基準日以前) を渡すので、ここでは基準日と比べない。\nSELECT w.id, w.title, w.subtitle AS \"subtitle?\", w.started_on AS \"started_on?\"\nFROM works w\nWHERE w.work_status_id = 1 AND w.started_on = $1\nORDER BY w.id ASC\n",
   "describe": {
     "columns": [
       {
@@ -60,5 +60,5 @@
       false
     ]
   },
-  "hash": "d224f487fa29150a0670ad349167e7599db20d4f31ad3bc6d589e2f2202d5c47"
+  "hash": "269cb39c07558bbc3b2907142498b962da3124c067be38b0a7a22c432fc5db43"
 }
