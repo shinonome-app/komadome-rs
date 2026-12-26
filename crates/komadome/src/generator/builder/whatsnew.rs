@@ -1,7 +1,7 @@
 use anyhow::Result;
-use chrono::NaiveDate;
 use serde::Serialize;
 use serde_json::Value;
+use time::Date;
 
 use crate::data::models::{WhatsnewData, WhatsnewEntry};
 use crate::generator::site_paths;
@@ -72,18 +72,19 @@ fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Result<Entry<'_>> {
 /// Build whatsnew index page context (current year)
 pub fn build_whatsnew_index_context(
     data: &WhatsnewData,
-    today: &NaiveDate,
+    today: &Date,
     year_links: &[i32],
 ) -> Result<Value> {
-    let recent_cutoff = *today - chrono::Duration::days(7);
+    let recent_cutoff = *today - time::Duration::days(7);
 
     let entries = data
         .entries
         .iter()
         .map(|e| {
-            let is_recent = e.started_on.as_ref().is_some_and(|s| {
-                NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok_and(|d| d >= recent_cutoff)
-            });
+            let is_recent = e
+                .started_on
+                .as_ref()
+                .is_some_and(|s| crate::dates::parse(s).is_ok_and(|d| d >= recent_cutoff));
             entry(e, Some(is_recent))
         })
         .collect::<Result<Vec<_>>>()?;
@@ -91,8 +92,8 @@ pub fn build_whatsnew_index_context(
     Ok(serde_json::to_value(WhatsnewIndexContext {
         page_title: "新規公開作品 | 青空文庫",
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
-        current_year: chrono::Datelike::year(today),
-        today: today.format("%Y.%m.%d").to_string(),
+        current_year: today.year(),
+        today: crate::dates::dotted(*today),
         nav: PageNav::from(&data.pagination),
         entries,
         year_links: year_links.iter().map(|&year| YearLink { year }).collect(),
@@ -100,14 +101,14 @@ pub fn build_whatsnew_index_context(
 }
 
 /// Build whatsnew year page context (past year)
-pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &NaiveDate) -> Result<Value> {
+pub fn build_whatsnew_year_context(data: &WhatsnewData, today: &Date) -> Result<Value> {
     let year = data.year.unwrap_or(0);
 
     Ok(serde_json::to_value(WhatsnewYearContext {
         page_title: format!("公開作品 {}年公開分 | 青空文庫", year),
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
         year,
-        today: today.format("%Y.%m.%d").to_string(),
+        today: crate::dates::dotted(*today),
         nav: PageNav::from(&data.pagination),
         entries: data
             .entries
@@ -161,7 +162,7 @@ mod tests {
             (1, 14),
         ];
         let templates = TemplateRegistry::load(&manifest("../../templates")).unwrap();
-        let today = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let today = crate::dates::ymd(2024, 6, 15);
 
         for (page, total_pages) in cases {
             let mut data = fixture();
@@ -208,7 +209,7 @@ mod tests {
         let data: WhatsnewData =
             serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
 
-        let today = NaiveDate::from_ymd_opt(2024, 6, 15).unwrap();
+        let today = crate::dates::ymd(2024, 6, 15);
         let ctx = build_whatsnew_index_context(&data, &today, &[2023, 2024]).unwrap();
 
         let contract_source = include_str!("../../../../../contracts/whatsnew/index.ntzc");

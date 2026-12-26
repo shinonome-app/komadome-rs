@@ -1,5 +1,4 @@
 use anyhow::Result;
-use chrono::Datelike;
 use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
@@ -13,7 +12,7 @@ struct NewsEntryRow {
     id: i64,
     title: String,
     body: String,
-    published_on: Option<chrono::NaiveDate>,
+    published_on: Option<time::Date>,
     flag: bool,
 }
 
@@ -21,7 +20,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     println!("Exporting news.jsonl...");
 
     let today = crate::clock::build_date();
-    let current_year = Datelike::year(&today);
+    let current_year = today.year();
 
     let mut file = std::io::BufWriter::new(std::fs::File::create(output_dir.join("news.jsonl"))?);
     let mut count = 0;

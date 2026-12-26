@@ -220,7 +220,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 async fn fetch_works(
     pool: &PgPool,
     person_ids: &[i64],
-    today: chrono::NaiveDate,
+    today: time::Date,
     published: bool,
 ) -> Result<Vec<PersonWorkRow>> {
     Ok(sqlx::query_file_as!(

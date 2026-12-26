@@ -21,7 +21,7 @@ struct WipWorkRow {
     inputer_text: Option<String>,
     proofreader_text: Option<String>,
     work_status_name: Option<String>,
-    started_on: Option<chrono::NaiveDate>,
+    started_on: Option<time::Date>,
     teihon_title: Option<String>,
     teihon_publisher: Option<String>,
     teihon_input_edition: Option<String>,
@@ -87,7 +87,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
 async fn fetch_wip_works(
     pool: &PgPool,
     kana_char: Option<&str>,
-    today: chrono::NaiveDate,
+    today: time::Date,
 ) -> Result<Vec<WipWorkRow>> {
     // 通常のカナ列は sortkey 先頭一致 (~)、"zz" 列はカナ以外 (!~) を集める。
     let (pattern, matches) = match kana_char {

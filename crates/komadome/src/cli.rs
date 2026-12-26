@@ -1,6 +1,6 @@
-use chrono::NaiveDate;
 use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
+use time::Date;
 
 #[derive(Parser)]
 #[command(name = "komadome")]
@@ -13,8 +13,8 @@ pub struct Cli {
 
     /// Pin the build date (YYYY-MM-DD) for deterministic output.
     /// Overrides the KOMADOME_BUILD_DATE env var; defaults to the system date.
-    #[arg(long, global = true, value_name = "YYYY-MM-DD")]
-    pub date: Option<NaiveDate>,
+    #[arg(long, global = true, value_name = "YYYY-MM-DD", value_parser = crate::dates::parse)]
+    pub date: Option<Date>,
 
     #[command(subcommand)]
     pub command: Commands,

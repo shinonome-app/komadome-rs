@@ -69,7 +69,7 @@ async fn fetch_wip_people(
     pool: &PgPool,
     column_chars: &str,
     kana_char: &str,
-    today: chrono::NaiveDate,
+    today: time::Date,
 ) -> Result<Vec<PersonRow>> {
     // "zz" 列はカナ以外 (!~)、通常の列は sortkey が指定文字で始まる (LIKE) ものを集める。
     let (pattern, matches) = if column_chars.is_empty() {

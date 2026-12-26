@@ -14,7 +14,7 @@ use crate::generator::templates::TemplateRegistry;
 
 pub fn build_soramoyou_internal(
     config: &Config,
-    exported_date: chrono::NaiveDate,
+    exported_date: time::Date,
     templates: &TemplateRegistry,
     stats: &BuildStats,
     multi: &MultiProgress,
@@ -29,7 +29,7 @@ pub fn build_soramoyou_internal(
 
     let pb = runner::styled_bar(multi, "soramoyou", "40.blue/white", all_data.len() as u64);
 
-    let current_year = chrono::Datelike::year(&exported_date);
+    let current_year = exported_date.year();
     let soramoyou_dir = config.output.directory.join(site_paths::SORAMOYOU_DIR);
     fs::create_dir_all(&soramoyou_dir)?;
 

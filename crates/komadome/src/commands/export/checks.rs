@@ -2,8 +2,8 @@
 //! (with the works named) instead of reaching the build.
 
 use anyhow::{Result, bail};
-use chrono::NaiveDate;
 use sqlx::PgPool;
+use time::Date;
 
 /// How many works the error names; the rest are counted.
 const NAMED: usize = 20;
@@ -13,7 +13,7 @@ const NAMED: usize = 20;
 /// The URL of a work's card is `/cards/<its first author>/card<id>.html`, and the pages that link a
 /// card (whatsnew, top, the work and person lists) are built from this data. A published work with
 /// no author has no such URL, so exporting it would only move the failure to the build.
-pub async fn published_works_have_an_author(pool: &PgPool, today: NaiveDate) -> Result<()> {
+pub async fn published_works_have_an_author(pool: &PgPool, today: Date) -> Result<()> {
     let works = sqlx::query_file!("queries/export/works_without_author.sql", today)
         .fetch_all(pool)
         .await?;

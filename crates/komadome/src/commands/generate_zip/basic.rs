@@ -63,7 +63,7 @@ struct Row {
     inputer_text: Option<String>,
     proofreader_text: Option<String>,
     work_status_name: Option<String>,
-    started_on: Option<chrono::NaiveDate>,
+    started_on: Option<time::Date>,
     teihon_title: Option<String>,
     teihon_publisher: Option<String>,
     teihon_input_edition: Option<String>,
@@ -73,7 +73,7 @@ struct Row {
 pub async fn generate(
     pool: &PgPool,
     zip_dir: &Path,
-    today: chrono::NaiveDate,
+    today: time::Date,
     kind: BasicKind,
 ) -> Result<()> {
     println!("[{}] querying...", kind.log_label());

@@ -1,5 +1,4 @@
 use anyhow::Result;
-use chrono::Datelike;
 use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
@@ -7,11 +6,7 @@ use std::path::Path;
 use crate::data::models::{TopNewWork, TopPageData, TopTopic};
 
 /// 指定年に公開 (work_status_id = 1, started_on <= today) された作品の最新 started_on。
-async fn max_started_on(
-    pool: &PgPool,
-    today: chrono::NaiveDate,
-    year: i32,
-) -> Result<Option<chrono::NaiveDate>> {
+async fn max_started_on(pool: &PgPool, today: time::Date, year: i32) -> Result<Option<time::Date>> {
     let row = sqlx::query_file!("queries/export/top_latest_date.sql", today, year)
         .fetch_one(pool)
         .await?;
@@ -23,7 +18,7 @@ struct NewWorkRow {
     title: String,
     subtitle: Option<String>,
     #[allow(dead_code)]
-    started_on: Option<chrono::NaiveDate>,
+    started_on: Option<time::Date>,
 }
 
 struct WorkPersonRow {
@@ -35,21 +30,20 @@ struct WorkPersonRow {
 struct NewsRow {
     id: i64,
     title: String,
-    published_on: Option<chrono::NaiveDate>,
+    published_on: Option<time::Date>,
 }
 
 pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     println!("Exporting top.json...");
 
     let today = crate::clock::build_date();
-    let current_year = Datelike::year(&today);
+    let current_year = today.year();
 
     // Find the latest published date (try current year first, then previous year)
-    let latest_date: Option<chrono::NaiveDate> =
-        match max_started_on(pool, today, current_year).await? {
-            Some(d) => Some(d),
-            None => max_started_on(pool, today, current_year - 1).await?,
-        };
+    let latest_date: Option<time::Date> = match max_started_on(pool, today, current_year).await? {
+        Some(d) => Some(d),
+        None => max_started_on(pool, today, current_year - 1).await?,
+    };
 
     // Fetch new works for that date
     let new_works_rows: Vec<NewWorkRow> = if let Some(date) = latest_date {
@@ -116,7 +110,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         .map(|r| TopTopic {
             id: r.id,
             title: r.title,
-            year: r.published_on.map(|d| Datelike::year(&d)),
+            year: r.published_on.map(|d| d.year()),
             published_on: r.published_on.map(|d| d.to_string()),
         })
         .collect();

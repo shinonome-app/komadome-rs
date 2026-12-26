@@ -13,33 +13,33 @@
 
 use std::sync::OnceLock;
 
-use chrono::NaiveDate;
+use time::Date;
 
 const ENV_KEY: &str = "KOMADOME_BUILD_DATE";
 
-static BUILD_DATE: OnceLock<NaiveDate> = OnceLock::new();
+static BUILD_DATE: OnceLock<Date> = OnceLock::new();
 
 /// Pin the build date at startup. Only the first call takes effect.
 ///
 /// `explicit` is the parsed `--date` CLI flag (if any); when `None`, the env
 /// var and then the system date are consulted.
-pub fn init(explicit: Option<NaiveDate>) {
+pub fn init(explicit: Option<Date>) {
     let date = explicit
         .or_else(env_date)
-        .unwrap_or_else(|| chrono::Local::now().date_naive());
+        .unwrap_or_else(crate::dates::today);
     let _ = BUILD_DATE.set(date);
 }
 
 /// The pinned build date.
 ///
 /// If [`init`] was never called (e.g. a unit test invoking an export helper
-/// directly), this resolves lazily from the env var or the system date so call
-/// sites never panic.
-pub fn build_date() -> NaiveDate {
-    *BUILD_DATE.get_or_init(|| env_date().unwrap_or_else(|| chrono::Local::now().date_naive()))
+/// directly), this resolves lazily from the env var or the system date, so call
+/// sites need not have called it.
+pub fn build_date() -> Date {
+    *BUILD_DATE.get_or_init(|| env_date().unwrap_or_else(crate::dates::today))
 }
 
-fn env_date() -> Option<NaiveDate> {
+fn env_date() -> Option<Date> {
     let raw = std::env::var(ENV_KEY).ok()?;
-    NaiveDate::parse_from_str(raw.trim(), "%Y-%m-%d").ok()
+    crate::dates::parse(&raw).ok()
 }

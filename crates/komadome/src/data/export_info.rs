@@ -1,8 +1,8 @@
 use anyhow::{Context, Result};
-use chrono::NaiveDate;
 use serde::Deserialize;
 use std::fs;
 use std::path::Path;
+use time::Date;
 
 /// When the JSONL files were exported: the `exported_on` of `masters.json`.
 ///
@@ -13,8 +13,17 @@ use std::path::Path;
 #[derive(Debug, Deserialize)]
 pub struct ExportInfo {
     /// `None` if the file does not say; a value that is not a date is an error.
-    #[serde(default)]
-    exported_on: Option<NaiveDate>,
+    #[serde(default, deserialize_with = "optional_date")]
+    exported_on: Option<Date>,
+}
+
+/// A date as `crate::dates` reads it, or `null`.
+fn optional_date<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<Date>, D::Error> {
+    let text: Option<String> = Option::deserialize(deserializer)?;
+    text.map(|text| crate::dates::parse(&text).map_err(serde::de::Error::custom))
+        .transpose()
 }
 
 impl ExportInfo {
@@ -29,7 +38,7 @@ impl ExportInfo {
     }
 
     /// The export date; the build date if the file has none.
-    pub fn date(&self) -> NaiveDate {
+    pub fn date(&self) -> Date {
         self.exported_on.unwrap_or_else(crate::clock::build_date)
     }
 }
@@ -52,7 +61,7 @@ mod tests {
             env!("CARGO_MANIFEST_DIR")
         ));
         let info = ExportInfo::load(&path).unwrap();
-        assert_eq!(info.date(), NaiveDate::from_ymd_opt(2024, 6, 15).unwrap());
+        assert_eq!(info.date(), crate::dates::ymd(2024, 6, 15));
     }
 
     /// The fallback itself (`date()` reading the clock) is not run here: the clock is process-wide

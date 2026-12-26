@@ -51,7 +51,7 @@ pub async fn run(config: &Config) -> Result<()> {
 async fn generate_all(
     pool: &PgPool,
     zip_dir: &Path,
-    today: chrono::NaiveDate,
+    today: time::Date,
     main_site_url: &str,
 ) -> Result<()> {
     basic::generate(pool, zip_dir, today, basic::BasicKind::Finished).await?;

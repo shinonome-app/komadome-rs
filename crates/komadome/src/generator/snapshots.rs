@@ -17,9 +17,9 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use chrono::NaiveDate;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
+use time::Date;
 
 use super::builder::{
     card, list_inp, person, person_all_index, person_index, soramoyou, static_pages, top, whatsnew,
@@ -41,8 +41,8 @@ fn fixture<T: DeserializeOwned>(name: &str) -> T {
 }
 
 /// The fixed "today" of the snapshots, so that nothing depends on the clock.
-fn today() -> NaiveDate {
-    NaiveDate::from_ymd_opt(2024, 6, 15).unwrap()
+fn today() -> Date {
+    crate::dates::ymd(2024, 6, 15)
 }
 
 /// A page to render: the name of its snapshot, its template and the context.

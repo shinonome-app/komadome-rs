@@ -71,7 +71,7 @@ async fn fetch_all_people(
     pool: &PgPool,
     column_chars: &str,
     kana_char: &str,
-    today: chrono::NaiveDate,
+    today: time::Date,
 ) -> Result<Vec<PersonRow>> {
     // Use subqueries for counts to match Rails ordering behavior.
     // Rails does Person.where(...) without ORDER BY, which returns results
