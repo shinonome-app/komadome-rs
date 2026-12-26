@@ -16,9 +16,10 @@ use time::{Date, PrimitiveDateTime};
 use super::{Field, headers, id6, push_line, write_header, write_pair};
 use crate::generator::site_paths;
 
-/// 図書カード URL は本番 aozora.gr.jp で固定 (Ruby `Work#card_url` 参照)。
-/// Workfile のダウンロード URL とは違って config の MAIN_SITE_URL に依存しない。
-const CARD_BASE_URL: &str = "https://www.aozora.gr.jp";
+/// CSV に書く URL (図書カード、ファイル) の先頭。現行サイトの CSV と同じく、www.aozora.gr.jp で固定する。
+/// 設定の `main_site_url` (どのサイトとしてページを作るか) には従わない: CSV は配られて外で使われるデータで、
+/// 作品の URL は、どのサイトで作っても同じでなければならない。
+const SITE_URL: &str = "https://www.aozora.gr.jp";
 
 struct Row {
     work_id: i64,
@@ -60,12 +61,7 @@ struct Row {
     files_json: Option<Value>,
 }
 
-pub async fn generate(
-    pool: &PgPool,
-    zip_dir: &Path,
-    today: Date,
-    main_site_url: &str,
-) -> Result<()> {
+pub async fn generate(pool: &PgPool, zip_dir: &Path, today: Date) -> Result<()> {
     println!("[finished_extended] querying...");
     let rows: Vec<Row> =
         sqlx::query_file_as!(Row, "queries/generate_zip/finished_extended.sql", today)
@@ -77,7 +73,7 @@ pub async fn generate(
     let mut buf = Vec::with_capacity(rows.len() * 1000);
     write_header(&mut buf, headers::FINISHED_EXTENDED)?;
     for r in &rows {
-        write_row(&mut buf, r, main_site_url);
+        write_row(&mut buf, r);
     }
 
     write_pair(zip_dir, "list_person_all_extended", &buf, today)?;
@@ -93,7 +89,7 @@ fn flag(value: bool) -> &'static str {
     if value { "あり" } else { "なし" }
 }
 
-fn write_row(buf: &mut Vec<u8>, r: &Row, main_site_url: &str) {
+fn write_row(buf: &mut Vec<u8>, r: &Row) {
     let work_id = id6(r.work_id);
     let started_on = r.started_on.map(crate::dates::iso).unwrap_or_default();
     // Rails 設定が `default_timezone = :local`、`time_zone = 'Asia/Tokyo'` のため、
@@ -106,7 +102,7 @@ fn write_row(buf: &mut Vec<u8>, r: &Row, main_site_url: &str) {
         .first_author_id
         .map(|aid| {
             format!(
-                "{CARD_BASE_URL}/{}",
+                "{SITE_URL}/{}",
                 site_paths::card_relative_path(aid, r.work_id)
             )
         })
@@ -129,7 +125,7 @@ fn write_row(buf: &mut Vec<u8>, r: &Row, main_site_url: &str) {
         .map(|files| {
             files
                 .iter()
-                .map(|f| FileCols::from_json(f, r.work_id, r.first_author_id, main_site_url))
+                .map(|f| FileCols::from_json(f, r.work_id, r.first_author_id))
                 .collect()
         })
         .unwrap_or_default();
@@ -253,12 +249,7 @@ struct FileCols {
 }
 
 impl FileCols {
-    fn from_json(
-        file: &Value,
-        work_id: i64,
-        first_author_id: Option<i64>,
-        main_site_url: &str,
-    ) -> Self {
+    fn from_json(file: &Value, work_id: i64, first_author_id: Option<i64>) -> Self {
         let file = Some(file);
         let text = |key: &str| {
             file.and_then(|f| f.get(key))
@@ -275,12 +266,7 @@ impl FileCols {
         );
         FileCols {
             filetype_name: json_str(file, "filetype_name"),
-            url: build_download_url(
-                text("url"),
-                filename.as_deref(),
-                first_author_id,
-                main_site_url,
-            ),
+            url: build_download_url(text("url"), filename.as_deref(), first_author_id),
             last_updated_on: json_str(file, "last_updated_on"),
             encoding: json_str(file, "encoding"),
             charset: json_str(file, "charset"),
@@ -323,14 +309,9 @@ fn pick_files(files: &[FileCols]) -> (Option<&FileCols>, Option<&FileCols>) {
     (text, html)
 }
 
-/// Workfile#download_url の Rust 版。url が空でなければ url、なければ
-/// `{main_site_url}/cards/{author_id:06}/files/{filename}`。
-fn build_download_url(
-    url: Option<&str>,
-    filename: Option<&str>,
-    author_id: Option<i64>,
-    main_site_url: &str,
-) -> String {
+/// ファイルの URL。外部のファイル (url のあるもの) はその url、なければ
+/// `https://www.aozora.gr.jp/cards/{author_id:06}/files/{filename}`。
+fn build_download_url(url: Option<&str>, filename: Option<&str>, author_id: Option<i64>) -> String {
     if let Some(u) = url
         && !u.is_empty()
     {
@@ -338,7 +319,7 @@ fn build_download_url(
     }
     match (filename, author_id) {
         (Some(fname), Some(aid)) if !fname.is_empty() => {
-            format!("{main_site_url}/cards/{aid:06}/files/{fname}")
+            format!("{SITE_URL}/cards/{aid:06}/files/{fname}")
         }
         _ => String::new(),
     }
@@ -385,6 +366,25 @@ mod tests {
         ];
         // a later HTML file replaces an earlier one, as in the old system
         assert_eq!(picked(&files), ("txt.zip", "second.html"));
+    }
+
+    #[test]
+    fn the_url_of_a_file_is_on_the_published_site_whatever_the_configuration() {
+        assert_eq!(
+            build_download_url(None, Some("59898_ruby_70679.zip"), Some(1257)),
+            "https://www.aozora.gr.jp/cards/001257/files/59898_ruby_70679.zip"
+        );
+        // a file kept elsewhere has its own URL
+        assert_eq!(
+            build_download_url(
+                Some("http://example.com/a.html"),
+                Some("x.html"),
+                Some(1257)
+            ),
+            "http://example.com/a.html"
+        );
+        assert_eq!(build_download_url(None, None, Some(1257)), "");
+        assert_eq!(build_download_url(None, Some("x.html"), None), "");
     }
 
     #[test]
