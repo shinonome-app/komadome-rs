@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 公開済みの作品の数。\n-- $1: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\nSELECT COUNT(*) AS \"count!\"\nFROM works w\nWHERE w.work_status_id = 1 AND w.started_on <= $1\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "bc699949c070501570752fc75808524d1694c329de7e8bca92275c9988f15270"
+}

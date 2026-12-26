@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT id, title, subtitle AS \"subtitle?\", started_on AS \"started_on?\"\nFROM works\nWHERE work_status_id = 1\n  AND started_on IS NOT NULL\n  AND extract(year FROM started_on)::int = $1\n  AND started_on <= $2\nORDER BY started_on DESC, id ASC\n",
+  "query": "-- $1 年に公開された、公開済みの作品 (新しい順)。\n-- $1: 年。$2: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\nSELECT w.id, w.title, w.subtitle AS \"subtitle?\", w.started_on AS \"started_on?\"\nFROM works w\nWHERE w.work_status_id = 1 AND w.started_on <= $2\n  AND w.started_on IS NOT NULL\n  AND extract(year FROM w.started_on)::int = $1\nORDER BY w.started_on DESC, w.id ASC\n",
   "describe": {
     "columns": [
       {
@@ -61,5 +61,5 @@
       false
     ]
   },
-  "hash": "125f3f2b6d21fa3ee972689d513194dc4300b7576557dd3131c0d28f4e52c36b"
+  "hash": "1922a30100413095a11ecf03bae19e7ec408db7065d03688b696956f5db44be8"
 }

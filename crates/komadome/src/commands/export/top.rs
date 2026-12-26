@@ -116,12 +116,10 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
         .collect();
 
     // Work counts
-    let works_count: i64 = sqlx::query_scalar!(
-        r#"SELECT COUNT(*) AS "count!" FROM works WHERE work_status_id = 1 AND started_on <= $1"#,
-        today
-    )
-    .fetch_one(pool)
-    .await?;
+    let works_count: i64 =
+        sqlx::query_file_scalar!("queries/export/top_published_count.sql", today)
+            .fetch_one(pool)
+            .await?;
 
     // Copyright count: works where any associated person has copyright_flag = true
     let works_copyright_count: i64 =
