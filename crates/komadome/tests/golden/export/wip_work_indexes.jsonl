@@ -25,7 +25,7 @@
 {"kana_symbol":"no","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ha","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"hi","page":1,"total_pages":1,"works":[]}
-{"kana_symbol":"hu","page":1,"total_pages":1,"works":[]}
+{"kana_symbol":"hu","page":1,"total_pages":1,"works":[{"id":24,"title":"青い鷺","subtitle":null,"kana_type_name":"新字新仮名","author_text":"太宰 治(101)","base_author_text":null,"translator_text":null,"inputer_text":null,"proofreader_text":null,"work_status_name":"入力中","started_on":"2026-05-05","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null}]}
 {"kana_symbol":"he","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ho","page":1,"total_pages":1,"works":[{"id":19,"title":"保留の作品","subtitle":null,"kana_type_name":"新字新仮名","author_text":"森 鴎外(104)","base_author_text":null,"translator_text":null,"inputer_text":null,"proofreader_text":null,"work_status_name":"公開保留","started_on":"2026-05-08","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null}]}
 {"kana_symbol":"ma","page":1,"total_pages":1,"works":[]}

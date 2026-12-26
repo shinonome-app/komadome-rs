@@ -6,7 +6,7 @@ use std::path::Path;
 use crate::data::models::{Pagination, WipWorkDetails, WipWorkIndexData, WipWorkIndexItem};
 use crate::generator::kana::ROMA2KANA;
 
-use super::db_helpers::KANA_PATTERN;
+use super::db_helpers::sortkey_filter;
 use super::export_helpers::{PAGE_SIZE, calculate_total_pages, write_jsonl_line};
 
 struct WipWorkRow {
@@ -87,11 +87,8 @@ async fn fetch_wip_works(
     kana_char: Option<&str>,
     today: time::Date,
 ) -> Result<Vec<WipWorkRow>> {
-    // 通常のカナ列は sortkey 先頭一致 (~)、"zz" 列はカナ以外 (!~) を集める。
-    let (pattern, matches) = match kana_char {
-        Some(kana) => (format!("^{kana}"), true),
-        None => (KANA_PATTERN.to_string(), false),
-    };
+    // かなのページは sortkey がそのかな (濁音、カタカナを含む) で始まるもの、"zz" はかな以外 (sortkey_filter)。
+    let (pattern, matches) = sortkey_filter(kana_char);
     let works = sqlx::query_file_as!(
         WipWorkRow,
         "queries/export/wip_work_indexes.sql",

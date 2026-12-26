@@ -108,12 +108,7 @@ pub fn build_person_context(data: &PersonPageData) -> Result<Value> {
 
     // Calculate kana and kana_fragment from sortkey
     let sortkey = person.sortkey.as_deref().unwrap_or("");
-    let first_char = sortkey
-        .chars()
-        .next()
-        .map(|c| c.to_string())
-        .unwrap_or_default();
-    let kana_obj = Kana::from_kana(&first_char);
+    let kana_obj = Kana::from_kana(sortkey);
     let (column_symbol, index_in_column) = kana_obj.to_symbol_and_index();
 
     Ok(serde_json::to_value(PersonContext {

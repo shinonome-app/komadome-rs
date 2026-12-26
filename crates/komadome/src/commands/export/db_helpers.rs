@@ -1,10 +1,17 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
-/// kana 文字すべてにマッチする正規表現パターン (Ruby の KANA_PATTERN と同一)。
-/// sortkey が kana で始まるか (= 五十音のどの列に属するか) の判定に使う。
-pub const KANA_PATTERN: &str =
-    "^[あいうえおか-もやゆよら-ろわをんアイウエオカ-モヤユヨラ-ロワヲンヴ]";
+/// かなのページ (か、き、…) か「その他」のページ ("zz") に載せる sortkey を選ぶ、正規表現と向き。
+/// `(pattern, matches)`: `matches` が true なら `pattern` に一致するもの、false なら一致しないもの。
+/// 規則は現行サイトのもの (`generator::kana`): 濁音、半濁音、カタカナで始まる読みは清音のひらがなのページに、
+/// 先頭のかぎ括弧は読み飛ばす。`kana` が None なら「その他」。
+pub fn sortkey_filter(kana: Option<&str>) -> (String, bool) {
+    use crate::generator::kana::{ANY_KANA_PATTERN, sortkey_pattern};
+    match kana.and_then(sortkey_pattern) {
+        Some(pattern) => (pattern, true),
+        None => (ANY_KANA_PATTERN.to_string(), false),
+    }
+}
 
 /// Group a slice of items by a key extracted by the given function
 pub fn group_by<T, K, F>(items: &[T], key_fn: F) -> HashMap<K, Vec<&T>>

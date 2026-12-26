@@ -82,6 +82,10 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 
 - 底本と関連サイトの備考は、公開する `note` (`original_books.note`、`sites.note`) だけを読む。
   非公開の備考 (`original_book_secrets.memo`、`site_secrets.memo`) は読まない。空白だけの備考は、行を出さない。
+- 一覧をかなのページ (か、き、… と「その他」) に分ける規則は、現行サイトのもの (旧システムの `getKanaQuery`)。
+  読み (`sortkey`) が濁音、半濁音、カタカナで始まるものは、清音のひらがなのページに載せる (「ぱんとまいむ」は「は」)。
+  先頭のかぎ括弧 (`“「『`) は読み飛ばす。どのかなでも始まらないものが「その他」。規則は `generator/kana.rs` の 1 か所にあり、
+  SQL には正規表現として渡す (`export/db_helpers.rs` の `sortkey_filter`)。
 - `subtitle_kana` は、副題のない作品で NULL のものと空文字列のものがある。どちらも、副題のある作品より先に並べる
   (`NULLS FIRST`)。
 - 図書カードに載せる人物は、役割ごとに人物 ID の順 (`cards_work_people`)。先頭の著者が「最初の著者」(次の節) になる。

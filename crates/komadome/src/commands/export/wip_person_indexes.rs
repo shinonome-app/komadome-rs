@@ -3,7 +3,7 @@ use sqlx::PgPool;
 use std::io::Write;
 use std::path::Path;
 
-use super::db_helpers::KANA_PATTERN;
+use super::db_helpers::sortkey_filter;
 use super::export_helpers::{base_people, column_display, column_kana_chars, write_jsonl_line};
 use crate::data::models::{WipPersonIndexData, WipPersonItem, WipPersonSection};
 use crate::generator::kana::COLUMN_CHARS;
@@ -74,12 +74,8 @@ async fn fetch_wip_people(
     kana_char: &str,
     today: time::Date,
 ) -> Result<Vec<PersonRow>> {
-    // "zz" 列はカナ以外 (!~)、通常の列は sortkey が指定文字で始まる (LIKE) ものを集める。
-    let (pattern, matches) = if column_chars.is_empty() {
-        (KANA_PATTERN.to_string(), false)
-    } else {
-        (format!("{kana_char}%"), true)
-    };
+    // かなの節は sortkey がそのかな (濁音、カタカナを含む) で始まるもの、"zz" 列はかな以外 (sortkey_filter)。
+    let (pattern, matches) = sortkey_filter((!column_chars.is_empty()).then_some(kana_char));
     let people = sqlx::query_file_as!(
         PersonRow,
         "queries/export/wip_person_indexes.sql",

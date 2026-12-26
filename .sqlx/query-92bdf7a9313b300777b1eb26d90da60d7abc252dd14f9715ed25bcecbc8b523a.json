@@ -1,0 +1,70 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作業中の作品を持つ人物の かな列ごとの 作家リスト。\n-- $1: sortkey に当てる正規表現 (export/db_helpers.rs の sortkey_filter)。\n-- $2: 基準日。\n-- $3: true なら $1 に一致する人物 (かなの節)、false なら一致しない人物 (\"zz\" 列 = かな以外)。\n--     sortkey が NULL の人物は、どちらでも対象外。\n-- 並びは、現行サイトと同じ、読みの順: sortkey、姓読み、sortkey2、名読み、姓、名。最後は id で決める。\n-- 件数は、現行サイトと同じく、人物と作品の組 (work_people の行) を数える: 著者と翻訳者を兼ねる作品は 2 件。\n-- base_person_*: 別名の人物の基本人物 (base_people)。一覧で「(→基本人物)」と出す。人物 0 (著者なし) は載せない。\nSELECT p.id AS \"id!\",\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"name!\",\n       COUNT(CASE\n           WHEN (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $2))\n           THEN 1\n       END) AS \"unpublished_count!\",\n       COALESCE((SELECT array_agg(bp.original_person_id ORDER BY bp.original_person_id)\n                 FROM base_people bp WHERE bp.person_id = p.id), '{}') AS \"base_person_ids!\",\n       COALESCE((SELECT array_agg(CONCAT(COALESCE(op.last_name, ''), ' ', COALESCE(op.first_name, '')) ORDER BY bp.original_person_id)\n                 FROM base_people bp JOIN people op ON op.id = bp.original_person_id\n                 WHERE bp.person_id = p.id), '{}') AS \"base_person_names!\",\n       p.copyright_flag\nFROM people p\nLEFT JOIN work_people wp ON wp.person_id = p.id\nLEFT JOIN works w ON w.id = wp.work_id\nWHERE (p.sortkey ~ $1) = $3\n  AND p.id <> 0\nGROUP BY p.id, p.last_name, p.first_name, p.copyright_flag, p.sortkey, p.sortkey2\nORDER BY p.sortkey, p.last_name_kana, p.sortkey2, p.first_name_kana, p.last_name, p.first_name, p.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "unpublished_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "base_person_ids!",
+        "type_info": "Int8Array",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 4,
+        "name": "base_person_names!",
+        "type_info": "TextArray",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "copyright_flag",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "people",
+            "name": "copyright_flag"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Date",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      null,
+      null,
+      null,
+      false
+    ]
+  },
+  "hash": "92bdf7a9313b300777b1eb26d90da60d7abc252dd14f9715ed25bcecbc8b523a"
+}
