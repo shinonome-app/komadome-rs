@@ -6,6 +6,7 @@ use time::Date;
 use crate::data::models::{WhatsnewData, WhatsnewEntry};
 use crate::generator::site_paths;
 
+use super::names;
 use super::pagination::PageNav;
 
 #[derive(Serialize)]
@@ -14,10 +15,10 @@ struct Entry<'a> {
     title: &'a str,
     subtitle: &'a str,
     card_person_dir: String,
-    author_text: &'a str,
-    inputer_text: &'a str,
-    proofreader_text: &'a str,
-    translator_text: &'a str,
+    author_names: Vec<&'a str>,
+    inputer_names: Vec<&'a str>,
+    proofreader_names: Vec<&'a str>,
+    non_author_names: Vec<&'a str>,
     started_on: &'a str,
     /// Only the index page marks recent entries; absent (not null) on the year page.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -60,10 +61,10 @@ fn entry(e: &WhatsnewEntry, is_recent: Option<bool>) -> Result<Entry<'_>> {
         title: &e.title,
         subtitle: e.subtitle.as_deref().unwrap_or(""),
         card_person_dir: site_paths::card_dir(e.work_id, e.card_person_id)?,
-        author_text: e.author_text.as_deref().unwrap_or(""),
-        inputer_text: e.inputer_text.as_deref().unwrap_or(""),
-        proofreader_text: e.proofreader_text.as_deref().unwrap_or(""),
-        translator_text: e.translator_text.as_deref().unwrap_or(""),
+        author_names: names(&e.author_text),
+        inputer_names: names(&e.inputer_text),
+        proofreader_names: names(&e.proofreader_text),
+        non_author_names: names(&e.translator_text),
         started_on: e.started_on.as_deref().unwrap_or(""),
         is_recent,
     })

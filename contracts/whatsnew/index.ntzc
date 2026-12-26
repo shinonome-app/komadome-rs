@@ -1,15 +1,15 @@
 bgcolor: scalar
 current_year: scalar
 entries: []{
-  author_text: scalar
+  author_names: []scalar
   card_person_dir: scalar
-  inputer_text: scalar
+  inputer_names: []scalar
   is_recent: bool
-  proofreader_text: scalar
+  non_author_names: []scalar
+  proofreader_names: []scalar
   started_on: scalar
   subtitle: scalar
   title: scalar
-  translator_text: scalar
   work_id: scalar
 }
 has_next: bool

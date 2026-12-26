@@ -10,7 +10,13 @@
           "id": 300,
           "name": "WIP Person",
           "unpublished_count": 3,
-          "copyright_flag": true
+          "copyright_flag": true,
+          "base_people": [
+            {
+              "id": 50,
+              "name": "Base Name"
+            }
+          ]
         }
       ]
     }

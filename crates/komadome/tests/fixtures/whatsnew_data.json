@@ -9,9 +9,9 @@
       "subtitle": "A new subtitle",
       "card_person_id": 100,
       "author_text": "Author Name",
-      "inputer_text": "Inputer Name",
+      "inputer_text": "Inputer Name\nInputer B",
       "proofreader_text": "Proofreader Name",
-      "translator_text": null,
+      "translator_text": "Translator One\nEditor One",
       "started_on": "2024-06-01"
     }
   ]

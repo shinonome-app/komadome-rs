@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{ColumnNav, KanaAnchor, Section, build_column_nav, build_kana_all};
-use crate::data::models::{WipPersonIndexData, WipPersonItem};
+use crate::data::models::{OtherBasePerson, WipPersonIndexData, WipPersonItem};
 
 /// A person of a 作業中 作家リスト page.
 #[derive(Serialize)]
@@ -12,6 +12,7 @@ struct Person<'a> {
     name: &'a str,
     unpublished_count: i64,
     copyright_flag: bool,
+    base_people: &'a [OtherBasePerson],
 }
 
 impl<'a> From<&'a WipPersonItem> for Person<'a> {
@@ -21,6 +22,7 @@ impl<'a> From<&'a WipPersonItem> for Person<'a> {
             name: &p.name,
             unpublished_count: p.unpublished_count,
             copyright_flag: p.copyright_flag,
+            base_people: &p.base_people,
         }
     }
 }

@@ -1,0 +1,161 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- 作業中の作品を、かな列ごとの 作品一覧 ページ用に取り出す。\n-- $1: 基準日。\n-- $2: sortkey に当てる正規表現。\n-- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの (\"zz\" 列 = かな以外)。\n--     sortkey が NULL の作品は、どちらでも対象外。\n-- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。\n-- 欄につなぐ名前は、現行サイトと同じ: 著者名、著者基本名 (著者ごとの基本人物。ない著者は飛ばす)、翻訳者名等\n-- (著者以外の全員) は人物 ID の順で、名前に人物 ID を添える。入力者、校正者は耕作員 ID の順。\n-- 人物の名前は 1 行に 1 人 (改行でつなぐ)。入力者、校正者は「、」でつなぐ。\nSELECT w.id, w.title, w.subtitle AS \"subtitle?\",\n       kt.name AS \"kana_type_name?\",\n       authors.author_text AS \"author_text?\",\n       authors.base_author_text AS \"base_author_text?\",\n       translators.translator_text AS \"translator_text?\",\n       inputers.inputer_text AS \"inputer_text?\",\n       proofreaders.proofreader_text AS \"proofreader_text?\",\n       ws.name AS \"work_status_name?\",\n       w.started_on AS \"started_on?\",\n       teihon.title AS \"teihon_title?\",\n       teihon.publisher AS \"teihon_publisher?\",\n       teihon.input_edition AS \"teihon_input_edition?\"\nFROM works w\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nLEFT JOIN work_statuses ws ON ws.id = w.work_status_id\nLEFT JOIN LATERAL (\n    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, ''), '(', pe.id, ')'), E'\\n' ORDER BY wp2.person_id, wp2.id) AS author_text,\n           string_agg(base.name, E'\\n' ORDER BY wp2.person_id, wp2.id) AS base_author_text\n    FROM work_people wp2\n    JOIN people pe ON pe.id = wp2.person_id\n    LEFT JOIN LATERAL (\n        SELECT CONCAT(COALESCE(op.last_name, ''), ' ', COALESCE(op.first_name, ''), '(', op.id, ')') AS name\n        FROM base_people bp\n        JOIN people op ON op.id = bp.original_person_id\n        WHERE bp.person_id = wp2.person_id\n        ORDER BY bp.original_person_id\n        LIMIT 1\n    ) base ON true\n    WHERE wp2.work_id = w.id AND wp2.role_id = 1\n) authors ON true\nLEFT JOIN LATERAL (\n    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, ''), '(', pe.id, ')'), E'\\n' ORDER BY wp2.person_id, wp2.id) AS translator_text\n    FROM work_people wp2\n    JOIN people pe ON pe.id = wp2.person_id\n    WHERE wp2.work_id = w.id AND wp2.role_id <> 1\n) translators ON true\nLEFT JOIN LATERAL (\n    SELECT string_agg(wk.name, '、' ORDER BY ww.worker_id, ww.id) AS inputer_text\n    FROM work_workers ww\n    JOIN workers wk ON wk.id = ww.worker_id\n    WHERE ww.work_id = w.id AND ww.worker_role_id = 1\n) inputers ON true\nLEFT JOIN LATERAL (\n    SELECT string_agg(wk.name, '、' ORDER BY ww.worker_id, ww.id) AS proofreader_text\n    FROM work_workers ww\n    JOIN workers wk ON wk.id = ww.worker_id\n    WHERE ww.work_id = w.id AND ww.worker_role_id = 2\n) proofreaders ON true\nLEFT JOIN LATERAL (\n    SELECT ob.title, ob.publisher, ob.input_edition\n    FROM original_books ob\n    WHERE ob.work_id = w.id AND ob.booktype_id = 1\n    ORDER BY ob.id\n    LIMIT 1\n) teihon ON true\nWHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $1))\n  AND (w.sortkey ~ $2) = $3\nORDER BY w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id\n",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "title",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "subtitle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "subtitle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "kana_type_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "kana_types",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "author_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 5,
+        "name": "base_author_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 6,
+        "name": "translator_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "inputer_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 8,
+        "name": "proofreader_text?",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 9,
+        "name": "work_status_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "work_statuses",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "started_on?",
+        "type_info": "Date",
+        "origin": {
+          "Table": {
+            "table": "works",
+            "name": "started_on"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "teihon_title?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "title"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "teihon_publisher?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "publisher"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "teihon_input_edition?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "original_books",
+            "name": "input_edition"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Date",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      true,
+      true,
+      null,
+      null,
+      null,
+      null,
+      null,
+      false,
+      false,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "472c05de5d274ffaafc5aa0e6bf8a29838df6ebd85c1721f4e897e54d99e80fa"
+}

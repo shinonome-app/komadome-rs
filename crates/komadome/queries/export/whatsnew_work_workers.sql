@@ -3,4 +3,4 @@ SELECT ww.work_id, ww.worker_role_id,
 FROM work_workers ww
 LEFT JOIN workers w ON w.id = ww.worker_id
 WHERE ww.work_id = ANY($1)
-ORDER BY ww.work_id, ww.worker_role_id, ww.id
+ORDER BY ww.work_id, ww.worker_role_id, ww.worker_id, ww.id

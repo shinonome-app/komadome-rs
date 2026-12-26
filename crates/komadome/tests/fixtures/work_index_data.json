@@ -12,9 +12,9 @@
       "person_id": 50,
       "card_person_id": 50,
       "kana_type": "新字新仮名",
-      "author_text": "Author One",
-      "base_author_text": "",
-      "translator_text": ""
+      "author_text": "Author One\nAuthor Two",
+      "base_author_text": "Base Author",
+      "translator_text": "Translator One\nEditor One"
     }
   ]
 }

@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{ColumnNav, KanaAnchor, Section, build_column_nav};
-use crate::data::models::PersonIndexData;
+use crate::data::models::{OtherBasePerson, PersonIndexData};
 
 /// A person of a 公開中 作家リスト page.
 #[derive(Serialize)]
@@ -15,6 +15,7 @@ struct Person<'a> {
     copyright_flag: bool,
     published_works_count: usize,
     person_path: String,
+    base_people: &'a [OtherBasePerson],
 }
 
 /// The data of a 公開中 作家リスト page (`contracts/indexes/people.ntzc`).
@@ -69,6 +70,7 @@ pub fn build_person_index_context(data: &PersonIndexData) -> Result<Value> {
                         copyright_flag: p.copyright_flag,
                         published_works_count: p.published_works_count,
                         person_path: format!("person{}.html#sakuhin_list_1", p.id),
+                        base_people: &p.base_people,
                     })
                     .collect(),
             })

@@ -76,7 +76,7 @@ async fn build_year_entries(
 
     let work_ids: Vec<i64> = works.iter().map(|w| w.id).collect();
 
-    // Fetch work_people (authors role_id=1, translators role_id=2)
+    // Fetch work_people (authors role_id=1; everyone else goes to the 翻訳者名等 column)
     let work_people: Vec<WorkPersonRow> = sqlx::query_file_as!(
         WorkPersonRow,
         "queries/export/whatsnew_work_people.sql",
@@ -113,16 +113,17 @@ async fn build_year_entries(
             let empty_people = vec![];
             let people = people_by_work.get(&work.id).unwrap_or(&empty_people);
 
-            let author_text = join_names(people.iter().filter(|p| p.role_id == 1), ", ");
-            let translator_text = join_names(people.iter().filter(|p| p.role_id == 2), ", ");
+            // One name on a line: the page shows each on a line of its own.
+            let author_text = join_names(people.iter().filter(|p| p.role_id == 1), "\n");
+            let translator_text = join_names(people.iter().filter(|p| p.role_id != 1), "\n");
 
             let empty_workers = vec![];
             let workers = workers_by_work.get(&work.id).unwrap_or(&empty_workers);
 
             let inputer_text =
-                join_worker_names(workers.iter().filter(|w| w.worker_role_id == 1), "、");
+                join_worker_names(workers.iter().filter(|w| w.worker_role_id == 1), "\n");
             let proofreader_text =
-                join_worker_names(workers.iter().filter(|w| w.worker_role_id == 2), "、");
+                join_worker_names(workers.iter().filter(|w| w.worker_role_id == 2), "\n");
 
             WhatsnewEntry {
                 work_id: work.id,

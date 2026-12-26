@@ -119,7 +119,10 @@ fn test_wip_work_index_data_deserialization() {
     assert_eq!(data.pagination.total_pages, 1);
     assert_eq!(data.works.len(), 1);
     assert_eq!(data.works[0].id, 777);
-    assert_eq!(data.works[0].author_id, Some(300));
+    assert_eq!(
+        data.works[0].author_text.as_deref(),
+        Some("WIP Author(300)\nSecond Author(301)")
+    );
     assert_eq!(
         data.works[0].details.teihon_title.as_deref(),
         Some("Teihon Book")

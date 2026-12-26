@@ -2,6 +2,7 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
+use super::names;
 use super::pagination::{PageNav, entry_row_number};
 use crate::data::models::WorkIndexData;
 use crate::generator::kana::Kana;
@@ -31,9 +32,9 @@ struct Work<'a> {
     card_path: String,
     row_number: usize,
     kana_type: &'a str,
-    author_text: &'a str,
-    base_author_text: &'a str,
-    translator_text: &'a str,
+    author_names: Vec<&'a str>,
+    base_author_names: Vec<&'a str>,
+    non_author_names: Vec<&'a str>,
 }
 
 /// Build work index page context
@@ -58,9 +59,9 @@ pub fn build_work_index_context(data: &WorkIndexData) -> Result<Value> {
                 card_path: site_paths::card_url(w.id, w.card_person_id.or(w.person_id))?,
                 row_number: entry_row_number(pg, i),
                 kana_type: w.kana_type.as_deref().unwrap_or(""),
-                author_text: w.author_text.as_deref().unwrap_or(""),
-                base_author_text: w.base_author_text.as_deref().unwrap_or(""),
-                translator_text: w.translator_text.as_deref().unwrap_or(""),
+                author_names: names(&w.author_text),
+                base_author_names: names(&w.base_author_text),
+                non_author_names: names(&w.translator_text),
             })
         })
         .collect::<Result<Vec<_>>>()?;

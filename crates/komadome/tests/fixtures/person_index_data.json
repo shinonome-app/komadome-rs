@@ -12,7 +12,13 @@
           "name_kana": "アキ タロウ",
           "work_count": 5,
           "copyright_flag": false,
-          "published_works_count": 5
+          "published_works_count": 5,
+          "base_people": [
+            {
+              "id": 50,
+              "name": "Base Name"
+            }
+          ]
         }
       ]
     }

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::kana_index::{KanaIndexData, KanaIndexSection};
 use super::pagination::Pagination;
+use super::person::OtherBasePerson;
 
 /// WIP Work index data (for WIP index pages)
 /// From wip_work_indexes.jsonl
@@ -19,9 +20,10 @@ pub struct WipWorkIndexItem {
     pub title: String,
     pub subtitle: Option<String>,
     pub kana_type_name: Option<String>,
-    pub author_name: Option<String>,
-    pub author_id: Option<i64>,
-    pub base_author_name: Option<String>,
+    /// The authors, each with the person id ("田山 花袋(214)"), one on a line. `None` without one.
+    pub author_text: Option<String>,
+    /// The base name (基本人物) of each author that has one, with its person id, one on a line.
+    pub base_author_text: Option<String>,
     #[serde(flatten)]
     pub details: WipWorkDetails,
 }
@@ -30,7 +32,9 @@ pub struct WipWorkIndexItem {
 /// its status, and its teihon (底本). Shared by the WIP work index and the per-person list.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WipWorkDetails {
+    /// Everyone who is not an author (翻訳者名等), each with the person id, one on a line.
     pub translator_text: Option<String>,
+    /// The inputers, joined by "、" (and the proofreaders likewise).
     pub inputer_text: Option<String>,
     pub proofreader_text: Option<String>,
     pub work_status_name: Option<String>,
@@ -50,4 +54,7 @@ pub struct WipPersonItem {
     pub name: String,
     pub unpublished_count: i64,
     pub copyright_flag: bool,
+    /// The base people (基本人物) of an alias: the list shows them as "(→name)".
+    #[serde(default)]
+    pub base_people: Vec<OtherBasePerson>,
 }
