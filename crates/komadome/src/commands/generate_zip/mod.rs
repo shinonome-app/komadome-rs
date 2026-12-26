@@ -43,7 +43,7 @@ pub async fn run(config: &Config) -> Result<()> {
     let pool = db::connect(config).await?;
     let today = crate::clock::build_date();
 
-    generate_all(&pool, &zip_dir, today, &config.output.main_site_url).await?;
+    generate_all(&pool, &zip_dir, today).await?;
 
     pool.close().await;
 
@@ -53,14 +53,9 @@ pub async fn run(config: &Config) -> Result<()> {
 }
 
 /// 3 系統 (公開作品の基本版、公開作品の拡充版、未公開作品の基本版) の zip を作る。
-async fn generate_all(
-    pool: &PgPool,
-    zip_dir: &Path,
-    today: time::Date,
-    main_site_url: &str,
-) -> Result<()> {
+async fn generate_all(pool: &PgPool, zip_dir: &Path, today: time::Date) -> Result<()> {
     basic::generate(pool, zip_dir, today, basic::BasicKind::Finished).await?;
-    finished_extended::generate(pool, zip_dir, today, main_site_url).await?;
+    finished_extended::generate(pool, zip_dir, today).await?;
     basic::generate(pool, zip_dir, today, basic::BasicKind::Inp).await?;
     Ok(())
 }
@@ -344,7 +339,7 @@ mod db_tests {
     async fn zips_match_their_snapshots(pool: PgPool) -> Result<()> {
         let today = pin_today();
         let dir = tempfile::TempDir::new()?;
-        generate_all(&pool, dir.path(), today, "https://www.aozora.gr.jp").await?;
+        generate_all(&pool, dir.path(), today).await?;
 
         let mut zips: Vec<String> = fs::read_dir(dir.path())?
             .map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned()))
