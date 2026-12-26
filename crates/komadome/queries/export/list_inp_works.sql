@@ -1,6 +1,7 @@
 -- 作業中の作品を、人物ごとにまとめて取り出す (人物ごとの問い合わせを避ける)。
 -- $1: 人物 ID の配列。
 -- $2: 基準日。
+-- 翻訳者、入力者、校正者は、登録順 (work_people.id、work_workers.id) に並べてつなぐ。
 SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle AS "subtitle?",
        kt.name AS "kana_type_name?",
        translators.translator_text AS "translator_text?",
@@ -17,19 +18,19 @@ JOIN work_people wp ON wp.work_id = w.id AND wp.person_id = ANY($1)
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
 LEFT JOIN work_statuses ws ON ws.id = w.work_status_id
 LEFT JOIN LATERAL (
-    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, '')), ', ') AS translator_text
+    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, '')), ', ' ORDER BY wp2.id) AS translator_text
     FROM work_people wp2
     JOIN people pe ON pe.id = wp2.person_id
     WHERE wp2.work_id = w.id AND wp2.role_id = 2
 ) translators ON true
 LEFT JOIN LATERAL (
-    SELECT string_agg(wk.name, '、') AS inputer_text
+    SELECT string_agg(wk.name, '、' ORDER BY ww.id) AS inputer_text
     FROM work_workers ww
     JOIN workers wk ON wk.id = ww.worker_id
     WHERE ww.work_id = w.id AND ww.worker_role_id = 1
 ) inputers ON true
 LEFT JOIN LATERAL (
-    SELECT string_agg(wk.name, '、') AS proofreader_text
+    SELECT string_agg(wk.name, '、' ORDER BY ww.id) AS proofreader_text
     FROM work_workers ww
     JOIN workers wk ON wk.id = ww.worker_id
     WHERE ww.work_id = w.id AND ww.worker_role_id = 2
