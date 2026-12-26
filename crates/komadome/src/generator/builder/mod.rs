@@ -52,11 +52,18 @@ pub struct Section<'a, P> {
     pub people: Vec<P>,
 }
 
+/// The names of a text that has one name on a line, for a template to show each on its own line.
+pub fn names(text: &Option<String>) -> Vec<&str> {
+    text.as_deref()
+        .map(|text| text.lines().filter(|name| !name.is_empty()).collect())
+        .unwrap_or_default()
+}
+
 /// What the work-in-progress pages show about a work (`WipWorkDetails`), as the templates read it:
 /// a missing value is an empty string. Shared by the 作業中 作品一覧 and the 作家別 作品一覧.
 #[derive(Serialize)]
 pub struct WipWorkDetailsView<'a> {
-    translator_text: &'a str,
+    non_author_names: Vec<&'a str>,
     inputer_text: &'a str,
     proofreader_text: &'a str,
     work_status_name: &'a str,
@@ -70,7 +77,7 @@ impl<'a> From<&'a WipWorkDetails> for WipWorkDetailsView<'a> {
     fn from(d: &'a WipWorkDetails) -> Self {
         let text = |v: &'a Option<String>| v.as_deref().unwrap_or("");
         WipWorkDetailsView {
-            translator_text: text(&d.translator_text),
+            non_author_names: names(&d.translator_text),
             inputer_text: text(&d.inputer_text),
             proofreader_text: text(&d.proofreader_text),
             work_status_name: text(&d.work_status_name),

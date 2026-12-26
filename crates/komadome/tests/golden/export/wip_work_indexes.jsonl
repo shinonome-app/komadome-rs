@@ -39,7 +39,7 @@
 {"kana_symbol":"ra","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ri","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"ru","page":1,"total_pages":1,"works":[]}
-{"kana_symbol":"re","page":1,"total_pages":1,"works":[{"id":15,"title":"連載","subtitle":"上","kana_type_name":"新字新仮名","author_text":"太宰 治(101)","base_author_text":null,"translator_text":null,"inputer_text":null,"proofreader_text":null,"work_status_name":"入力中","started_on":"2026-05-04","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null},{"id":14,"title":"連載","subtitle":"下","kana_type_name":"新字新仮名","author_text":"太宰 治(101)","base_author_text":null,"translator_text":"森 鴎外(104), 伊東 六郎(107)","inputer_text":"入力者一、入力者二","proofreader_text":"校正者一、校正者二","work_status_name":"入力中","started_on":"2026-05-03","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null}]}
+{"kana_symbol":"re","page":1,"total_pages":1,"works":[{"id":15,"title":"連載","subtitle":"上","kana_type_name":"新字新仮名","author_text":"太宰 治(101)","base_author_text":null,"translator_text":null,"inputer_text":null,"proofreader_text":null,"work_status_name":"入力中","started_on":"2026-05-04","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null},{"id":14,"title":"連載","subtitle":"下","kana_type_name":"新字新仮名","author_text":"太宰 治(101)","base_author_text":null,"translator_text":"森 鴎外(104)\n伊東 六郎(107)","inputer_text":"入力者一、入力者二","proofreader_text":"校正者一、校正者二","work_status_name":"入力中","started_on":"2026-05-03","teihon_title":null,"teihon_publisher":null,"teihon_input_edition":null}]}
 {"kana_symbol":"ro","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"wa","page":1,"total_pages":1,"works":[]}
 {"kana_symbol":"wo","page":1,"total_pages":1,"works":[]}

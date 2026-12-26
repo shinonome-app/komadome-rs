@@ -2,8 +2,8 @@ use anyhow::Result;
 use serde::Serialize;
 use serde_json::Value;
 
-use super::WipWorkDetailsView;
 use super::pagination::{PageNav, entry_row_number};
+use super::{WipWorkDetailsView, names};
 use crate::data::models::WipWorkIndexData;
 use crate::generator::kana::Kana;
 
@@ -26,8 +26,8 @@ struct Work<'a> {
     title: &'a str,
     subtitle: &'a str,
     kana_type_name: &'a str,
-    author_text: &'a str,
-    base_author_text: &'a str,
+    author_names: Vec<&'a str>,
+    base_author_names: Vec<&'a str>,
     #[serde(flatten)]
     details: WipWorkDetailsView<'a>,
 }
@@ -47,8 +47,8 @@ pub fn build_wip_work_index_context(data: &WipWorkIndexData) -> Result<Value> {
             title: &w.title,
             subtitle: w.subtitle.as_deref().unwrap_or(""),
             kana_type_name: w.kana_type_name.as_deref().unwrap_or(""),
-            author_text: w.author_text.as_deref().unwrap_or(""),
-            base_author_text: w.base_author_text.as_deref().unwrap_or(""),
+            author_names: names(&w.author_text),
+            base_author_names: names(&w.base_author_text),
             details: (&w.details).into(),
         })
         .collect();

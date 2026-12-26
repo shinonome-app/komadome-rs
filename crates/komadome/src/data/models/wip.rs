@@ -20,9 +20,9 @@ pub struct WipWorkIndexItem {
     pub title: String,
     pub subtitle: Option<String>,
     pub kana_type_name: Option<String>,
-    /// The authors, each with the person id ("田山 花袋(214), 田山 録弥(1416)"). `None` without one.
+    /// The authors, each with the person id ("田山 花袋(214)"), one on a line. `None` without one.
     pub author_text: Option<String>,
-    /// The base name (基本人物) of each author that has one, with its person id.
+    /// The base name (基本人物) of each author that has one, with its person id, one on a line.
     pub base_author_text: Option<String>,
     #[serde(flatten)]
     pub details: WipWorkDetails,
@@ -32,7 +32,9 @@ pub struct WipWorkIndexItem {
 /// its status, and its teihon (底本). Shared by the WIP work index and the per-person list.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WipWorkDetails {
+    /// Everyone who is not an author (翻訳者名等), each with the person id, one on a line.
     pub translator_text: Option<String>,
+    /// The inputers, joined by "、" (and the proofreaders likewise).
     pub inputer_text: Option<String>,
     pub proofreader_text: Option<String>,
     pub work_status_name: Option<String>,

@@ -3,6 +3,7 @@
 -- $2: 基準日。
 -- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。
 -- 翻訳者名等 (著者以外の全員) は人物 ID の順で、名前に人物 ID を添える。入力者、校正者は耕作員 ID の順 (現行サイトと同じ)。
+-- 人物の名前は 1 行に 1 人 (改行でつなぐ)。入力者、校正者は「、」でつなぐ。
 SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle AS "subtitle?",
        kt.name AS "kana_type_name?",
        translators.translator_text AS "translator_text?",
@@ -19,7 +20,7 @@ JOIN work_people wp ON wp.work_id = w.id AND wp.person_id = ANY($1)
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
 LEFT JOIN work_statuses ws ON ws.id = w.work_status_id
 LEFT JOIN LATERAL (
-    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, ''), '(', pe.id, ')'), ', ' ORDER BY wp2.person_id, wp2.id) AS translator_text
+    SELECT string_agg(CONCAT(COALESCE(pe.last_name, ''), ' ', COALESCE(pe.first_name, ''), '(', pe.id, ')'), E'\n' ORDER BY wp2.person_id, wp2.id) AS translator_text
     FROM work_people wp2
     JOIN people pe ON pe.id = wp2.person_id
     WHERE wp2.work_id = w.id AND wp2.role_id <> 1

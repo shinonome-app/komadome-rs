@@ -22,7 +22,10 @@ pub struct WorkIndexItem {
     pub person_id: Option<i64>,
     pub card_person_id: Option<i64>,
     pub kana_type: Option<String>,
+    /// The authors, one name on a line.
     pub author_text: Option<String>,
+    /// The base name (基本人物) of each author that has one, one on a line.
     pub base_author_text: Option<String>,
+    /// Everyone who is not an author (翻訳者名等), one name on a line.
     pub translator_text: Option<String>,
 }
