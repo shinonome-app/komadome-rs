@@ -34,6 +34,10 @@ struct CardContext<'a> {
     description: String,
     has_copyright: bool,
     card_path: String,
+    /// What a link to the card shows where it is shared (the Open Graph tags of the page).
+    og_url: String,
+    og_title: String,
+    og_image: String,
     /// The "いますぐ…版で読む" links: one for each HTML or XHTML file of the work.
     read_links: Vec<ReadLink>,
     bibclasses_text: String,
@@ -115,6 +119,10 @@ impl<'a> From<&'a WorkfileInfo> for Workfile<'a> {
 
 /// `booktypes.id` of the 底本 (2 is the 底本の親本).
 const BOOKTYPE_TEIHON: i64 = 1;
+
+/// The image shown with a shared link to a card: the logo, which the site keeps under `/images/`
+/// (the images are put on the server apart from the build).
+const OG_IMAGE_PATH: &str = "images/top_logo_300x300.png";
 
 /// The edition used for the input or for the proofreading, as the card shows it: for the 底本
 /// only, as on the published site. A 親本 has neither line, also when the data has them.
@@ -236,6 +244,12 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         card.title
     );
 
+    // The title of the card where a link to it is shared: the title and the authors, as the
+    // published site writes it ("吾輩は猫である (夏目 漱石)", the authors joined by a wide space).
+    let author_names: Vec<&str> = card.authors.iter().map(|a| a.name.as_str()).collect();
+    let og_title = format!("{} ({})", card.title, author_names.join("\u{3000}"));
+    let card_path = site_paths::card_relative_path(card.person_id, card.work_id);
+
     Ok(serde_json::to_value(CardContext {
         page_title: format!("図書カード：{} | 青空文庫", card.title),
         bgcolor,
@@ -260,7 +274,10 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         first_appearance: card.first_appearance.as_deref().unwrap_or(""),
         description: card.description.as_deref().map(nl2br).unwrap_or_default(),
         has_copyright: card.has_copyright(),
-        card_path: site_paths::card_relative_path(card.person_id, card.work_id),
+        og_url: format!("{main_site_url}/{card_path}"),
+        og_title,
+        og_image: format!("{main_site_url}/{OG_IMAGE_PATH}"),
+        card_path,
         read_links,
         bibclasses_text,
         authors: card
@@ -487,6 +504,37 @@ mod tests {
         assert_eq!(has_note(&card), true);
         card.note = None;
         assert_eq!(has_note(&card), false);
+    }
+
+    /// What a shared link to the card shows: its URL on the site, the title with the authors, and
+    /// the logo.
+    #[test]
+    fn the_open_graph_values_are_the_url_the_title_with_the_authors_and_the_logo() {
+        let fixture_path = format!(
+            "{}/tests/fixtures/card_data.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut card: CardData =
+            serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
+        card.work_id = 50768;
+        card.person_id = 50;
+        card.title = "麻を刈る".to_string();
+        let mut second = card.authors[0].clone();
+        card.authors[0].name = "泉 鏡花".to_string();
+        second.name = "泉 鏡太郎".to_string();
+        card.authors.push(second);
+
+        let ctx = build_card_context(&card, "https://www.aozora.gr.jp").unwrap();
+
+        assert_eq!(
+            ctx["og_url"],
+            "https://www.aozora.gr.jp/cards/000050/card50768.html"
+        );
+        assert_eq!(ctx["og_title"], "麻を刈る (泉 鏡花\u{3000}泉 鏡太郎)");
+        assert_eq!(
+            ctx["og_image"],
+            "https://www.aozora.gr.jp/images/top_logo_300x300.png"
+        );
     }
 
     #[test]

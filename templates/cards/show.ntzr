@@ -4,6 +4,12 @@
     <title>{[ page_title ]}</title>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta property="og:type" content="book">
+    <meta property="og:url" content="{[ og_url ]}">
+    <meta property="og:image" content="{[ og_image ]}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:title" content="{[ og_title ]}">
+    <meta name="twitter:card" content="summary">
     <link rel="stylesheet" href="/assets/tailwind.css" />
 <link rel="stylesheet" href="/assets/inter-font.css" />
   </head>
