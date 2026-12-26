@@ -1,6 +1,7 @@
 -- 作業中の作品を、人物ごとにまとめて取り出す (人物ごとの問い合わせを避ける)。
 -- $1: 人物 ID の配列。
 -- $2: 基準日。
+-- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。
 -- 翻訳者、入力者、校正者は、登録順 (work_people.id、work_workers.id) に並べてつなぐ。
 SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle AS "subtitle?",
        kt.name AS "kana_type_name?",
@@ -12,7 +13,7 @@ SELECT DISTINCT wp.person_id, w.id, w.title, w.subtitle AS "subtitle?",
        teihon.title AS "teihon_title?",
        teihon.publisher AS "teihon_publisher?",
        teihon.input_edition AS "teihon_input_edition?",
-       w.sortkey AS "sortkey?", w.subtitle_kana AS "subtitle_kana?"
+       w.sortkey AS "sortkey?", w.title_kana AS "title_kana?", w.subtitle_kana AS "subtitle_kana?"
 FROM works w
 JOIN work_people wp ON wp.work_id = w.id AND wp.person_id = ANY($1)
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
@@ -43,4 +44,4 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) teihon ON true
 WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $2))
-ORDER BY wp.person_id, w.sortkey, w.subtitle_kana, w.id
+ORDER BY wp.person_id, w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id

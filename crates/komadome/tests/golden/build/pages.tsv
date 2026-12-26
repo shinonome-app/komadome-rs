@@ -1,24 +1,32 @@
 cards/000101/card1.html	21390	図書カード：ある朝 | 青空文庫
+cards/000101/card10.html	20214	図書カード：シリーズ | 青空文庫
+cards/000101/card11.html	17468	図書カード：シリーズ | 青空文庫
+cards/000101/card12.html	15526	図書カード：しりいす | 青空文庫
+cards/000101/card13.html	15526	図書カード：シリーズ | 青空文庫
 cards/000101/card2.html	17144	図書カード：作者不明の話 | 青空文庫
 cards/000102/card3.html	15061	図書カード：源氏物語 | 青空文庫
 cards/000102/card9.html	15109	図書カード：並び順のない作品 | 青空文庫
 cards/000103/card7.html	15109	図書カード：100年の孤独 | 青空文庫
 cards/000104/card1.html	21390	図書カード：ある朝 | 青空文庫
+cards/000104/card10.html	20214	図書カード：シリーズ | 青空文庫
+cards/000104/card11.html	17468	図書カード：シリーズ | 青空文庫
 cards/000105/card2.html	17144	図書カード：作者不明の話 | 青空文庫
+cards/000107/card10.html	20214	図書カード：シリーズ | 青空文庫
 index.html	3915	青空文庫
 index_pages/index_all.html	11130	登録全作家インデックス | 青空文庫
 index_pages/index_top.html	37610	総合インデックス | 青空文庫
-index_pages/list_inp101_1.html	6487	作業中 作家別作品一覧：太宰 治 | 青空文庫
-index_pages/list_inp104_1.html	5775	作業中 作家別作品一覧：森 鴎外 | 青空文庫
-index_pages/person101.html	13729	作家別作品リスト：太宰 治 | 青空文庫
+index_pages/list_inp101_1.html	7986	作業中 作家別作品一覧：太宰 治 | 青空文庫
+index_pages/list_inp104_1.html	6564	作業中 作家別作品一覧：森 鴎外 | 青空文庫
+index_pages/list_inp107_1.html	5779	作業中 作家別作品一覧：伊東 六郎 | 青空文庫
+index_pages/person101.html	15961	作家別作品リスト：太宰 治 | 青空文庫
 index_pages/person102.html	11872	作家別作品リスト：紫式部 | 青空文庫
 index_pages/person103.html	11615	作家別作品リスト：100年太郎 | 青空文庫
-index_pages/person104.html	12324	作家別作品リスト：森 鴎外 | 青空文庫
+index_pages/person104.html	13910	作家別作品リスト：森 鴎外 | 青空文庫
 index_pages/person105.html	11771	作家別作品リスト：無名 | 青空文庫
 index_pages/person106.html	11349	作家別作品リスト：伊藤 六郎 | 青空文庫
-index_pages/person107.html	11545	作家別作品リスト：伊東 六郎 | 青空文庫
-index_pages/person_a.html	6594	公開中 作家リスト：あ行 | 青空文庫
-index_pages/person_all.html	23936	公開中 作家リスト：全て | 青空文庫
+index_pages/person107.html	12890	作家別作品リスト：伊東 六郎 | 青空文庫
+index_pages/person_a.html	6785	公開中 作家リスト：あ行 | 青空文庫
+index_pages/person_all.html	23937	公開中 作家リスト：全て | 青空文庫
 index_pages/person_all_a.html	7054	登録全作家 作家リスト：あ行 | 青空文庫
 index_pages/person_all_all.html	22998	登録全作家 作家リスト：全て | 青空文庫
 index_pages/person_all_ha.html	6639	登録全作家 作家リスト：は行 | 青空文庫
@@ -32,8 +40,8 @@ index_pages/person_all_wa.html	5673	登録全作家 作家リスト：わ行 | �
 index_pages/person_all_ya.html	5673	登録全作家 作家リスト：や行 | 青空文庫
 index_pages/person_all_zz.html	4218	登録全作家 作家リスト：行 | 青空文庫
 index_pages/person_ha.html	6593	公開中 作家リスト：は行 | 青空文庫
-index_pages/person_inp_a.html	6634	作業中 作家リスト：あ行 | 青空文庫
-index_pages/person_inp_all.html	22504	作業中 作家リスト：全て | 青空文庫
+index_pages/person_inp_a.html	6825	作業中 作家リスト：あ行 | 青空文庫
+index_pages/person_inp_all.html	22684	作業中 作家リスト：全て | 青空文庫
 index_pages/person_inp_ha.html	6633	作業中 作家リスト：は行 | 青空文庫
 index_pages/person_inp_ka.html	6633	作業中 作家リスト：か行 | 青空文庫
 index_pages/person_inp_ma.html	6821	作業中 作家リスト：ま行 | 青空文庫
@@ -87,7 +95,7 @@ index_pages/sakuhin_inp_no1.html	4847	作業中 作品一覧：の | 青空文�
 index_pages/sakuhin_inp_nu1.html	4847	作業中 作品一覧：ぬ | 青空文庫
 index_pages/sakuhin_inp_o1.html	4847	作業中 作品一覧：お | 青空文庫
 index_pages/sakuhin_inp_ra1.html	4847	作業中 作品一覧：ら | 青空文庫
-index_pages/sakuhin_inp_re1.html	4847	作業中 作品一覧：れ | 青空文庫
+index_pages/sakuhin_inp_re1.html	6754	作業中 作品一覧：れ | 青空文庫
 index_pages/sakuhin_inp_ri1.html	4847	作業中 作品一覧：り | 青空文庫
 index_pages/sakuhin_inp_ro1.html	4847	作業中 作品一覧：ろ | 青空文庫
 index_pages/sakuhin_inp_ru1.html	4847	作業中 作品一覧：る | 青空文庫
@@ -132,7 +140,7 @@ index_pages/sakuhin_ro1.html	4318	公開中 作品一覧：ろ | 青空文庫
 index_pages/sakuhin_ru1.html	4318	公開中 作品一覧：る | 青空文庫
 index_pages/sakuhin_sa1.html	5031	公開中 作品一覧：さ | 青空文庫
 index_pages/sakuhin_se1.html	4318	公開中 作品一覧：せ | 青空文庫
-index_pages/sakuhin_si1.html	4318	公開中 作品一覧：し | 青空文庫
+index_pages/sakuhin_si1.html	7205	公開中 作品一覧：し | 青空文庫
 index_pages/sakuhin_so1.html	4318	公開中 作品一覧：そ | 青空文庫
 index_pages/sakuhin_su1.html	4318	公開中 作品一覧：す | 青空文庫
 index_pages/sakuhin_ta1.html	4318	公開中 作品一覧：た | 青空文庫
@@ -147,7 +155,7 @@ index_pages/sakuhin_ya1.html	4318	公開中 作品一覧：や | 青空文庫
 index_pages/sakuhin_yo1.html	4318	公開中 作品一覧：よ | 青空文庫
 index_pages/sakuhin_yu1.html	4318	公開中 作品一覧：ゆ | 青空文庫
 index_pages/sakuhin_zz1.html	5025	公開中 作品一覧： | 青空文庫
-index_pages/whatsnew1.html	12597	新規公開作品 | 青空文庫
+index_pages/whatsnew1.html	15614	新規公開作品 | 青空文庫
 soramoyou/soramoyou1997.html	1340	そらもよう | 青空文庫
 soramoyou/soramoyou1998.html	1517	そらもよう | 青空文庫
 soramoyou/soramoyou1999.html	1694	そらもよう | 青空文庫

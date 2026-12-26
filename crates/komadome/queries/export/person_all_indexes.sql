@@ -3,6 +3,7 @@
 -- $2: 基準日。
 -- $3: 上のとおり。sortkey が NULL の人物は、どちらでも対象外。
 -- 並びは、公開中の作家リスト (person_indexes.sql) と同じ、読みの順。
+-- (sortkey、姓読み、sortkey2、名読み、姓、名、id)
 SELECT p.id AS "id!",
        CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "name!",
        (SELECT COUNT(DISTINCT w.id)
@@ -25,4 +26,4 @@ SELECT p.id AS "id!",
        p.copyright_flag
 FROM people p
 WHERE CASE WHEN $3::bool THEN p.sortkey LIKE $1 ELSE p.sortkey !~ $1 END
-ORDER BY p.sortkey, p.sortkey2, p.id
+ORDER BY p.sortkey, p.last_name_kana, p.sortkey2, p.first_name_kana, p.last_name, p.first_name, p.id
