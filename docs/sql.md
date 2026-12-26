@@ -79,7 +79,11 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 | 人物の一覧 | `sortkey, last_name_kana, sortkey2, first_name_kana, last_name, first_name, id` | `person_indexes` `person_all_indexes` `wip_person_indexes` |
 | 図書カードの耕作員 | `worker_role_id, worker_id, id` | `cards_work_workers` |
 | 図書カードの底本 | `booktype_id, id` (底本、底本の親本の順) | `cards_original_books` |
+| お知らせ (そらもよう、トップページのトピック) | `published_on DESC, id DESC` (同じ日は、あとから書いたものが先) | `news` `top_topics` `top_latest_news` |
 
+- そらもようの年ごとのページを作るのは 2002 年から (`site_paths::SORAMOYOU_FIRST_GENERATED_YEAR`)。DB のお知らせは 2001 年の
+  途中からしかなく、1997〜2001 年のページは、現行サイトが手で書いたまま置いている静的ファイル。作ると、中身のないページで
+  それを上書きしてしまう。年へのリンクは 1997 年から出す。これらのページは、静的ファイルとして公開サーバーに置く。
 - 底本と関連サイトの備考は、公開する `note` (`original_books.note`、`sites.note`) だけを読む。
   非公開の備考 (`original_book_secrets.memo`、`site_secrets.memo`) は読まない。空白だけの備考は、行を出さない。
   ただし作家ページの関連サイトは、現行サイトと同じく、備考がなくても「備考：」の行を出す。

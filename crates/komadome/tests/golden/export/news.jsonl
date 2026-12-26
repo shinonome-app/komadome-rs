@@ -1,8 +1,3 @@
-{"year":1997,"entries":[]}
-{"year":1998,"entries":[]}
-{"year":1999,"entries":[]}
-{"year":2000,"entries":[]}
-{"year":2001,"entries":[]}
 {"year":2002,"entries":[]}
 {"year":2003,"entries":[]}
 {"year":2004,"entries":[]}
@@ -27,4 +22,4 @@
 {"year":2023,"entries":[]}
 {"year":2024,"entries":[]}
 {"year":2025,"entries":[]}
-{"year":2026,"entries":[{"id":1,"title":"お知らせ一","body":"一行目\n二行目","published_on":"2026-06-01","flag":true},{"id":2,"title":"お知らせ二","body":"本文","published_on":"2026-05-01","flag":false}]}
+{"year":2026,"entries":[{"id":1,"title":"お知らせ一","body":"一行目\n二行目","published_on":"2026-06-01","flag":true},{"id":6,"title":"同じ日の、あとから書いたお知らせ","body":"本文","published_on":"2026-05-01","flag":true},{"id":5,"title":"同じ日のお知らせ","body":"本文","published_on":"2026-05-01","flag":true},{"id":2,"title":"お知らせ二","body":"本文","published_on":"2026-05-01","flag":false}]}

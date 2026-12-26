@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- $1 年の、公開済みのお知らせ (公開日が $2 = 基準日 以前のもの)。\nSELECT id, title, body, published_on, flag\nFROM news_entries\nWHERE extract(year FROM published_on)::int = $1 AND published_on <= $2\nORDER BY published_on DESC, id ASC\n",
+  "query": "-- $1 年の、公開済みのお知らせ (公開日が $2 = 基準日 以前のもの)。\n-- 並びは、現行サイトと同じ: 公開日の新しい順。同じ公開日のものは id の大きい順 (あとから書いたものが先。\n-- 旧システムの「order by opendate desc, id desc」)。\nSELECT id, title, body, published_on, flag\nFROM news_entries\nWHERE extract(year FROM published_on)::int = $1 AND published_on <= $2\nORDER BY published_on DESC, id DESC\n",
   "describe": {
     "columns": [
       {
@@ -73,5 +73,5 @@
       false
     ]
   },
-  "hash": "bd86468336afe28be05692360567a297ba984cfb8def3ee4ca76dd70b7f07ffd"
+  "hash": "d36a6d21049bde6229fe1558f0e8da0d2f218d0eced844958abb001ba67e13f1"
 }

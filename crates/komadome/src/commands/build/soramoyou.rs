@@ -25,7 +25,12 @@ pub fn build_soramoyou_internal(
         return Ok(());
     }
 
-    let all_data: Vec<NewsData> = loader::load_jsonl(&news_path)?;
+    // The pages of the years before SORAMOYOU_FIRST_GENERATED_YEAR are static files: a record of
+    // such a year (from an export made before the years were left out) is not built.
+    let all_data: Vec<NewsData> = loader::load_jsonl::<NewsData>(&news_path)?
+        .into_iter()
+        .filter(|data| data.year >= site_paths::SORAMOYOU_FIRST_GENERATED_YEAR)
+        .collect();
 
     let pb = runner::styled_bar(multi, "soramoyou", "40.blue/white", all_data.len() as u64);
 
