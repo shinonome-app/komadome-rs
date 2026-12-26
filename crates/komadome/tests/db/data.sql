@@ -14,6 +14,10 @@
 --   作品 11 は、最初に登録された著者 (104) と、人物 ID が最小の著者 (101) が違う。最初の著者は 101 で、
 --   図書カードは 101 の下にだけ出る (docs/sql.md)。作品 1, 10 の翻訳者 (104, 107) の下にも出ない。
 --
+-- 関連サイト: 図書カードには、作品のサイトと、作品の人物 (役割を問わない) のサイトを出す (cards_work_sites.sql)。
+--   作品 1 は、自分のサイト 1 (著者 101 のサイトでもある。1 回だけ出す) と、翻訳者 104 のサイト 2。
+--   作品 10 は、自分のサイトがなく、著者 101 のサイト 1 と、翻訳者 104 のサイト 2 (人物のサイトの登録順)。
+--
 -- 名前の登録されていないファイル (作品 10): 名前は、作品 ID と、ファイル種別、圧縮形式の拡張子から決まる
 --   (generator/site_paths.rs の workfile_name)。10.ebk (圧縮なし) と 10_ruby.zip。
 --
@@ -152,3 +156,7 @@ INSERT INTO filetypes (id, name, extension, is_html, is_text, is_rtxt) VALUES
 INSERT INTO workfiles (work_id, filetype_id, compresstype_id, file_encoding_id, charset_id, filesize, filename, url, registered_on, last_updated_on) VALUES
   (10, 3, 2, 1, 1, 2345, NULL, NULL, '2026-01-10', NULL),
   (10, 4, 1, 1, 1, 3456, '', NULL, '2026-01-10', NULL);
+
+-- 翻訳者 (104) の関連サイト。person_sites の登録は、既存の (101, 1) より後。
+INSERT INTO sites (id, name, url) VALUES (2, '鴎外の部屋', 'https://example.com/ogai');
+INSERT INTO person_sites (person_id, site_id) VALUES (104, 2);
