@@ -73,10 +73,8 @@ async fn fetch_all_people(
     kana_char: &str,
     today: time::Date,
 ) -> Result<Vec<PersonRow>> {
-    // Use subqueries for counts to match Rails ordering behavior.
-    // Rails does Person.where(...) without ORDER BY, which returns results
-    // in physical/ctid order. Using a simple SELECT with correlated subqueries
-    // preserves this ordering, unlike GROUP BY which uses hash aggregation.
+    // The people come in reading order (sortkey, sortkey2, id), as on the list of
+    // published authors. The Rails pages (person_all*) order them the same way.
     // "zz" 列はカナ以外 (sortkey が KANA_PATTERN に一致しない = !~)、
     // 通常の列は sortkey が指定文字で始まる (LIKE) ものを集める。
     let (pattern, matches) = if column_chars.is_empty() {
