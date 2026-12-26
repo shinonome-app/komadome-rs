@@ -83,8 +83,10 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 - `subtitle_kana` は、副題のない作品で NULL のものと空文字列のものがある。どちらも、副題のある作品より先に並べる
   (`NULLS FIRST`)。
 - 図書カードに載せる人物は、役割ごとに人物 ID の順 (`cards_work_people`)。先頭の著者が「最初の著者」(次の節) になる。
-- 一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、登録順 (`work_people.id`、`work_workers.id`)。
-  現行サイトは、人物 ID、耕作員 ID の順で、ここは合わせていない。
+- 一覧の 1 つの欄につなぐ名前も、現行サイトと同じ順: 人物 (著者名、著者基本名、翻訳者名等) は人物 ID の順、
+  耕作員 (入力者、校正者) は耕作員 ID の順。CSV (`generate_zip`) も同じ。Rails 版は `Work#author_text` などが持つ。
+- 「翻訳者名等」の欄は、翻訳者だけでなく、著者以外の全員 (校訂者、編者など) を載せる。作業中の一覧では、
+  名前に人物 ID を添える (`田山 花袋(214)`)。「著者基本名」は、著者ごとの基本人物 (`base_people`)。
 - 現行サイトと同じにならない所が 2 つある。読みも副題読みも同じ作品 (同名の作品) は、旧システムでは順が決まって
   いない。また、旧システムの DB は EUC-JP のバイト順で比べるので、全角の記号や数字、長音、漢字が順を決める所は、
   UTF-8 の順と食い違う。
@@ -103,7 +105,7 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 - `export/person_works.sql`
 - `export/whatsnew_card_people.sql`
 - `export/cards_work_people.sql` (役割、人物 ID の順。先頭の著者を `export/cards.rs` が使う)
-- `export/top_authors.sql` (登録順に返し、`export/top.rs` が人物 ID の最小を選ぶ)
+- `export/top_authors.sql` (人物 ID の順に返し、`export/top.rs` が最小を選ぶ)
 - `generate_zip/finished_extended.sql` (CSV に書く図書カードとファイルの URL)
 
 検査だけが先に変わると、検査は通るのにビルドで落ちる。`export/mod.rs` のテスト

@@ -43,13 +43,13 @@ SELECT
     oyahon.arr AS "oyahon_json?",
 
     COALESCE(
-        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
+        (SELECT string_agg(wkr.name, '、' ORDER BY ww.worker_id, ww.id)
          FROM work_workers ww JOIN workers wkr ON wkr.id = ww.worker_id
          WHERE ww.work_id = w.id AND ww.worker_role_id = 1),
         ''
     ) AS "inputer_text?",
     COALESCE(
-        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
+        (SELECT string_agg(wkr.name, '、' ORDER BY ww.worker_id, ww.id)
          FROM work_workers ww JOIN workers wkr ON wkr.id = ww.worker_id
          WHERE ww.work_id = w.id AND ww.worker_role_id = 2),
         ''

@@ -10,7 +10,7 @@ SELECT
     COALESCE(
         (SELECT string_agg(
             CONCAT(COALESCE(p2.last_name, ''), ' ', COALESCE(p2.first_name, '')),
-            '、' ORDER BY wp2.id
+            '、' ORDER BY wp2.person_id, wp2.id
          )
          FROM work_people wp2
          JOIN people p2 ON p2.id = wp2.person_id
@@ -18,14 +18,14 @@ SELECT
         ''
     ) AS "not_author_text?",
     COALESCE(
-        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
+        (SELECT string_agg(wkr.name, '、' ORDER BY ww.worker_id, ww.id)
          FROM work_workers ww
          JOIN workers wkr ON wkr.id = ww.worker_id
          WHERE ww.work_id = w.id AND ww.worker_role_id = 1),
         ''
     ) AS "inputer_text?",
     COALESCE(
-        (SELECT string_agg(wkr.name, '、' ORDER BY ww.id)
+        (SELECT string_agg(wkr.name, '、' ORDER BY ww.worker_id, ww.id)
          FROM work_workers ww
          JOIN workers wkr ON wkr.id = ww.worker_id
          WHERE ww.work_id = w.id AND ww.worker_role_id = 2),

@@ -10,9 +10,8 @@ pagination: []{
 }
 prev_page: scalar?
 works: []{
-  author_id: scalar
-  author_name: scalar
-  base_author_name: scalar
+  author_text: scalar
+  base_author_text: scalar
   id: scalar
   inputer_text: scalar
   kana_type_name: scalar

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT wp.work_id, wp.role_id,\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"person_name!\"\nFROM work_people wp\nJOIN people p ON p.id = wp.person_id\nWHERE wp.work_id = ANY($1)\nORDER BY wp.work_id, wp.role_id, wp.person_id\n",
+  "query": "-- 新規公開作品の一覧に載せる人物。人物 ID の順 (現行サイトと同じ)。著者 (role 1) は著者名の欄に、\n-- それ以外の全員は翻訳者名等の欄につなぐ (export/whatsnew.rs)。\n-- $1: 作品 ID の配列。\nSELECT wp.work_id, wp.role_id,\n       CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS \"person_name!\"\nFROM work_people wp\nJOIN people p ON p.id = wp.person_id\nWHERE wp.work_id = ANY($1)\nORDER BY wp.work_id, wp.person_id, wp.id\n",
   "describe": {
     "columns": [
       {
@@ -43,5 +43,5 @@
       null
     ]
   },
-  "hash": "d4dd082850711e969ce247731fdd0b55f0179466ff8852fd45e514d5f881c2f0"
+  "hash": "e1dcf3c259a2e9f3d3a3c5941939bf58c063b2e8f9dee451014eeb1cad685d16"
 }

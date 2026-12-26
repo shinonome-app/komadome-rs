@@ -19,9 +19,10 @@ pub struct WipWorkIndexItem {
     pub title: String,
     pub subtitle: Option<String>,
     pub kana_type_name: Option<String>,
-    pub author_name: Option<String>,
-    pub author_id: Option<i64>,
-    pub base_author_name: Option<String>,
+    /// The authors, each with the person id ("田山 花袋(214), 田山 録弥(1416)"). `None` without one.
+    pub author_text: Option<String>,
+    /// The base name (基本人物) of each author that has one, with its person id.
+    pub base_author_text: Option<String>,
     #[serde(flatten)]
     pub details: WipWorkDetails,
 }
