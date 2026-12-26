@@ -135,6 +135,20 @@ mod tests {
         validate_contract(&ctx);
     }
 
+    /// The link to a topic, as the default body (templates/top/_body.ntzr) and the seed of the
+    /// editable content write it: the page of the year, and the entry's anchor on that page.
+    #[test]
+    fn a_topic_links_to_its_entry_on_the_page_of_its_year() {
+        let mut data = fixture_data();
+        data.editable_content = Some(
+            "{[#each topics as topic]}/soramoyou/soramoyou{[ topic.year ]}.html#{[ topic.anchor ]}{[/each]}"
+                .to_string(),
+        );
+
+        let html = render_editable_content(&data).unwrap().unwrap();
+        assert_eq!(html, "/soramoyou/soramoyou2024.html#000001");
+    }
+
     #[test]
     fn there_is_no_fragment_when_it_is_missing_or_blank() {
         let mut data = fixture_data();
