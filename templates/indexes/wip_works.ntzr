@@ -90,7 +90,7 @@
             {[ work.subtitle ]}
           </td>
           <td class="bg-white border-double border-2 border-gray-800">{[ work.kana_type_name ]}</td>
-          <td class="bg-white border-double border-2 border-gray-800">{[ work.author_name ]}({[ work.author_id ]})</td>
+          <td class="bg-white border-double border-2 border-gray-800">{[#if work.author_id]}{[ work.author_name ]}({[ work.author_id ]}){[/if]}</td>
           <td class="bg-white border-double border-2 border-gray-800">{[ work.base_author_name ]}</td>
           <td class="bg-white border-double border-2 border-gray-800">{[ work.translator_text ]}</td>
           <td class="bg-white border-double border-2 border-gray-800">{[ work.inputer_text ]}<br>{[ work.proofreader_text ]}</td>
