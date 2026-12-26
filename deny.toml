@@ -1,0 +1,12 @@
+# cargo-deny の設定。使うのは advisories (RustSec の勧告) の検査だけ。
+#
+#   cargo deny check advisories
+#
+# .github/workflows/advisories.yml が、毎日と、依存を変える PR で実行する。
+
+[advisories]
+# 「メンテナンスされていない」の勧告は、間接の依存に付いたものも失敗にする。
+unmaintained = "all"
+# 対応できない勧告は、理由を付けてここに書く。
+#   { id = "RUSTSEC-0000-0000", reason = "..." }
+ignore = []

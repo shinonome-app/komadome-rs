@@ -1,0 +1,33 @@
+name: Advisories
+
+# 依存している crate に RustSec の勧告 (脆弱性、メンテナンスの終了) が出ていないかを調べる。
+# 勧告は、こちらが何も変えなくても増えるので、毎日調べる。設定は deny.toml。
+#
+# 失敗したら、ローカルで `cargo deny check advisories` を実行して、依存を更新するか、
+# 対応できない理由を deny.toml の ignore に書く。
+
+on:
+  schedule:
+    - cron: '47 19 * * *' # 毎日 04:47 JST
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/*/Cargo.toml'
+      - 'deny.toml'
+      - '.github/workflows/advisories.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    name: cargo deny check advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check advisories
