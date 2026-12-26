@@ -1,12 +1,12 @@
-WITH work_order AS (
-    -- 各 work の中で最小の people.sortkey2 を求める。
-    -- Ruby の `Work.eager_load(:people).order(:sortkey, :sortkey2, :id, ...)`
-    -- では unique work の出現位置はその work の lowest sortkey2 行に依存する。
-    SELECT wp.work_id, MIN(p.sortkey2 COLLATE "C") AS first_p_sortkey2
-    FROM work_people wp
-    JOIN people p ON p.id = wp.person_id
-    GROUP BY wp.work_id
-)
+-- 公開中の作品と人物の一覧、拡充版 (CSV zip)。現行サイトの CSV (旧システムの makeinpcsv.php) と同じ行を、
+-- 同じ並びで取り出す。
+-- $1: 基準日。
+--
+-- 行と並びは basic.sql と同じ: 作品と人物 (役割を問わない) の組ごとに 1 行、人物の読み、作品の読みの順。
+-- 分類番号は、最初の分類 (ID の最も小さいもの) を「分類名 分類番号」(「NDC 913」) で出す。
+-- 底本、底本の親本は、それぞれ 2 冊まで、ID の順 (旧システムは順序を決めていない)。
+-- ファイルは、ファイル種別の順 (同じ種別は ID の順) に並べて渡し、どれをテキスト、XHTML/HTML の列に出すかは
+-- 呼び出し側 (finished_extended.rs) が旧システムと同じ手順で選ぶ。
 SELECT
     w.id AS work_id,
     w.title,
@@ -16,7 +16,7 @@ SELECT
     w.subtitle_kana AS "subtitle_kana?",
     w.original_title AS "original_title?",
     w.first_appearance AS "first_appearance?",
-    bc.num AS "bibclasses_num?",
+    bc.label AS "bibclass_label?",
     kt.name AS "kana_type_name?",
     w.copyright_flag AS work_copyright_flag,
     w.started_on AS "started_on?",
@@ -55,33 +55,16 @@ SELECT
         ''
     ) AS "proofreader_text?",
 
-    tf.url AS "text_url?",
-    tf.filename AS "text_filename?",
-    tf.filetype_extension AS "text_filetype_extension?",
-    tf.compresstype_extension AS "text_compresstype_extension?",
-    tf.updated_at AS "text_updated_at?",
-    tf.revision_count AS "text_revision_count?",
-    tf_enc.name AS "text_encoding_name?",
-    tf_chs.name AS "text_charset_name?",
-
-    hf.url AS "html_url?",
-    hf.filename AS "html_filename?",
-    hf.filetype_extension AS "html_filetype_extension?",
-    hf.compresstype_extension AS "html_compresstype_extension?",
-    hf.updated_at AS "html_updated_at?",
-    hf.revision_count AS "html_revision_count?",
-    hf_enc.name AS "html_encoding_name?",
-    hf_chs.name AS "html_charset_name?"
+    files.arr AS "files_json?"
 
 FROM works w
 JOIN work_people wp ON wp.work_id = w.id
 JOIN people p ON p.id = wp.person_id
 JOIN roles r ON r.id = wp.role_id
 LEFT JOIN kana_types kt ON kt.id = w.kana_type_id
-LEFT JOIN work_order wo ON wo.work_id = w.id
 
 LEFT JOIN LATERAL (
-    SELECT num FROM bibclasses WHERE work_id = w.id ORDER BY id LIMIT 1
+    SELECT CONCAT(name, ' ', num) AS label FROM bibclasses WHERE work_id = w.id ORDER BY id LIMIT 1
 ) bc ON TRUE
 
 LEFT JOIN LATERAL (
@@ -100,36 +83,31 @@ LEFT JOIN LATERAL (
         'publisher', publisher,
         'first_pubdate', first_pubdate
     ) ORDER BY id) AS arr
-    FROM original_books WHERE work_id = w.id AND booktype_id <> 1
+    FROM original_books WHERE work_id = w.id AND booktype_id = 2
 ) oyahon ON TRUE
 
 LEFT JOIN LATERAL (
-    SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,
-           wf.file_encoding_id, wf.charset_id,
-           ft.extension AS filetype_extension, ct.extension AS compresstype_extension
-    FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id
-    LEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id
-    WHERE wf.work_id = w.id AND ft.is_text = TRUE
-    ORDER BY wf.id LIMIT 1
-) tf ON TRUE
-LEFT JOIN file_encodings tf_enc ON tf_enc.id = tf.file_encoding_id
-LEFT JOIN charsets tf_chs ON tf_chs.id = tf.charset_id
-
-LEFT JOIN LATERAL (
-    SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,
-           wf.file_encoding_id, wf.charset_id,
-           ft.extension AS filetype_extension, ct.extension AS compresstype_extension
-    FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id
-    LEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id
-    WHERE wf.work_id = w.id AND ft.is_html = TRUE
-    ORDER BY wf.id LIMIT 1
-) hf ON TRUE
-LEFT JOIN file_encodings hf_enc ON hf_enc.id = hf.file_encoding_id
-LEFT JOIN charsets hf_chs ON hf_chs.id = hf.charset_id
+    SELECT json_agg(json_build_object(
+        'url', wf.url,
+        'filename', wf.filename,
+        'filetype_name', ft.name,
+        'filetype_extension', ft.extension,
+        'compresstype_extension', ct.extension,
+        'last_updated_on', wf.last_updated_on,
+        'revision_count', wf.revision_count,
+        'encoding', enc.name,
+        'charset', chs.name
+    ) ORDER BY wf.filetype_id, wf.id) AS arr
+    FROM workfiles wf
+    JOIN filetypes ft ON ft.id = wf.filetype_id
+    JOIN compresstypes ct ON ct.id = wf.compresstype_id
+    LEFT JOIN file_encodings enc ON enc.id = wf.file_encoding_id
+    LEFT JOIN charsets chs ON chs.id = wf.charset_id
+    WHERE wf.work_id = w.id
+) files ON TRUE
 
 WHERE w.work_status_id = 1 AND w.started_on <= $1
--- Ruby: outer SQL は (work.sortkey, people.sortkey2, work.id) で works を並べ、
--- 各 work 内では `work.work_people.each` (= デフォルト has_many = work_people.id 順)。
--- ここでは work の代表 sortkey2 を CTE で先に求めて並べることで挙動を再現する。
--- collation は固定する (basic.sql と同じ理由: DB のロケールで出力順を変えない)。
-ORDER BY w.sortkey COLLATE "C", wo.first_p_sortkey2 COLLATE "C", w.id, wp.id
+ORDER BY COALESCE(p.sortkey, '') COLLATE "C", COALESCE(p.last_name_kana, '') COLLATE "C",
+         COALESCE(p.sortkey2, '') COLLATE "C", COALESCE(p.first_name_kana, '') COLLATE "C",
+         COALESCE(w.sortkey, '') COLLATE "C", COALESCE(w.subtitle_kana, '') COLLATE "C",
+         w.id, wp.id

@@ -1,8 +1,11 @@
 //! `list_person_all_extended.zip` / `list_person_all_extended_utf8.zip` の生成。
 //!
-//! Ruby `CsvCreator#write_extended` (csv_creator.rb:111-186) と同じ 55 列の構成を再現する。
-//! 公開作品 (`work_status_id = 1 AND started_on <= today`) を `(work, work_person)` 単位で展開
-//! (同じ人物でも別 role なら 2 行)。
+//! 現行サイト (www.aozora.gr.jp) の CSV と同じ書き方にする。その CSV を作っている旧システム
+//! (makeinpcsv.php) の規則:
+//!   - 行は、公開中の作品と、その作品に関わる人物 (役割を問わない) の組ごと。人物の読み、作品の読みの順。
+//!   - 55 列。公開日と最終更新日だけは引用符で囲まず、ほかの列は空でも囲む。
+//!   - 作品 ID、人物 ID は 6 桁にゼロで埋める。
+//!   - テキストと XHTML/HTML のファイルは、ファイル種別の順に見て選ぶ ([`pick_files`])。
 
 use anyhow::Result;
 use serde_json::Value;
@@ -10,7 +13,7 @@ use sqlx::PgPool;
 use std::path::Path;
 use time::{Date, PrimitiveDateTime};
 
-use super::{headers, make_csv_writer, write_header, write_pair};
+use super::{Field, headers, id6, push_line, write_header, write_pair};
 use crate::generator::site_paths;
 
 /// 図書カード URL は本番 aozora.gr.jp で固定 (Ruby `Work#card_url` 参照)。
@@ -26,7 +29,7 @@ struct Row {
     subtitle_kana: Option<String>,
     original_title: Option<String>,
     first_appearance: Option<String>,
-    bibclasses_num: Option<String>,
+    bibclass_label: Option<String>,
     kana_type_name: Option<String>,
     work_copyright_flag: bool,
     started_on: Option<Date>,
@@ -54,23 +57,7 @@ struct Row {
     inputer_text: Option<String>,
     proofreader_text: Option<String>,
 
-    text_url: Option<String>,
-    text_filename: Option<String>,
-    text_filetype_extension: Option<String>,
-    text_compresstype_extension: Option<String>,
-    text_updated_at: Option<PrimitiveDateTime>,
-    text_revision_count: Option<i32>,
-    text_encoding_name: Option<String>,
-    text_charset_name: Option<String>,
-
-    html_url: Option<String>,
-    html_filename: Option<String>,
-    html_filetype_extension: Option<String>,
-    html_compresstype_extension: Option<String>,
-    html_updated_at: Option<PrimitiveDateTime>,
-    html_revision_count: Option<i32>,
-    html_encoding_name: Option<String>,
-    html_charset_name: Option<String>,
+    files_json: Option<Value>,
 }
 
 pub async fn generate(
@@ -89,31 +76,25 @@ pub async fn generate(
 
     let mut buf = Vec::with_capacity(rows.len() * 1000);
     write_header(&mut buf, headers::FINISHED_EXTENDED)?;
-    {
-        let mut w = make_csv_writer(&mut buf);
-        for r in &rows {
-            write_row(&mut w, r, main_site_url)?;
-        }
-        w.flush()?;
+    for r in &rows {
+        write_row(&mut buf, r, main_site_url);
     }
 
-    write_pair(zip_dir, "list_person_all_extended", &buf)?;
+    write_pair(zip_dir, "list_person_all_extended", &buf, today)?;
     Ok(())
 }
 
-fn write_row(w: &mut csv::Writer<&mut Vec<u8>>, r: &Row, main_site_url: &str) -> Result<()> {
-    let work_copyright = if r.work_copyright_flag {
-        "あり"
-    } else {
-        "なし"
-    };
-    let person_copyright = if r.person_copyright_flag {
-        "あり"
-    } else {
-        "なし"
-    };
+/// NULL の列は、空の値として書く。
+fn q(value: &Option<String>) -> &str {
+    value.as_deref().unwrap_or("")
+}
 
-    let work_id = r.work_id.to_string();
+fn flag(value: bool) -> &'static str {
+    if value { "あり" } else { "なし" }
+}
+
+fn write_row(buf: &mut Vec<u8>, r: &Row, main_site_url: &str) {
+    let work_id = id6(r.work_id);
     let started_on = r.started_on.map(crate::dates::iso).unwrap_or_default();
     // Rails 設定が `default_timezone = :local`、`time_zone = 'Asia/Tokyo'` のため、
     // TIMESTAMP カラムは JST で保存・読み出される。PrimitiveDateTime をそのまま整形すれば JST。
@@ -130,129 +111,102 @@ fn write_row(w: &mut csv::Writer<&mut Vec<u8>>, r: &Row, main_site_url: &str) ->
             )
         })
         .unwrap_or_default();
-
-    let person_id = r.person_id.to_string();
-    let born_on = r.born_on.as_deref().unwrap_or("");
-    let died_on = r.died_on.as_deref().unwrap_or("");
+    let person_id = id6(r.person_id);
 
     let teihon = r.teihon_json.as_ref().and_then(|v| v.as_array());
     let oyahon = r.oyahon_json.as_ref().and_then(|v| v.as_array());
-
-    // 底本/親本は最大2冊ぶんを列展開する。idx 違いの取り出しを値オブジェクトに集約。
+    // 底本/親本は最大2冊ぶんを列展開する。
     // (親本には input_edition/proof_edition がなく、その2フィールドは空のまま使わない)
     let teihon0 = BookCols::from_json(teihon, 0);
     let teihon1 = BookCols::from_json(teihon, 1);
     let oyahon0 = BookCols::from_json(oyahon, 0);
     let oyahon1 = BookCols::from_json(oyahon, 1);
 
-    // A file registered long ago has no name stored; it is published under the name the
-    // site derives for it (site_paths::workfile_name), as on the card.
-    let text_filename = site_paths::workfile_name(
-        r.work_id,
-        r.text_filename.as_deref(),
-        r.text_filetype_extension.as_deref(),
-        r.text_compresstype_extension.as_deref(),
-    );
-    let html_filename = site_paths::workfile_name(
-        r.work_id,
-        r.html_filename.as_deref(),
-        r.html_filetype_extension.as_deref(),
-        r.html_compresstype_extension.as_deref(),
-    );
-    // text/html ファイルのダウンロード URL を Workfile#download_url と同形式で構築する。
-    let text_dl_url = build_download_url(
-        r.text_url.as_deref(),
-        text_filename.as_deref(),
-        r.first_author_id,
-        main_site_url,
-    );
-    let html_dl_url = build_download_url(
-        r.html_url.as_deref(),
-        html_filename.as_deref(),
-        r.first_author_id,
-        main_site_url,
-    );
-
-    // Ruby の `text_file&.updated_at` は Rails の Time オブジェクトをそのまま CSV に書く。
-    // CSV 出力時の `to_s` は `2024-12-01 12:34:56 +0900` 形式 (JST)。
-    // shinonome は `default_timezone = :local` で TIMESTAMP を JST 保存するため変換不要。
-    let text_updated_at = format_workfile_timestamp(r.text_updated_at);
-    let html_updated_at = format_workfile_timestamp(r.html_updated_at);
-    let text_revision = r
-        .text_revision_count
-        .map(|n| n.to_string())
+    let files: Vec<FileCols> = r
+        .files_json
+        .as_ref()
+        .and_then(|v| v.as_array())
+        .map(|files| {
+            files
+                .iter()
+                .map(|f| FileCols::from_json(f, r.work_id, r.first_author_id, main_site_url))
+                .collect()
+        })
         .unwrap_or_default();
-    let html_revision = r
-        .html_revision_count
-        .map(|n| n.to_string())
-        .unwrap_or_default();
+    let (text, html) = pick_files(&files);
+    let empty = FileCols::default();
+    let text = text.unwrap_or(&empty);
+    let html = html.unwrap_or(&empty);
 
-    w.write_record([
-        // 作品 (1-14)
-        work_id.as_str(),
-        r.title.as_str(),
-        r.title_kana.as_deref().unwrap_or(""),
-        r.work_sortkey.as_deref().unwrap_or(""),
-        r.subtitle.as_deref().unwrap_or(""),
-        r.subtitle_kana.as_deref().unwrap_or(""),
-        r.original_title.as_deref().unwrap_or(""),
-        r.first_appearance.as_deref().unwrap_or(""),
-        r.bibclasses_num.as_deref().unwrap_or(""),
-        r.kana_type_name.as_deref().unwrap_or(""),
-        work_copyright,
-        started_on.as_str(),
-        work_updated_at.as_str(),
-        card_url.as_str(),
-        // 人物 (15-23)
-        person_id.as_str(),
-        r.last_name.as_deref().unwrap_or(""),
-        r.first_name.as_deref().unwrap_or(""),
-        r.last_name_kana.as_deref().unwrap_or(""),
-        r.first_name_kana.as_deref().unwrap_or(""),
-        r.person_sortkey.as_deref().unwrap_or(""),
-        r.person_sortkey2.as_deref().unwrap_or(""),
-        r.last_name_en.as_deref().unwrap_or(""),
-        r.first_name_en.as_deref().unwrap_or(""),
-        // 役割等 (24-27)
-        r.role_name.as_deref().unwrap_or(""),
-        born_on,
-        died_on,
-        person_copyright,
-        // 底本1 + 親本1 (28-35)
-        teihon0.title.as_str(),
-        teihon0.publisher.as_str(),
-        teihon0.first_pubdate.as_str(),
-        teihon0.input_edition.as_str(),
-        teihon0.proof_edition.as_str(),
-        oyahon0.title.as_str(),
-        oyahon0.publisher.as_str(),
-        oyahon0.first_pubdate.as_str(),
-        // 底本2 + 親本2 (36-43)
-        teihon1.title.as_str(),
-        teihon1.publisher.as_str(),
-        teihon1.first_pubdate.as_str(),
-        teihon1.input_edition.as_str(),
-        teihon1.proof_edition.as_str(),
-        oyahon1.title.as_str(),
-        oyahon1.publisher.as_str(),
-        oyahon1.first_pubdate.as_str(),
-        // 入力者・校正者 (44-45)
-        r.inputer_text.as_deref().unwrap_or(""),
-        r.proofreader_text.as_deref().unwrap_or(""),
-        // テキストファイル (46-50)
-        text_dl_url.as_str(),
-        text_updated_at.as_str(),
-        r.text_encoding_name.as_deref().unwrap_or(""),
-        r.text_charset_name.as_deref().unwrap_or(""),
-        text_revision.as_str(),
-        // HTMLファイル (51-55)
-        html_dl_url.as_str(),
-        html_updated_at.as_str(),
-        r.html_encoding_name.as_deref().unwrap_or(""),
-        r.html_charset_name.as_deref().unwrap_or(""),
-        html_revision.as_str(),
-    ])?;
-    Ok(())
+    use Field::{Bare, Quoted};
+    push_line(
+        buf,
+        &[
+            // 作品 (1-14)
+            Quoted(&work_id),
+            Quoted(&r.title),
+            Quoted(q(&r.title_kana)),
+            Quoted(q(&r.work_sortkey)),
+            Quoted(q(&r.subtitle)),
+            Quoted(q(&r.subtitle_kana)),
+            Quoted(q(&r.original_title)),
+            Quoted(q(&r.first_appearance)),
+            Quoted(q(&r.bibclass_label)),
+            Quoted(q(&r.kana_type_name)),
+            Quoted(flag(r.work_copyright_flag)),
+            Bare(&started_on),
+            Bare(&work_updated_at),
+            Quoted(&card_url),
+            // 人物 (15-23)
+            Quoted(&person_id),
+            Quoted(q(&r.last_name)),
+            Quoted(q(&r.first_name)),
+            Quoted(q(&r.last_name_kana)),
+            Quoted(q(&r.first_name_kana)),
+            Quoted(q(&r.person_sortkey)),
+            Quoted(q(&r.person_sortkey2)),
+            Quoted(q(&r.last_name_en)),
+            Quoted(q(&r.first_name_en)),
+            // 役割等 (24-27)
+            Quoted(q(&r.role_name)),
+            Quoted(q(&r.born_on)),
+            Quoted(q(&r.died_on)),
+            Quoted(flag(r.person_copyright_flag)),
+            // 底本1 + 親本1 (28-35)
+            Quoted(&teihon0.title),
+            Quoted(&teihon0.publisher),
+            Quoted(&teihon0.first_pubdate),
+            Quoted(&teihon0.input_edition),
+            Quoted(&teihon0.proof_edition),
+            Quoted(&oyahon0.title),
+            Quoted(&oyahon0.publisher),
+            Quoted(&oyahon0.first_pubdate),
+            // 底本2 + 親本2 (36-43)
+            Quoted(&teihon1.title),
+            Quoted(&teihon1.publisher),
+            Quoted(&teihon1.first_pubdate),
+            Quoted(&teihon1.input_edition),
+            Quoted(&teihon1.proof_edition),
+            Quoted(&oyahon1.title),
+            Quoted(&oyahon1.publisher),
+            Quoted(&oyahon1.first_pubdate),
+            // 入力者・校正者 (44-45)
+            Quoted(q(&r.inputer_text)),
+            Quoted(q(&r.proofreader_text)),
+            // テキストファイル (46-50)
+            Quoted(&text.url),
+            Quoted(&text.last_updated_on),
+            Quoted(&text.encoding),
+            Quoted(&text.charset),
+            Quoted(&text.revision_count),
+            // XHTML/HTMLファイル (51-55)
+            Quoted(&html.url),
+            Quoted(&html.last_updated_on),
+            Quoted(&html.encoding),
+            Quoted(&html.charset),
+            Quoted(&html.revision_count),
+        ],
+    );
 }
 
 /// 底本/親本1冊ぶんの CSV 列。json_agg 配列の `idx` 番目要素から取り出す。
@@ -267,23 +221,106 @@ struct BookCols {
 
 impl BookCols {
     fn from_json(arr: Option<&Vec<Value>>, idx: usize) -> Self {
+        let book = arr.and_then(|a| a.get(idx));
         BookCols {
-            title: json_str(arr, idx, "title"),
-            publisher: json_str(arr, idx, "publisher"),
-            first_pubdate: json_str(arr, idx, "first_pubdate"),
-            input_edition: json_str(arr, idx, "input_edition"),
-            proof_edition: json_str(arr, idx, "proof_edition"),
+            title: json_str(book, "title"),
+            publisher: json_str(book, "publisher"),
+            first_pubdate: json_str(book, "first_pubdate"),
+            input_edition: json_str(book, "input_edition"),
+            proof_edition: json_str(book, "proof_edition"),
         }
     }
 }
 
-/// JSON array の `idx` 番目要素から文字列フィールドを取り出す。なければ空文字。
-fn json_str(arr: Option<&Vec<Value>>, idx: usize, key: &str) -> String {
-    arr.and_then(|a| a.get(idx))
+/// JSON の値から文字列フィールドを取り出す。なければ空文字。
+fn json_str(value: Option<&Value>, key: &str) -> String {
+    value
         .and_then(|v| v.get(key))
         .and_then(|v| v.as_str())
         .map(String::from)
         .unwrap_or_default()
+}
+
+/// ファイル 1 つぶんの CSV 列と、選ぶのに使うファイル種別の名前。
+#[derive(Default)]
+struct FileCols {
+    filetype_name: String,
+    url: String,
+    last_updated_on: String,
+    encoding: String,
+    charset: String,
+    revision_count: String,
+}
+
+impl FileCols {
+    fn from_json(
+        file: &Value,
+        work_id: i64,
+        first_author_id: Option<i64>,
+        main_site_url: &str,
+    ) -> Self {
+        let file = Some(file);
+        let text = |key: &str| {
+            file.and_then(|f| f.get(key))
+                .and_then(|v| v.as_str())
+                .filter(|s| !s.is_empty())
+        };
+        // A file registered long ago has no name stored; it is published under the name the
+        // site derives for it (site_paths::workfile_name), as on the card.
+        let filename = site_paths::workfile_name(
+            work_id,
+            text("filename"),
+            text("filetype_extension"),
+            text("compresstype_extension"),
+        );
+        FileCols {
+            filetype_name: json_str(file, "filetype_name"),
+            url: build_download_url(
+                text("url"),
+                filename.as_deref(),
+                first_author_id,
+                main_site_url,
+            ),
+            last_updated_on: json_str(file, "last_updated_on"),
+            encoding: json_str(file, "encoding"),
+            charset: json_str(file, "charset"),
+            revision_count: file
+                .and_then(|f| f.get("revision_count"))
+                .and_then(|v| v.as_i64())
+                .map(|n| n.to_string())
+                .unwrap_or_default(),
+        }
+    }
+}
+
+/// テキストの列と、XHTML/HTML の列に出すファイルを選ぶ。旧システムと同じ手順:
+/// ファイル種別の順に見ていき、
+///   - 種別の名前に「テキスト」を含む最初のファイルを、テキストの列に出す。
+///   - XHTML/HTML の列には、最初の「XHTML」のファイルを出す。それより前にある「HTML」のファイルは、
+///     XHTML が見つかるまでの仮のもので、あとの HTML、XHTML に置き換わる。
+///
+/// 2 つ目以降のテキストのファイルは、HTML の候補としても扱わない。両方が決まったら、そこでやめる。
+fn pick_files(files: &[FileCols]) -> (Option<&FileCols>, Option<&FileCols>) {
+    let mut text = None;
+    let mut html = None;
+    let mut html_is_xhtml = false;
+    for file in files {
+        if text.is_some() && html_is_xhtml {
+            break;
+        }
+        let name = file.filetype_name.as_str();
+        if name.contains("テキスト") && text.is_none() {
+            text = Some(file);
+        } else if html_is_xhtml {
+            // XHTML が決まったあとは、XHTML/HTML の列を変えない
+        } else if name.contains("XHTML") {
+            html = Some(file);
+            html_is_xhtml = true;
+        } else if name.contains("HTML") {
+            html = Some(file);
+        }
+    }
+    (text, html)
 }
 
 /// Workfile#download_url の Rust 版。url が空でなければ url、なければ
@@ -307,12 +344,56 @@ fn build_download_url(
     }
 }
 
-/// Workfile.updated_at を Ruby の `Time#to_s` (Asia/Tokyo) と同じ
-/// `YYYY-MM-DD HH:MM:SS +0900` 形式で書き出す。
-///
-/// shinonome は `default_timezone = :local` で TIMESTAMP を JST のまま保存しているため、
-/// 読み出した PrimitiveDateTime をそのまま整形すれば JST になる。
-fn format_workfile_timestamp(ts: Option<PrimitiveDateTime>) -> String {
-    let Some(ts) = ts else { return String::new() };
-    format!("{} +0900", crate::dates::iso_seconds(ts))
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(filetype_name: &str, url: &str) -> FileCols {
+        FileCols {
+            filetype_name: filetype_name.to_string(),
+            url: url.to_string(),
+            ..FileCols::default()
+        }
+    }
+
+    fn picked(files: &[FileCols]) -> (&str, &str) {
+        let (text, html) = pick_files(files);
+        (
+            text.map_or("", |f| f.url.as_str()),
+            html.map_or("", |f| f.url.as_str()),
+        )
+    }
+
+    #[test]
+    fn the_first_text_file_and_the_first_xhtml_file_are_picked() {
+        let files = [
+            file("テキストファイル(ルビあり)", "ruby.zip"),
+            file("テキストファイル(ルビなし)", "txt.zip"),
+            file("HTMLファイル", "old.html"),
+            file("エキスパンドブックファイル", "a.ebk"),
+            file("XHTMLファイル", "new.html"),
+        ];
+        assert_eq!(picked(&files), ("ruby.zip", "new.html"));
+    }
+
+    #[test]
+    fn an_html_file_is_shown_when_there_is_no_xhtml_file() {
+        let files = [
+            file("テキストファイル(ルビなし)", "txt.zip"),
+            file("HTMLファイル", "first.html"),
+            file("HTMLファイル", "second.html"),
+        ];
+        // a later HTML file replaces an earlier one, as in the old system
+        assert_eq!(picked(&files), ("txt.zip", "second.html"));
+    }
+
+    #[test]
+    fn a_file_of_another_kind_is_in_neither_column() {
+        let files = [
+            file("入力完了ファイル", "done.zip"),
+            file("PDFファイル", "a.pdf"),
+        ];
+        assert_eq!(picked(&files), ("", ""));
+        assert_eq!(picked(&[]), ("", ""));
+    }
 }

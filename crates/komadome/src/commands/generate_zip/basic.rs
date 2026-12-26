@@ -1,15 +1,20 @@
 //! 基本版 CSV (`list_inp_person_all*.zip` / `list_person_all*.zip`) の生成。
 //!
-//! 未公開作品版 (Ruby `CsvCreator#write_inp`, csv_creator.rb:36-71) と
-//! 公開作品版 (Ruby `CsvCreator#write_finished`, csv_creator.rb:73-109) は
-//! 「対象作品の絞り込み条件」と「校正に使用した版」列の有無以外は同一なので、
-//! [`BasicKind`] で切り替える単一実装に統合している。
+//! 現行サイト (www.aozora.gr.jp) の CSV と同じ書き方にする。その CSV を作っている旧システム
+//! (makeinpcsv.php) の規則:
+//!   - 行は、作品と、その作品に関わる人物 (役割を問わない) の組ごと。人物の読み、作品の読みの順。
+//!   - 人物 ID、作品 ID は 6 桁にゼロで埋め、引用符で囲まない。仮名遣い種別、状態、状態の開始日も囲まない。
+//!   - 名前、作品名、底本の列は、空でも引用符で囲む。
+//!   - 作品名は、副題があれば「作品名 副題」。
+//!
+//! 未公開作品版と公開作品版は、対象の作品と「校正に使用した版」列の有無だけが違うので、
+//! [`BasicKind`] で切り替える。
 
 use anyhow::Result;
 use sqlx::PgPool;
 use std::path::Path;
 
-use super::{headers, make_csv_writer, write_header, write_pair};
+use super::{Field, headers, id6, push_line, write_header, write_pair};
 
 /// 基本版 CSV の種別。未公開作品 (inp) と公開作品 (finished) の差分を表す。
 #[derive(Clone, Copy)]
@@ -58,6 +63,7 @@ struct Row {
     person_name: String,
     work_id: i64,
     work_title: String,
+    work_subtitle: Option<String>,
     kana_type_name: Option<String>,
     not_author_text: Option<String>,
     inputer_text: Option<String>,
@@ -94,35 +100,38 @@ pub async fn generate(
     let include_proof = kind.include_proof_edition();
     let mut buf = Vec::with_capacity(rows.len() * 200);
     write_header(&mut buf, kind.header())?;
-    {
-        let mut w = make_csv_writer(&mut buf);
-        for r in &rows {
-            let person_id = r.person_id.to_string();
-            let work_id = r.work_id.to_string();
-            let started_on = r.started_on.map(|d| d.to_string()).unwrap_or_default();
-            let mut record = vec![
-                person_id.as_str(),
-                r.person_name.as_str(),
-                work_id.as_str(),
-                r.work_title.as_str(),
-                r.kana_type_name.as_deref().unwrap_or(""),
-                r.not_author_text.as_deref().unwrap_or(""),
-                r.inputer_text.as_deref().unwrap_or(""),
-                r.proofreader_text.as_deref().unwrap_or(""),
-                r.work_status_name.as_deref().unwrap_or(""),
-                started_on.as_str(),
-                r.teihon_title.as_deref().unwrap_or(""),
-                r.teihon_publisher.as_deref().unwrap_or(""),
-                r.teihon_input_edition.as_deref().unwrap_or(""),
-            ];
-            if include_proof {
-                record.push(r.teihon_proof_edition.as_deref().unwrap_or(""));
-            }
-            w.write_record(&record)?;
+    for r in &rows {
+        let person_id = id6(r.person_id);
+        let work_id = id6(r.work_id);
+        // 副題があれば「作品名 副題」
+        let title = match r.work_subtitle.as_deref() {
+            Some(subtitle) if !subtitle.is_empty() => format!("{} {subtitle}", r.work_title),
+            _ => r.work_title.clone(),
+        };
+        let started_on = r.started_on.map(crate::dates::iso).unwrap_or_default();
+        let mut record = vec![
+            Field::Bare(&person_id),
+            Field::Quoted(&r.person_name),
+            Field::Bare(&work_id),
+            Field::Quoted(&title),
+            Field::Bare(r.kana_type_name.as_deref().unwrap_or("")),
+            Field::Quoted(r.not_author_text.as_deref().unwrap_or("")),
+            Field::Quoted(r.inputer_text.as_deref().unwrap_or("")),
+            Field::Quoted(r.proofreader_text.as_deref().unwrap_or("")),
+            Field::Bare(r.work_status_name.as_deref().unwrap_or("")),
+            Field::Bare(&started_on),
+            Field::Quoted(r.teihon_title.as_deref().unwrap_or("")),
+            Field::Quoted(r.teihon_publisher.as_deref().unwrap_or("")),
+            Field::Quoted(r.teihon_input_edition.as_deref().unwrap_or("")),
+        ];
+        if include_proof {
+            record.push(Field::Quoted(
+                r.teihon_proof_edition.as_deref().unwrap_or(""),
+            ));
         }
-        w.flush()?;
+        push_line(&mut buf, &record);
     }
 
-    write_pair(zip_dir, kind.base_name(), &buf)?;
+    write_pair(zip_dir, kind.base_name(), &buf, today)?;
     Ok(())
 }

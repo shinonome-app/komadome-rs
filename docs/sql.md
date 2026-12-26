@@ -79,6 +79,7 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 | 人物の一覧 | `sortkey, last_name_kana, sortkey2, first_name_kana, last_name, first_name, id` | `person_indexes` `person_all_indexes` `wip_person_indexes` |
 | 図書カードの耕作員 | `worker_role_id, worker_id, id` | `cards_work_workers` |
 | 図書カードの底本 | `booktype_id, id` (底本、底本の親本の順) | `cards_original_books` |
+| CSV (作品と人物の一覧) | `people.sortkey, last_name_kana, sortkey2, first_name_kana, works.sortkey, subtitle_kana, works.id, work_people.id` (人物の読み、作品の読みの順。NULL は空文字列として先) | `generate_zip/basic` `generate_zip/finished_extended` |
 | お知らせ (そらもよう、トップページのトピック) | `published_on DESC, id DESC` (同じ日は、あとから書いたものが先) | `news` `top_topics` `top_latest_news` |
 
 - そらもようの年ごとのページを作るのは 2002 年から (`site_paths::SORAMOYOU_FIRST_GENERATED_YEAR`)。DB のお知らせは 2001 年の

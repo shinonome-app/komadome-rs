@@ -4,8 +4,8 @@
 //! `DATE` column as. The exported data and the CSV files hold dates as `YYYY-MM-DD` text, and
 //! the functions here are how that text is read and written, so that every caller agrees.
 
+use time::Date;
 use time::macros::format_description;
-use time::{Date, PrimitiveDateTime};
 
 /// Reads `YYYY-MM-DD`. Space around the date is ignored, and a month or day of one digit
 /// (`2026-6-5`) is read too.
@@ -24,17 +24,6 @@ pub fn iso(date: Date) -> String {
 /// `YYYY.MM.DD`, as the pages show a date.
 pub fn dotted(date: Date) -> String {
     separated(date, '.')
-}
-
-/// `YYYY-MM-DD HH:MM:SS`.
-pub fn iso_seconds(at: PrimitiveDateTime) -> String {
-    format!(
-        "{} {:02}:{:02}:{:02}",
-        iso(at.date()),
-        at.hour(),
-        at.minute(),
-        at.second()
-    )
 }
 
 /// The month as a number, 1 to 12. (`Date::month` is a name: printed, it is `June`, not `6`.)
@@ -100,12 +89,6 @@ mod tests {
         ] {
             assert!(parse(text).is_err(), "{text:?} was read as a date");
         }
-    }
-
-    #[test]
-    fn a_time_of_day_is_written_with_two_digits_each() {
-        let at = PrimitiveDateTime::new(ymd(2026, 1, 2), time::macros::time!(3:04:05));
-        assert_eq!(iso_seconds(at), "2026-01-02 03:04:05");
     }
 
     /// The test harness runs tests on several threads, which is where reading the system's
