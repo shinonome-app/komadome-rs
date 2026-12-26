@@ -21,6 +21,7 @@ on:
       - 'templates/**'
       - 'contracts/**'
       - 'scripts/compare_builds.rb'
+      - '.github/workflows/parity.yml'
       # 依存の更新（natsuzora など）も出力を変えうる。
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -29,6 +30,12 @@ env:
   DATE: ${{ inputs.date || '' }}
   SKIP_TEST_DATABASE: 'true'
   SQLX_OFFLINE: 'true'
+  # サイトの URL (図書カードの OGP、「いますぐ読む」のリンクに入る)。両方の版に同じ値を渡す。
+  # Rails 版 (komadome) は MAIN_SITE_URL を .env から読むが、.env は git 管理外で、CI にはない
+  # (未設定だと URL が相対になり、図書カードがすべて食い違う)。komadome-rs は config/komadome.toml の
+  # 値を KOMADOME_MAIN_SITE_URL で上書きする。
+  MAIN_SITE_URL: 'https://www.aozora.gr.jp'
+  KOMADOME_MAIN_SITE_URL: 'https://www.aozora.gr.jp'
 
 jobs:
   parity-fixture:
