@@ -16,7 +16,7 @@ SELECT p.id AS "id!",
         FROM work_people wp
         JOIN works w ON w.id = wp.work_id
         WHERE wp.person_id = p.id
-          AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $2))
+          AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $2))
        ) AS "unpublished_count!",
        (SELECT COUNT(DISTINCT w.id)
         FROM work_people wp

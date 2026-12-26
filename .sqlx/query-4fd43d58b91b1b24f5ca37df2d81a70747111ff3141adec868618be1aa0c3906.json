@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- 作家ページに載せる作品。公開済みか、作業中かを、$3 で選ぶ。\n--\n-- $1: 人物 ID の配列。\n-- $2: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\n--     作業中 = 作業中のステータス (3〜11)、または公開日がこの日より後の公開済み。\n-- $3: true なら公開済みの作品、false なら作業中の作品。\n-- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。\nSELECT wp.person_id, w.id AS work_id, w.title, w.title_kana AS \"title_kana?\", w.subtitle AS \"subtitle?\",\n       w.sortkey AS \"sortkey?\", w.subtitle_kana AS \"subtitle_kana?\",\n       r.name AS \"role_name?\", wp.role_id,\n       kt.name AS \"kana_type_name?\",\n       (SELECT wp2.person_id FROM work_people wp2\n        WHERE wp2.work_id = w.id AND wp2.role_id = 1\n        ORDER BY wp2.id LIMIT 1) AS \"card_person_id?\"\nFROM work_people wp\nJOIN works w ON w.id = wp.work_id\nLEFT JOIN roles r ON r.id = wp.role_id\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nWHERE wp.person_id = ANY($1)\n  AND (($3::bool AND w.work_status_id = 1 AND w.started_on <= $2)\n    OR (NOT $3::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11)\n                          OR (w.work_status_id = 1 AND w.started_on > $2))))\nORDER BY wp.person_id, w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id\n",
+  "query": "-- 作家ページに載せる作品。公開済みか、作業中かを、$3 で選ぶ。\n--\n-- $1: 人物 ID の配列。\n-- $2: 基準日。公開済み = work_status_id が 1 で、公開日がこの日以前。\n--     作業中 = 作業中のステータス (3〜15。12 は入力取り消し)、または公開日がこの日より後の公開済み。\n-- $3: true なら公開済みの作品、false なら作業中の作品。\n-- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。\nSELECT wp.person_id, w.id AS work_id, w.title, w.title_kana AS \"title_kana?\", w.subtitle AS \"subtitle?\",\n       w.sortkey AS \"sortkey?\", w.subtitle_kana AS \"subtitle_kana?\",\n       r.name AS \"role_name?\", wp.role_id,\n       kt.name AS \"kana_type_name?\",\n       (SELECT wp2.person_id FROM work_people wp2\n        WHERE wp2.work_id = w.id AND wp2.role_id = 1\n        ORDER BY wp2.id LIMIT 1) AS \"card_person_id?\"\nFROM work_people wp\nJOIN works w ON w.id = wp.work_id\nLEFT JOIN roles r ON r.id = wp.role_id\nLEFT JOIN kana_types kt ON kt.id = w.kana_type_id\nWHERE wp.person_id = ANY($1)\n  AND (($3::bool AND w.work_status_id = 1 AND w.started_on <= $2)\n    OR (NOT $3::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15)\n                          OR (w.work_status_id = 1 AND w.started_on > $2))))\nORDER BY wp.person_id, w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id\n",
   "describe": {
     "columns": [
       {
@@ -141,5 +141,5 @@
       null
     ]
   },
-  "hash": "9dca27c05dde259f41f97cd647b5889ea884c1ae7fa7efd5c79e591c264d947e"
+  "hash": "4fd43d58b91b1b24f5ca37df2d81a70747111ff3141adec868618be1aa0c3906"
 }

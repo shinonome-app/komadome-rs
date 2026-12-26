@@ -43,5 +43,5 @@ LEFT JOIN LATERAL (
     ORDER BY ob.id
     LIMIT 1
 ) teihon ON true
-WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $2))
+WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $2))
 ORDER BY wp.person_id, w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id
