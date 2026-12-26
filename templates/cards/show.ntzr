@@ -137,7 +137,7 @@
       <tr>
         <th class="text-left text-red-800 align-top break-keep">文字遣い種別：</th>
         <td>{[ kana_type ]}</td>
-      </tr>
+      </tr>{[-#if has_note]}
       <tr>
         <th class="text-left text-red-800 align-top">備考：</th>
         <td>
@@ -180,7 +180,7 @@ var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'http
 </script>
 
         </td>
-      </tr>
+      </tr>{[/if]}
     </table>
   </div>
 

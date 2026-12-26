@@ -252,7 +252,13 @@ impl WorkAssociations {
             bibclasses: collect_infos(bibclasses_by_work, work.id),
             sites: collect_infos(sites_by_work, work.id),
             work_people_details,
-            note: work.note.as_deref().map(cleanup_note),
+            // No note (NULL or empty) is None, and the card has no 備考 row; a note that is only
+            // the link.js tag is Some(""), and the row is there (CardData::note).
+            note: work
+                .note
+                .as_deref()
+                .filter(|note| !note.is_empty())
+                .map(cleanup_note),
             card_person_id,
         }
     }

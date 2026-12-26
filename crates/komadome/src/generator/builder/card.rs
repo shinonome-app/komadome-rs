@@ -27,6 +27,8 @@ struct CardContext<'a> {
     collection_kana: &'a str,
     kana_type: &'a str,
     started_on: &'a str,
+    /// Whether the card has the 備考 row (and the links in it): the work has a note.
+    has_note: bool,
     note: &'a str,
     first_appearance: &'a str,
     description: String,
@@ -253,6 +255,7 @@ pub fn build_card_context(card: &CardData, main_site_url: &str) -> Result<Value>
         collection_kana: card.collection_kana.as_deref().unwrap_or(""),
         kana_type: card.kana_type.as_deref().unwrap_or(""),
         started_on: card.started_on.as_deref().unwrap_or(""),
+        has_note: card.note.is_some(),
         note: card.note.as_deref().unwrap_or(""),
         first_appearance: card.first_appearance.as_deref().unwrap_or(""),
         description: card.description.as_deref().map(nl2br).unwrap_or_default(),
@@ -463,6 +466,27 @@ mod tests {
         assert_eq!(ctx["original_books"][0]["proof_edition"], "第2刷");
         assert_eq!(ctx["original_books"][1]["input_edition"], "");
         assert_eq!(ctx["original_books"][1]["proof_edition"], "");
+    }
+
+    /// A work without a note has no 備考 row; one whose note was only the link.js tag has the
+    /// row, empty but for the links.
+    #[test]
+    fn the_note_row_is_there_when_the_work_has_a_note() {
+        let fixture_path = format!(
+            "{}/tests/fixtures/card_data.json",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut card: CardData =
+            serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap();
+        let has_note = |card: &CardData| {
+            build_card_context(card, "https://www.aozora.gr.jp").unwrap()["has_note"].clone()
+        };
+
+        assert_eq!(has_note(&card), true);
+        card.note = Some(String::new());
+        assert_eq!(has_note(&card), true);
+        card.note = None;
+        assert_eq!(has_note(&card), false);
     }
 
     #[test]

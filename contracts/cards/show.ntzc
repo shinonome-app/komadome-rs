@@ -12,6 +12,7 @@ description: scalar
 first_appearance: scalar
 first_author_id: scalar
 has_copyright: bool
+has_note: bool
 kana_type: scalar
 note: scalar
 original_books: []{
