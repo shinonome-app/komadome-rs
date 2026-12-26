@@ -222,7 +222,8 @@ var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'http
       <tr><th class="text-left text-red-800">出版社：</th><td>{[ book.publisher ]}</td></tr>{[/if]}{[-#if book.first_pubdate]}
       <tr><th class="text-left text-red-800">初版発行日：</th><td>{[ book.first_pubdate ]}</td></tr>{[/if]}{[-#if book.input_edition]}
       <tr><th class="text-left text-red-800">入力に使用：</th><td>{[ book.input_edition ]}</td></tr>{[/if]}{[-#if book.proof_edition]}
-      <tr><th class="text-left text-red-800">校正に使用：</th><td>{[ book.proof_edition ]}</td></tr>{[/if]}
+      <tr><th class="text-left text-red-800">校正に使用：</th><td>{[ book.proof_edition ]}</td></tr>{[/if]}{[-#if book.note]}
+      <tr><th class="text-left text-red-800 align-top">備考：</th><td>{[!unsecure book.note ]}</td></tr>{[/if]}
     </table>{[/each]}
   </div>
 
@@ -310,7 +311,11 @@ var js,fjs=d.getElementsByTagName(s)[0],p=/^http:/.test(d.location)?'http':'http
       <tr>
         <th class="text-left text-red-800 w-1/6">URL：</th>
         <td><a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="{[ site.url ]}">{[ site.url ]}</a></td>
-      </tr>{[/each]}
+      </tr>{[-#if site.note]}
+      <tr>
+        <th class="text-left text-red-800 w-1/6 align-top">備考：</th>
+        <td>{[!unsecure site.note ]}</td>
+      </tr>{[/if]}{[/each]}
     </table>
   </div>
 

@@ -29,7 +29,7 @@
   ],
   "unpublished_works": [],
   "sites": [
-    {"name": "Author Site", "url": "https://example.com"}
+    {"name": "Author Site", "url": "https://example.com", "note": "Works not yet published here."}
   ],
   "other_base_people": [
     {"id": 101, "name": "Alternate Name"}

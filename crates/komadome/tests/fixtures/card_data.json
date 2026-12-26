@@ -43,6 +43,7 @@
       "first_pubdate": "1950-01-01",
       "input_edition": "First Edition",
       "proof_edition": "Second Edition",
+      "note": "1970（昭和45）年6月15日25刷改版<br>\n字下げあり\n",
       "booktype": "底本",
       "booktype_id": 1
     }
@@ -55,7 +56,7 @@
     {"name": "NDC", "num": "913", "note": "Japanese fiction"}
   ],
   "sites": [
-    {"name": "Author Site", "url": "https://example.com"}
+    {"name": "Author Site", "url": "https://example.com", "note": "Works not yet published here."}
   ],
   "work_people_details": [
     {

@@ -91,10 +91,11 @@ INSERT INTO work_people (work_id, person_id, role_id) VALUES
   (8, 101, 1),
   (9, 102, 1);
 
-INSERT INTO original_books (work_id, title, publisher, first_pubdate, input_edition, proof_edition, booktype_id) VALUES
-  (1, '底本一', '出版社一', '1948', '初版', '再版', 1),
-  (1, '親本一', NULL, NULL, NULL, NULL, 2),
-  (5, '入力中の底本', '出版社二', '1950', '第二版', NULL, 1);
+-- note は公開する備考。底本にも親本にも出す。非公開の備考 (original_book_secrets.memo) は、ここには入れない。
+INSERT INTO original_books (work_id, title, publisher, first_pubdate, input_edition, proof_edition, booktype_id, note) VALUES
+  (1, '底本一', '出版社一', '1948', '初版', '再版', 1, '1970（昭和45）年6月15日25刷改版<br>' || E'\n' || '字下げあり'),
+  (1, '親本一', NULL, NULL, NULL, NULL, 2, '底本は親本の覆刻版です。'),
+  (5, '入力中の底本', '出版社二', '1950', '第二版', NULL, 1, NULL);
 
 INSERT INTO workers (id, name, name_kana, sortkey) VALUES (1, '入力者一', 'にゅうりょくしゃいち', 'にゅうりょくしゃいち'), (2, '校正者一', 'こうせいしゃいち', 'こうせいしゃいち');
 INSERT INTO work_workers (work_id, worker_id, worker_role_id) VALUES (1, 1, 1), (1, 2, 2), (5, 1, 1), (5, 2, 2);
@@ -104,7 +105,7 @@ INSERT INTO workfiles (work_id, filetype_id, compresstype_id, file_encoding_id, 
   (1, 2, 1, 1, 1, 5678, 'a.html', NULL, '2026-01-01', NULL);
 
 INSERT INTO bibclasses (work_id, name, num, note) VALUES (1, 'NDC', '913', '小説'), (1, 'NDC', '914', NULL);
-INSERT INTO sites (id, name, url) VALUES (1, '太宰ファンサイト', 'https://example.com/fan');
+INSERT INTO sites (id, name, url, note) VALUES (1, '太宰ファンサイト', 'https://example.com/fan', '未公開の作品を参照できます。');
 INSERT INTO person_sites (person_id, site_id) VALUES (101, 1);
 INSERT INTO work_sites (work_id, site_id) VALUES (1, 1);
 
@@ -130,9 +131,10 @@ INSERT INTO work_people (work_id, person_id, role_id) VALUES
   (13, 101, 1),
   (14, 101, 1), (14, 107, 2), (14, 104, 2),
   (15, 101, 1);
-INSERT INTO original_books (work_id, title, publisher, first_pubdate, input_edition, proof_edition, booktype_id) VALUES
-  (10, '親本十', NULL, NULL, NULL, NULL, 2),
-  (10, '底本十', '出版社十', '1960', '初版', NULL, 1);
+-- 備考が空白だけの底本 (底本十)。図書カードに備考の行を出さない。
+INSERT INTO original_books (work_id, title, publisher, first_pubdate, input_edition, proof_edition, booktype_id, note) VALUES
+  (10, '親本十', NULL, NULL, NULL, NULL, 2, NULL),
+  (10, '底本十', '出版社十', '1960', '初版', NULL, 1, '　' || E'\n');
 INSERT INTO workers (id, name, name_kana, sortkey) VALUES (3, '入力者二', 'にゅうりょくしゃに', 'にゅうりょくしゃに'), (4, '校正者二', 'こうせいしゃに', 'こうせいしゃに');
 INSERT INTO work_workers (work_id, worker_id, worker_role_id) VALUES
   (10, 4, 2), (10, 2, 2), (10, 3, 1), (10, 1, 1),

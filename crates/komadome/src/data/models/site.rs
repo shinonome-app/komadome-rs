@@ -5,4 +5,6 @@ use serde::{Deserialize, Serialize};
 pub struct SiteInfo {
     pub name: Option<String>,
     pub url: Option<String>,
+    /// The public note (備考) of the site.
+    pub note: Option<String>,
 }

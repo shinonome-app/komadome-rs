@@ -80,6 +80,8 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 | 図書カードの耕作員 | `worker_role_id, worker_id, id` | `cards_work_workers` |
 | 図書カードの底本 | `booktype_id, id` (底本、底本の親本の順) | `cards_original_books` |
 
+- 底本と関連サイトの備考は、公開する `note` (`original_books.note`、`sites.note`) だけを読む。
+  非公開の備考 (`original_book_secrets.memo`、`site_secrets.memo`) は読まない。空白だけの備考は、行を出さない。
 - `subtitle_kana` は、副題のない作品で NULL のものと空文字列のものがある。どちらも、副題のある作品より先に並べる
   (`NULLS FIRST`)。
 - 図書カードに載せる人物は、役割ごとに人物 ID の順 (`cards_work_people`)。先頭の著者が「最初の著者」(次の節) になる。

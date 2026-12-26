@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT ps.person_id, s.name AS \"site_name?\", s.url AS \"site_url?\"\nFROM person_sites ps\nJOIN sites s ON s.id = ps.site_id\nWHERE ps.person_id = ANY($1)\nORDER BY ps.person_id, ps.id\n",
+  "query": "SELECT ps.person_id, s.name AS \"site_name?\", s.url AS \"site_url?\", s.note AS \"site_note?\"\nFROM person_sites ps\nJOIN sites s ON s.id = ps.site_id\nWHERE ps.person_id = ANY($1)\nORDER BY ps.person_id, ps.id\n",
   "describe": {
     "columns": [
       {
@@ -35,6 +35,17 @@
             "name": "url"
           }
         }
+      },
+      {
+        "ordinal": 3,
+        "name": "site_note?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "sites",
+            "name": "note"
+          }
+        }
       }
     ],
     "parameters": {
@@ -45,8 +56,9 @@
     "nullable": [
       false,
       false,
-      false
+      false,
+      true
     ]
   },
-  "hash": "20a84968b66ecc2a849653b2d4d2ebff7c7d84a2f0436ad4b5a0957bbbc522b2"
+  "hash": "f14f6f3f59e37d916edbb0e73dd8e9f0d14066c68b27b3ccebb9772a3bed9547"
 }

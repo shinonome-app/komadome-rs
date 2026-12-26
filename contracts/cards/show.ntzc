@@ -23,6 +23,7 @@ original_books: []{
   first_pubdate: scalar
   input_edition: scalar
   is_first: bool
+  note: scalar
   proof_edition: scalar
   publisher: scalar
   title: scalar
@@ -36,6 +37,7 @@ read_links: []{
 rodoku_url: scalar
 sites: []{
   name: scalar
+  note: scalar
   url: scalar
 }
 subtitle: scalar

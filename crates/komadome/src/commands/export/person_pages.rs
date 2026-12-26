@@ -51,6 +51,7 @@ struct PersonSiteRow {
     person_id: i64,
     site_name: Option<String>,
     site_url: Option<String>,
+    site_note: Option<String>,
 }
 
 struct OtherBasePersonRow {
@@ -173,6 +174,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
             .map(|sr| SiteInfo {
                 name: sr.site_name.clone(),
                 url: sr.site_url.clone(),
+                note: sr.site_note.clone(),
             })
             .collect();
 

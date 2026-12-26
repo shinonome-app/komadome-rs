@@ -68,6 +68,7 @@ struct OriginalBookRow {
     first_pubdate: Option<String>,
     input_edition: Option<String>,
     proof_edition: Option<String>,
+    note: Option<String>,
     booktype_name: Option<String>,
     booktype_id: Option<i64>,
 }
@@ -89,6 +90,7 @@ struct WorkSiteRow {
     work_id: i64,
     site_name: Option<String>,
     site_url: Option<String>,
+    site_note: Option<String>,
 }
 
 // Row -> DTO conversions. Each関連レコードの「行→DTO」変換を1箇所に閉じ込める。
@@ -124,6 +126,7 @@ impl From<&OriginalBookRow> for OriginalBookInfo {
             first_pubdate: ob.first_pubdate.clone(),
             input_edition: ob.input_edition.clone(),
             proof_edition: ob.proof_edition.clone(),
+            note: ob.note.clone(),
             booktype: ob.booktype_name.clone(),
             booktype_id: ob.booktype_id,
         }
@@ -154,6 +157,7 @@ impl From<&WorkSiteRow> for SiteInfo {
         SiteInfo {
             name: ws.site_name.clone(),
             url: ws.site_url.clone(),
+            note: ws.site_note.clone(),
         }
     }
 }
