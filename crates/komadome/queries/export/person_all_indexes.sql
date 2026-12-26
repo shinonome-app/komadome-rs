@@ -2,6 +2,7 @@
 -- $1: sortkey に当てる式。$3 が true なら LIKE の式 (「か%」)、false なら !~ の正規表現 (かな以外 = "zz" 列)。
 -- $2: 基準日。
 -- $3: 上のとおり。sortkey が NULL の人物は、どちらでも対象外。
+-- 並びは、公開中の作家リスト (person_indexes.sql) と同じ、読みの順。
 SELECT p.id AS "id!",
        CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "name!",
        (SELECT COUNT(DISTINCT w.id)
@@ -24,3 +25,4 @@ SELECT p.id AS "id!",
        p.copyright_flag
 FROM people p
 WHERE CASE WHEN $3::bool THEN p.sortkey LIKE $1 ELSE p.sortkey !~ $1 END
+ORDER BY p.sortkey, p.sortkey2, p.id
