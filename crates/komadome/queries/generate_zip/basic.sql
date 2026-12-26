@@ -1,11 +1,21 @@
--- 作品と人物の一覧 (CSV zip)。
+-- 作品と人物の一覧 (CSV zip)。現行サイトの CSV (旧システムの makeinpcsv.php) と同じ行を、同じ並びで取り出す。
 -- $1: 基準日。
 -- $2: true なら公開済みの作品 (list_person_all)、false なら作業中の作品 (list_inp_person_all)。
+--
+-- 行は、作品と、その作品に関わる人物 (役割を問わない) の組ごとに 1 行。
+-- 並びは、人物の読み (sortkey、姓読み、sortkey2、名読み) のあとに、作品の読み (sortkey、副題読み)。
+-- 旧システムはここまでしか決めていないので、最後は作品 ID、work_people の ID で決める。
+-- 読みのない列 (NULL) は、旧システムの空文字列と同じく、先に並べる。
+-- 文字列の並びは、DB のロケールによらず、文字コードの順 (COLLATE "C"。docs/sql.md)。
+--
+-- 翻訳者名等は著者以外の全員を人物 ID の順、入力者・校正者は耕作員 ID の順に「、」でつなぐ。
+-- 底本は、種別が「底本」のもののうち ID の最も小さいもの (旧システムは順序を決めていない)。
 SELECT
     p.id AS person_id,
     CONCAT(COALESCE(p.last_name, ''), ' ', COALESCE(p.first_name, '')) AS "person_name!",
     w.id AS work_id,
     w.title AS work_title,
+    w.subtitle AS "work_subtitle?",
     kt.name AS "kana_type_name?",
     COALESCE(
         (SELECT string_agg(
@@ -51,8 +61,7 @@ LEFT JOIN LATERAL (
 ) ob ON TRUE
 WHERE (($2::bool AND w.work_status_id = 1 AND w.started_on <= $1)
   OR (NOT $2::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $1))))
--- Ruby: order(:sortkey, :sortkey2, :id, 'people.sortkey')
--- works has no sortkey2; AR が unqualified にして Postgres が people.sortkey2 に解決する。
--- collation は固定する (DB のロケール任せだと、たとえば「100…」で始まる sortkey の
--- かなとの前後が macOS と Linux の en_US で逆転し、出力順が実行環境で変わる)。
-ORDER BY w.sortkey COLLATE "C", p.sortkey2 COLLATE "C", w.id, p.sortkey COLLATE "C", wp.id
+ORDER BY COALESCE(p.sortkey, '') COLLATE "C", COALESCE(p.last_name_kana, '') COLLATE "C",
+         COALESCE(p.sortkey2, '') COLLATE "C", COALESCE(p.first_name_kana, '') COLLATE "C",
+         COALESCE(w.sortkey, '') COLLATE "C", COALESCE(w.subtitle_kana, '') COLLATE "C",
+         w.id, wp.id

@@ -1,7 +1,12 @@
-//! `generate-zip` サブコマンド: shinonome の `CsvCreator` 相当を Rust に移植したもの。
+//! `generate-zip` サブコマンド: 作品と人物の一覧の CSV を zip にして作る。
 //!
 //! 公開作品 (基本/拡充)・未公開作品 (基本) の 3 系統 × SJIS/UTF-8 の合計 6 個の zip
 //! を `assets.zip_dir` (デフォルト `data/csv_zip/`) に生成する。
+//!
+//! 中身は、現行サイト (www.aozora.gr.jp) が配っている CSV と同じ書き方にする。その CSV を作っている
+//! 旧システム (makeinpcsv.php) の規則に合わせてある: 行の単位と並び、列ごとの引用符の有無、ID の桁、
+//! Shift_JIS への変換。現行と合わせられないのは、旧システムが順序を決めていないところだけ
+//! (読みが同じ作品どうしの順、底本やファイルが複数あるときにどれを先に出すか)。
 //! ファイル名規約は本番 aozora.gr.jp 準拠:
 //!   - list_person_all.zip / list_person_all_utf8.zip
 //!   - list_person_all_extended.zip / list_person_all_extended_utf8.zip
@@ -74,18 +79,23 @@ fn resolve_zip_dir(config: &Config) -> Result<PathBuf> {
 /// `base_name` は zip ファイル名のベース (例: `list_person_all`)。
 /// 拡張子なしで渡す。
 /// `csv_body_utf8` は BOM 付き UTF-8 の CSV バイト列。
-pub(super) fn write_pair(zip_dir: &Path, base_name: &str, csv_body_utf8: &[u8]) -> Result<()> {
+pub(super) fn write_pair(
+    zip_dir: &Path,
+    base_name: &str,
+    csv_body_utf8: &[u8],
+    today: time::Date,
+) -> Result<()> {
     // UTF-8 zip
     let utf8_zip_path = zip_dir.join(format!("{base_name}_utf8.zip"));
     let utf8_csv_name = format!("{base_name}_utf8.csv");
-    write_zip(&utf8_zip_path, &utf8_csv_name, csv_body_utf8)
+    write_zip(&utf8_zip_path, &utf8_csv_name, csv_body_utf8, today)
         .with_context(|| format!("Failed to write {}", utf8_zip_path.display()))?;
 
     // SJIS zip: UTF-8 (BOM 付) を CP932 にエンコードし直す。BOM は SJIS では除去。
     let csv_body_sjis = encode_sjis(csv_body_utf8)?;
     let sjis_zip_path = zip_dir.join(format!("{base_name}.zip"));
     let sjis_csv_name = format!("{base_name}.csv");
-    write_zip(&sjis_zip_path, &sjis_csv_name, &csv_body_sjis)
+    write_zip(&sjis_zip_path, &sjis_csv_name, &csv_body_sjis, today)
         .with_context(|| format!("Failed to write {}", sjis_zip_path.display()))?;
 
     println!(
@@ -104,7 +114,22 @@ pub(super) fn write_pair(zip_dir: &Path, base_name: &str, csv_body_utf8: &[u8]) 
     Ok(())
 }
 
-/// UTF-8 の CSV (BOM 付) を CP932 (Shift_JIS) に変換する。BOM は除去する。
+/// JIS X 0208 の文字のうち、Unicode への対応が JIS の表と CP932 の表で違うもの: (JIS の表の文字, CP932 の表の文字)。
+/// `encoding_rs` は CP932 の表なので、左の文字を Shift_JIS にできない。現行サイトの CSV は、左の文字も同じ
+/// 符号 (「—」は 0x815C、「〜」は 0x8160) に変換しているので、変換の前に右の文字に置き換える。
+/// DB にあるのは「—」と「〜」。ほかは同じ扱いにしてある。
+const JIS_TO_CP932: &[(char, char)] = &[
+    ('\u{2014}', '\u{2015}'), // — EM DASH -> ― HORIZONTAL BAR (0x815C)
+    ('\u{301C}', '\u{FF5E}'), // 〜 WAVE DASH -> ～ FULLWIDTH TILDE (0x8160)
+    ('\u{2016}', '\u{2225}'), // ‖ -> ∥ (0x8161)
+    ('\u{2212}', '\u{FF0D}'), // − MINUS SIGN -> － (0x817C)
+    ('\u{00A2}', '\u{FFE0}'), // ¢ -> ￠ (0x8191)
+    ('\u{00A3}', '\u{FFE1}'), // £ -> ￡ (0x8192)
+    ('\u{00AC}', '\u{FFE2}'), // ¬ -> ￢ (0x81CA)
+];
+
+/// UTF-8 の CSV (BOM 付) を Shift_JIS に変換する。BOM は除去する。
+/// Shift_JIS にない文字は、現行サイトの CSV と同じく、数値文字参照 (`&#233;`) にする。
 fn encode_sjis(utf8_with_bom: &[u8]) -> Result<Vec<u8>> {
     let stripped: &[u8] = utf8_with_bom
         .strip_prefix(UTF8_BOM)
@@ -112,27 +137,50 @@ fn encode_sjis(utf8_with_bom: &[u8]) -> Result<Vec<u8>> {
 
     let utf8_str = std::str::from_utf8(stripped)
         .context("CSV body is not valid UTF-8 (this is a programming error)")?;
+    let utf8_str: String = utf8_str
+        .chars()
+        .map(|c| {
+            JIS_TO_CP932
+                .iter()
+                .find(|(jis, _)| *jis == c)
+                .map_or(c, |(_, cp932)| *cp932)
+        })
+        .collect();
 
-    let (cow, _, had_unmappable) = encoding_rs::SHIFT_JIS.encode(utf8_str);
+    let (cow, _, had_unmappable) = encoding_rs::SHIFT_JIS.encode(&utf8_str);
     if had_unmappable {
-        // CP932 で表現できない文字があった場合、`encoding_rs` は HTML 数値文字参照
-        // (`&#NNNN;`) に置換する。Ruby 側の `String#encode('cp932')` のデフォルト
-        // 動作に合わせるとここで例外を投げるべきだが、本番運用上は警告に留める。
+        // Shift_JIS にない文字は、`encoding_rs` が数値文字参照 (`&#NNNN;`) に置き換える。
+        // 現行サイトの CSV も同じ書き方なので、そのまま出す (何件あるかは知らせる)。
         eprintln!(
-            "  warning: some characters were not representable in Shift_JIS \
-             and replaced with HTML numeric character references"
+            "  note: characters that Shift_JIS does not have are written as numeric \
+             character references, as on the published site"
         );
     }
     Ok(cow.into_owned())
 }
 
-/// 単一 CSV を含む zip を作成する。
-fn write_zip(zip_path: &Path, csv_filename: &str, csv_body: &[u8]) -> Result<()> {
+/// 単一 CSV を含む zip を作成する。zip の中の CSV の日付は、基準日 (0 時) にする。
+/// 指定しないと 1980-01-01 になり、展開したファイルの日付がおかしく見える。実行時刻にはしない (同じ日の
+/// 同じデータからは、同じ zip ができるようにする)。
+fn write_zip(
+    zip_path: &Path,
+    csv_filename: &str,
+    csv_body: &[u8],
+    today: time::Date,
+) -> Result<()> {
+    let modified = u16::try_from(today.year())
+        .ok()
+        .and_then(|year| {
+            zip::DateTime::from_date_and_time(year, u8::from(today.month()), today.day(), 0, 0, 0)
+                .ok()
+        })
+        .unwrap_or_default();
     let mut buf = Cursor::new(Vec::new());
     {
         let mut writer = zip::ZipWriter::new(&mut buf);
         let options: zip::write::SimpleFileOptions = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated);
+            .compression_method(zip::CompressionMethod::Deflated)
+            .last_modified_time(modified);
         writer.start_file(csv_filename, options)?;
         writer.write_all(csv_body)?;
         writer.finish()?;
@@ -141,12 +189,35 @@ fn write_zip(zip_path: &Path, csv_filename: &str, csv_body: &[u8]) -> Result<()>
     Ok(())
 }
 
-/// CSV writer ファクトリ (force_quotes、CRLF terminator)。
-pub(super) fn make_csv_writer(buf: &mut Vec<u8>) -> csv::Writer<&mut Vec<u8>> {
-    csv::WriterBuilder::new()
-        .quote_style(csv::QuoteStyle::Always)
-        .terminator(csv::Terminator::CRLF)
-        .from_writer(buf)
+/// CSV の 1 つの値。現行サイトの CSV (旧システム) は、列ごとに、引用符で囲むかどうかが決まっている。
+pub(super) enum Field<'a> {
+    /// `"…"` で囲む。値の中の `"` は `""` にする。空でも `""` と書く。
+    Quoted(&'a str),
+    /// そのまま書く (ID、日付、種別の名前など、記号を含まないと決まっている値)。
+    Bare(&'a str),
+}
+
+/// CSV の 1 行を足す。値は `,` でつなぎ、行は CRLF で終える (旧システムと同じ書き方)。
+pub(super) fn push_line(buf: &mut Vec<u8>, fields: &[Field<'_>]) {
+    for (i, field) in fields.iter().enumerate() {
+        if i > 0 {
+            buf.push(b',');
+        }
+        match field {
+            Field::Quoted(value) => {
+                buf.push(b'"');
+                buf.extend_from_slice(value.replace('"', "\"\"").as_bytes());
+                buf.push(b'"');
+            }
+            Field::Bare(value) => buf.extend_from_slice(value.as_bytes()),
+        }
+    }
+    buf.extend_from_slice(b"\r\n");
+}
+
+/// 人物 ID、作品 ID の書き方: 6 桁にゼロで埋める (`001257`)。
+pub(super) fn id6(id: i64) -> String {
+    format!("{id:06}")
 }
 
 /// CSV body を組み立てる際の共通プリアンブル: BOM + ヘッダー行 (CRLF 区切り)。
@@ -180,6 +251,15 @@ mod tests {
     }
 
     #[test]
+    fn encode_sjis_writes_the_dashes_of_jis_and_references_for_the_rest() {
+        let mut buf = Vec::new();
+        // — (U+2014) and 〜 (U+301C) are 0x815C and 0x8160, as ― and ～ are; é is not in Shift_JIS
+        write_header(&mut buf, "—―〜～é\r\n").unwrap();
+        let sjis = encode_sjis(&buf).unwrap();
+        assert_eq!(sjis, b"\x81\x5C\x81\x5C\x81\x60\x81\x60&#233;\r\n");
+    }
+
+    #[test]
     fn encode_sjis_handles_japanese() {
         let mut buf = Vec::new();
         write_header(&mut buf, "テスト\r\n").unwrap();
@@ -189,27 +269,41 @@ mod tests {
     }
 
     #[test]
-    fn make_csv_writer_quotes_and_uses_crlf() {
+    fn a_line_is_written_as_the_old_system_wrote_it() {
         let mut buf = Vec::new();
-        {
-            let mut w = make_csv_writer(&mut buf);
-            w.write_record(["1", "abc", ""]).unwrap();
-            w.flush().unwrap();
-        }
-        assert_eq!(&buf[..], b"\"1\",\"abc\",\"\"\r\n");
+        push_line(
+            &mut buf,
+            &[
+                Field::Bare(&id6(1257)),
+                Field::Quoted("say \"hi\", twice"),
+                Field::Quoted(""),
+                Field::Bare(""),
+                Field::Bare("2020-04-03"),
+            ],
+        );
+        assert_eq!(
+            String::from_utf8(buf).unwrap(),
+            "001257,\"say \"\"hi\"\", twice\",\"\",,2020-04-03\r\n"
+        );
     }
 
     #[test]
     fn write_zip_roundtrip() {
         let dir = tempfile::tempdir().unwrap();
         let zip_path = dir.path().join("test.zip");
-        write_zip(&zip_path, "test.csv", b"a,b,c\r\n").unwrap();
+        let day = time::Date::from_calendar_date(2026, time::Month::July, 26).unwrap();
+        write_zip(&zip_path, "test.csv", b"a,b,c\r\n", day).unwrap();
 
         let bytes = std::fs::read(&zip_path).unwrap();
         let mut archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
         assert_eq!(archive.len(), 1);
         let mut entry = archive.by_index(0).unwrap();
         assert_eq!(entry.name().unwrap(), "test.csv");
+        let modified = entry.last_modified().unwrap();
+        assert_eq!(
+            (modified.year(), modified.month(), modified.day()),
+            (2026, 7, 26)
+        );
         let mut content = Vec::new();
         std::io::copy(&mut entry, &mut content).unwrap();
         assert_eq!(content, b"a,b,c\r\n");
@@ -220,12 +314,9 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut buf = Vec::new();
         write_header(&mut buf, "id,名前\r\n").unwrap();
-        {
-            let mut w = make_csv_writer(&mut buf);
-            w.write_record(["1", "テスト"]).unwrap();
-            w.flush().unwrap();
-        }
-        write_pair(dir.path(), "demo", &buf).unwrap();
+        push_line(&mut buf, &[Field::Bare("1"), Field::Quoted("テスト")]);
+        let day = time::Date::from_calendar_date(2026, time::Month::July, 26).unwrap();
+        write_pair(dir.path(), "demo", &buf, day).unwrap();
 
         assert!(dir.path().join("demo.zip").is_file());
         assert!(dir.path().join("demo_utf8.zip").is_file());
