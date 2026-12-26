@@ -983,9 +983,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2e1f4faf62fec8524e632b6a0fa03155d8505684356bb9bb947c83caa8a29f54"
+checksum = "4240b0877bb2ec6581da94e9d067aec3f3d2e165d52236e07634ec3bd2669041"
 dependencies = [
  "natsuzora-core",
  "serde_json",
@@ -994,9 +994,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora-contract"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7cea1b25d747b520f9d0b109592532ce61d6ee07d385c0b493d027921418edaf"
+checksum = "8d4a4d6b2a0247bbf48c4c3440241eb6d0df448904068638b75ee9a2d8f85462"
 dependencies = [
  "bitflags",
  "natsuzora",
@@ -1007,9 +1007,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora-core"
-version = "0.7.0-rc.2"
+version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "84475ac0220919436eafb15e36cac42d534db6cf2781ca792281ad1df8751b22"
+checksum = "72c43904b0368370808f02d496e1a7f9b2864e13f2791f8f5a2f6275e71cdc2f"
 dependencies = [
  "serde_json",
  "verus_builtin",
