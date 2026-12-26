@@ -1312,7 +1312,7 @@ CREATE TABLE public.workfiles (
     filesize integer,
     url text,
     filename text,
-    revision_count integer,
+    revision_count integer DEFAULT 0 NOT NULL,
     file_encoding_id bigint NOT NULL,
     charset_id bigint NOT NULL,
     registered_on date,
