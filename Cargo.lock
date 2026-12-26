@@ -458,7 +458,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -983,9 +983,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora"
-version = "0.7.0-rc.1"
+version = "0.7.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7116ec6025a5b6d83741aaed8c6cc574d9c02f727a647b1b72d176f80c58bd93"
+checksum = "2e1f4faf62fec8524e632b6a0fa03155d8505684356bb9bb947c83caa8a29f54"
 dependencies = [
  "natsuzora-core",
  "serde_json",
@@ -994,9 +994,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora-contract"
-version = "0.7.0-rc.1"
+version = "0.7.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f730d87b42a609ccd4ecce0402dafc65e67c6860e8f0a856b4f5205202fdf1"
+checksum = "7cea1b25d747b520f9d0b109592532ce61d6ee07d385c0b493d027921418edaf"
 dependencies = [
  "bitflags",
  "natsuzora",
@@ -1007,9 +1007,9 @@ dependencies = [
 
 [[package]]
 name = "natsuzora-core"
-version = "0.7.0-rc.1"
+version = "0.7.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a2fe6e66f6a0c3b39ae8a50bddc49a0d6ac2df840770be44a6f8791797ead5a0"
+checksum = "84475ac0220919436eafb15e36cac42d534db6cf2781ca792281ad1df8751b22"
 dependencies = [
  "serde_json",
  "verus_builtin",
@@ -1251,7 +1251,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1633,7 +1633,7 @@ dependencies = [
  "getrandom 0.3.4",
  "once_cell",
  "rustix",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
