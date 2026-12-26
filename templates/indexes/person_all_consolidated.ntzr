@@ -70,7 +70,7 @@
 
   <div class="px-12 py-5">
     <ol class="list-decimal">{[-#each section.people as person]}
-      <li><a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="person{[ person.id ]}.html#sakuhin_list_1">{[ person.name ]}</a>　(公開中：{[ person.total_count ]})　　{[-#if person.copyright_flag]}<strong>＊著作権存続＊</strong>　{[/if]}</li>{[/each]}
+      <li><a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="person{[ person.id ]}.html#sakuhin_list_1">{[ person.name ]}</a>　(公開中：{[ person.published_count ]})　　{[-#if person.copyright_flag]}<strong>＊著作権存続＊</strong>　{[/if]}{[-#if person.base_people]}({[-#each person.base_people as base]}→<a class="text-blue-700 hover:text-gray-100 hover:bg-blue-700 visited:text-purple-600 underline" href="person{[ base.id ]}.html">{[ base.name ]}</a>{[/each]}){[/if]}</li>{[/each]}
     </ol>
   </div>
 

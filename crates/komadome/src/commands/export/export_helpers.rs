@@ -23,6 +23,15 @@ static LINK_JS_SCRIPT_RE: LazyLock<Regex> = LazyLock::new(|| {
 pub fn cleanup_note(note: &str) -> String {
     LINK_JS_SCRIPT_RE.replace_all(note, "").to_string()
 }
+/// The base people (基本人物) of a person, from the two parallel arrays a list query returns
+/// (`base_person_ids`, `base_person_names`).
+pub fn base_people(ids: Vec<i64>, names: Vec<String>) -> Vec<crate::data::models::OtherBasePerson> {
+    ids.into_iter()
+        .zip(names)
+        .map(|(id, name)| crate::data::models::OtherBasePerson { id, name })
+        .collect()
+}
+
 pub fn calculate_total_pages(total_items: usize) -> usize {
     let pages = (total_items as f64 / PAGE_SIZE as f64).ceil() as usize;
     if pages == 0 { 1 } else { pages }

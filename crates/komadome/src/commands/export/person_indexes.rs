@@ -4,7 +4,7 @@ use std::io::Write;
 use std::path::Path;
 
 use super::db_helpers::KANA_PATTERN;
-use super::export_helpers::{column_display, write_jsonl_line};
+use super::export_helpers::{base_people, column_display, write_jsonl_line};
 use crate::data::models::{PersonIndexData, PersonIndexItem, PersonIndexSection};
 use crate::generator::kana::COLUMN_CHARS;
 
@@ -13,6 +13,8 @@ struct PersonRow {
     name: String,
     name_kana: String,
     work_count: i64,
+    base_person_ids: Vec<i64>,
+    base_person_names: Vec<String>,
     copyright_flag: bool,
 }
 
@@ -45,6 +47,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
                         published_works_count: p.work_count as usize,
                         work_count: p.work_count as usize,
                         copyright_flag: p.copyright_flag,
+                        base_people: base_people(p.base_person_ids, p.base_person_names),
                     })
                     .collect(),
             }]
@@ -66,6 +69,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
                             published_works_count: p.work_count as usize,
                             work_count: p.work_count as usize,
                             copyright_flag: p.copyright_flag,
+                            base_people: base_people(p.base_person_ids, p.base_person_names),
                         })
                         .collect(),
                 });

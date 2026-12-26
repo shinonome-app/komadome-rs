@@ -3,7 +3,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{ColumnNav, KanaAnchor, Section, build_column_nav, build_kana_all};
-use crate::data::models::{PersonAllIndexData, PersonAllItem};
+use crate::data::models::{OtherBasePerson, PersonAllIndexData, PersonAllItem};
 
 /// A person of a per-column 登録全作家 page.
 #[derive(Serialize)]
@@ -13,6 +13,7 @@ struct Person<'a> {
     published_count: i64,
     unpublished_count: i64,
     copyright_flag: bool,
+    base_people: &'a [OtherBasePerson],
 }
 
 /// A person of the consolidated pages, which also show the total.
@@ -24,6 +25,7 @@ struct PersonWithTotal<'a> {
     unpublished_count: i64,
     total_count: i64,
     copyright_flag: bool,
+    base_people: &'a [OtherBasePerson],
 }
 
 impl<'a> From<&'a PersonAllItem> for Person<'a> {
@@ -34,6 +36,7 @@ impl<'a> From<&'a PersonAllItem> for Person<'a> {
             published_count: p.published_count,
             unpublished_count: p.unpublished_count,
             copyright_flag: p.copyright_flag,
+            base_people: &p.base_people,
         }
     }
 }
@@ -47,6 +50,7 @@ impl<'a> From<&'a PersonAllItem> for PersonWithTotal<'a> {
             unpublished_count: p.unpublished_count,
             total_count: p.total_count,
             copyright_flag: p.copyright_flag,
+            base_people: &p.base_people,
         }
     }
 }
@@ -101,8 +105,11 @@ pub fn build_person_all_index_context(data: &PersonAllIndexData) -> Result<Value
     })?)
 }
 
-/// 全列の section をマージし section_index を振り直す (集約ページ共通)。
-fn merge_all_sections(all_data: &[PersonAllIndexData]) -> Vec<Section<'_, PersonWithTotal<'_>>> {
+/// 全列の section をマージし section_index を振り直す (集約ページ共通)。`listed` に合う人物だけを載せる。
+fn merge_all_sections(
+    all_data: &[PersonAllIndexData],
+    listed: fn(&PersonAllItem) -> bool,
+) -> Vec<Section<'_, PersonWithTotal<'_>>> {
     all_data
         .iter()
         .flat_map(|data| &data.sections)
@@ -110,18 +117,24 @@ fn merge_all_sections(all_data: &[PersonAllIndexData]) -> Vec<Section<'_, Person
         .map(|(i, s)| Section {
             kana_char: &s.kana_char,
             section_index: i + 1,
-            people: s.people.iter().map(PersonWithTotal::from).collect(),
+            people: s
+                .people
+                .iter()
+                .filter(|p| listed(p))
+                .map(PersonWithTotal::from)
+                .collect(),
         })
         .collect()
 }
 
-/// The consolidated pages differ only in their title; the footer marks 「あ」 as the
-/// current column, as the original site does.
+/// The consolidated pages differ in their title and in who is listed; the footer marks 「あ」
+/// as the current column, as the original site does.
 fn consolidated_context(
     page_title: &'static str,
     all_data: &[PersonAllIndexData],
+    listed: fn(&PersonAllItem) -> bool,
 ) -> Result<Value> {
-    let sections = merge_all_sections(all_data);
+    let sections = merge_all_sections(all_data, listed);
     Ok(serde_json::to_value(PersonAllConsolidatedContext {
         page_title,
         bgcolor: crate::tailwind::bgcolor::DEFAULT,
@@ -131,15 +144,24 @@ fn consolidated_context(
     })?)
 }
 
-/// Build context for the consolidated person_all.html page (公開中, all columns merged)
+/// Build context for the consolidated person_all.html page (公開中, all columns merged): the
+/// people who have a published work, as on the published site.
 pub fn build_person_all_consolidated_context(all_data: &[PersonAllIndexData]) -> Result<Value> {
-    consolidated_context("公開中　作家リスト：全て | 青空文庫", all_data)
+    consolidated_context(
+        "公開中　作家リスト：全て | 青空文庫",
+        all_data,
+        |p| p.published_count > 0,
+    )
 }
 
 /// Build context for the consolidated person_all_all.html page (登録全作家, all columns merged).
 /// 本家 https://www.aozora.gr.jp/index_pages/person_all_all.html に相当する。
 pub fn build_person_all_all_context(all_data: &[PersonAllIndexData]) -> Result<Value> {
-    consolidated_context("登録全作家　作家リスト：全て | 青空文庫", all_data)
+    consolidated_context(
+        "登録全作家　作家リスト：全て | 青空文庫",
+        all_data,
+        |_| true,
+    )
 }
 
 #[cfg(test)]

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use super::kana_index::{KanaIndexData, KanaIndexSection};
 use super::pagination::Pagination;
+use super::person::OtherBasePerson;
 
 /// WIP Work index data (for WIP index pages)
 /// From wip_work_indexes.jsonl
@@ -51,4 +52,7 @@ pub struct WipPersonItem {
     pub name: String,
     pub unpublished_count: i64,
     pub copyright_flag: bool,
+    /// The base people (基本人物) of an alias: the list shows them as "(→name)".
+    #[serde(default)]
+    pub base_people: Vec<OtherBasePerson>,
 }

@@ -12,7 +12,13 @@
           "published_count": 5,
           "unpublished_count": 2,
           "total_count": 7,
-          "copyright_flag": false
+          "copyright_flag": false,
+          "base_people": [
+            {
+              "id": 50,
+              "name": "Base Name"
+            }
+          ]
         }
       ]
     }
