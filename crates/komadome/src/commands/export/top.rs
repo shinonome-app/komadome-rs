@@ -77,7 +77,9 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
                 .map(|a| a.person_name.as_str())
                 .collect::<Vec<_>>()
                 .join("、");
-            let card_person_id = work_authors.first().map(|a| a.person_id);
+            // The first author (docs/sql.md): of the authors, the one with the smallest person id.
+            // The names above stay in the order of the rows (the order they were registered).
+            let card_person_id = work_authors.iter().map(|a| a.person_id).min();
 
             TopNewWork {
                 work_id: w.id,

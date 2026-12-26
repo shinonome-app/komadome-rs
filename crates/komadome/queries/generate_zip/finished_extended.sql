@@ -22,7 +22,7 @@ SELECT
     w.started_on AS "started_on?",
     w.updated_at AS "work_updated_at?",
     (SELECT person_id FROM work_people
-     WHERE work_id = w.id AND role_id = 1 ORDER BY id LIMIT 1) AS "first_author_id?",
+     WHERE work_id = w.id AND role_id = 1 ORDER BY person_id, id LIMIT 1) AS "first_author_id?",
 
     p.id AS person_id,
     p.last_name AS "last_name?",
@@ -57,6 +57,8 @@ SELECT
 
     tf.url AS "text_url?",
     tf.filename AS "text_filename?",
+    tf.filetype_extension AS "text_filetype_extension?",
+    tf.compresstype_extension AS "text_compresstype_extension?",
     tf.updated_at AS "text_updated_at?",
     tf.revision_count AS "text_revision_count?",
     tf_enc.name AS "text_encoding_name?",
@@ -64,6 +66,8 @@ SELECT
 
     hf.url AS "html_url?",
     hf.filename AS "html_filename?",
+    hf.filetype_extension AS "html_filetype_extension?",
+    hf.compresstype_extension AS "html_compresstype_extension?",
     hf.updated_at AS "html_updated_at?",
     hf.revision_count AS "html_revision_count?",
     hf_enc.name AS "html_encoding_name?",
@@ -101,8 +105,10 @@ LEFT JOIN LATERAL (
 
 LEFT JOIN LATERAL (
     SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,
-           wf.file_encoding_id, wf.charset_id
+           wf.file_encoding_id, wf.charset_id,
+           ft.extension AS filetype_extension, ct.extension AS compresstype_extension
     FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id
+    LEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id
     WHERE wf.work_id = w.id AND ft.is_text = TRUE
     ORDER BY wf.id LIMIT 1
 ) tf ON TRUE
@@ -111,8 +117,10 @@ LEFT JOIN charsets tf_chs ON tf_chs.id = tf.charset_id
 
 LEFT JOIN LATERAL (
     SELECT wf.url, wf.filename, wf.updated_at, wf.revision_count,
-           wf.file_encoding_id, wf.charset_id
+           wf.file_encoding_id, wf.charset_id,
+           ft.extension AS filetype_extension, ct.extension AS compresstype_extension
     FROM workfiles wf JOIN filetypes ft ON ft.id = wf.filetype_id
+    LEFT JOIN compresstypes ct ON ct.id = wf.compresstype_id
     WHERE wf.work_id = w.id AND ft.is_html = TRUE
     ORDER BY wf.id LIMIT 1
 ) hf ON TRUE

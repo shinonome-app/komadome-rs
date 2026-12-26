@@ -1,6 +1,6 @@
 use anyhow::Result;
 use sqlx::PgPool;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::Write;
 use std::path::Path;
 
@@ -10,6 +10,7 @@ use crate::data::models::{
     AuthorInfo, BibclassInfo, CardData, OriginalBookInfo, PersonRef, SiteInfo, WorkPersonDetail,
     WorkWorkerInfo, WorkfileInfo,
 };
+use crate::generator::site_paths;
 
 // DB row types
 struct WorkRow {
@@ -49,6 +50,8 @@ struct WorkfileRow {
     filesize: Option<i32>,
     filetype_name: Option<String>,
     filetype_id: i64,
+    filetype_extension: Option<String>,
+    compresstype_extension: Option<String>,
     is_html: bool,
     compresstype_name: Option<String>,
     charset_name: Option<String>,
@@ -93,7 +96,12 @@ impl From<&WorkfileRow> for WorkfileInfo {
     fn from(wf: &WorkfileRow) -> Self {
         WorkfileInfo {
             id: wf.id,
-            filename: wf.filename.clone(),
+            filename: site_paths::workfile_name(
+                wf.work_id,
+                wf.filename.as_deref(),
+                wf.filetype_extension.as_deref(),
+                wf.compresstype_extension.as_deref(),
+            ),
             filesize: wf.filesize,
             filetype: wf.filetype_name.clone(),
             filetype_id: wf.filetype_id,
@@ -190,8 +198,8 @@ struct WorkAssociations {
     sites: Vec<SiteInfo>,
     work_people_details: Vec<WorkPersonDetail>,
     note: Option<String>,
-    /// カードを生成する対象 person_id (role 不問・出現順・person_id=0 と重複を除外)。
-    person_ids: Vec<i64>,
+    /// カードを置く人物: 最初の著者 (role 1 のうち人物 ID が最小。docs/sql.md)。著者がいなければ None。
+    card_person_id: Option<i64>,
 }
 
 impl WorkAssociations {
@@ -204,18 +212,6 @@ impl WorkAssociations {
         bibclasses_by_work: &HashMap<i64, Vec<&BibclassRow>>,
         sites_by_work: &HashMap<i64, Vec<&WorkSiteRow>>,
     ) -> Self {
-        // Collect all unique person IDs related to this work (any role)
-        // Preserve insertion order (by work_people.id) to match Rails' .uniq behavior
-        // Skip person_id=0 ("著者なし" placeholder)
-        let person_ids: Vec<i64> = {
-            let mut seen = HashSet::new();
-            people
-                .iter()
-                .filter(|wp| wp.person_id != 0)
-                .filter_map(|wp| seen.insert(wp.person_id).then_some(wp.person_id))
-                .collect()
-        };
-
         let authors: Vec<AuthorInfo> = people
             .iter()
             .filter(|wp| wp.role_id == 1)
@@ -239,12 +235,12 @@ impl WorkAssociations {
                 .collect()
         };
 
-        // Rails: work.work_people.sort_by { |wp| [wp.role_id, wp.person_id] }
-        let work_people_details: Vec<WorkPersonDetail> = {
-            let mut sorted_people: Vec<&&WorkPersonRow> = people.iter().collect();
-            sorted_people.sort_by_key(|wp| (wp.role_id, wp.person_id));
-            sorted_people.iter().map(|wp| (**wp).into()).collect()
-        };
+        // The rows come by role and person id (cards_work_people.sql), as Rails has them:
+        // work.work_people.order(:role_id, :person_id). So the first of `authors` is the first
+        // author: the one with the smallest person id.
+        let work_people_details: Vec<WorkPersonDetail> =
+            people.iter().map(|wp| (*wp).into()).collect();
+        let card_person_id = authors.first().map(|a| a.id);
 
         WorkAssociations {
             authors,
@@ -256,8 +252,14 @@ impl WorkAssociations {
             bibclasses: collect_infos(bibclasses_by_work, work.id),
             sites: collect_infos(sites_by_work, work.id),
             work_people_details,
-            note: work.note.as_deref().map(cleanup_note),
-            person_ids,
+            // No note (NULL or empty) is None, and the card has no 備考 row; a note that is only
+            // the link.js tag is Some(""), and the row is there (CardData::note).
+            note: work
+                .note
+                .as_deref()
+                .filter(|note| !note.is_empty())
+                .map(cleanup_note),
+            card_person_id,
         }
     }
 }
@@ -365,8 +367,7 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
     let bibclasses_by_work = db_helpers::group_by(&bibclasses, |bc| bc.work_id);
     let sites_by_work = db_helpers::group_by(&work_sites, |ws| ws.work_id);
 
-    // Build cards - one card per related person per work
-    // Ruby generates cards for all person-work combinations (authors, translators, editors)
+    // Build cards - one card per work, under its first author
     let mut file = std::io::BufWriter::new(std::fs::File::create(output_dir.join("cards.jsonl"))?);
     let mut count = 0;
 
@@ -384,8 +385,11 @@ pub async fn export(pool: &PgPool, output_dir: &Path) -> Result<usize> {
             &sites_by_work,
         );
 
-        // One card per related person (no related person -> no card)
-        for &person_id in &assoc.person_ids {
+        // One card per work, filed under its first author, as on the published site. A work
+        // without an author has no card (the export stops before this for a published one:
+        // checks::published_works_have_an_author). The placeholder person 0 ("著者なし") is
+        // written like any other; the build leaves its cards out.
+        if let Some(person_id) = assoc.card_person_id {
             let card = build_card(work, person_id, &assoc);
             write_jsonl_line(&mut file, &card)?;
             count += 1;

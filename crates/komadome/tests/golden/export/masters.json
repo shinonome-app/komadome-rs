@@ -80,6 +80,20 @@
       "extension": "html",
       "is_html": true,
       "is_text": false
+    },
+    {
+      "id": 3,
+      "name": "エキスパンドブックファイル",
+      "extension": "ebk",
+      "is_html": false,
+      "is_text": false
+    },
+    {
+      "id": 4,
+      "name": "テキストファイル(ルビあり、旧)",
+      "extension": "rtxt",
+      "is_html": false,
+      "is_text": true
     }
   ],
   "compresstypes": [
@@ -87,6 +101,11 @@
       "id": 1,
       "name": "zip",
       "extension": "zip"
+    },
+    {
+      "id": 2,
+      "name": "圧縮なし",
+      "extension": "none"
     }
   ],
   "booktypes": [

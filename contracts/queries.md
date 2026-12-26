@@ -12,7 +12,7 @@ JSONL 利用 (`generator/builder/`) のペアが直接対応する。
 
 | Rails view 側のクエリ意図 | Rust JSONL ソース | Rust 生成側 (`commands/export/`) | Rust 利用側 (`generator/builder/`) |
 |---|---|---|---|
-| 図書カード (work_id × person_id で 1 件) | `cards.jsonl` の 1 レコード | `cards.rs` | `card.rs` |
+| 図書カード (作品ごとに 1 件。最初の著者の下に置く) | `cards.jsonl` の 1 レコード | `cards.rs` | `card.rs` |
 | top の最新公開作品リスト + 公開日 | `top.json` の `new_works`、`new_works_published_on` | `top.rs` | `top.rs` |
 | top の公開作品総数 / 著作権あり・なしカウント | `top.json` の `works_count`、`works_copyright_count`、`works_noncopyright_count` | `top.rs` | `top.rs` |
 | whatsnew 年別 (公開日降順) | `whatsnew.jsonl` の `entries` (年・ページ単位) | `whatsnew.rs` | `whatsnew.rs` |

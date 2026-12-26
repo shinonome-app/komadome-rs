@@ -82,7 +82,7 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 
 - `subtitle_kana` は、副題のない作品で NULL のものと空文字列のものがある。どちらも、副題のある作品より先に並べる
   (`NULLS FIRST`)。
-- 図書カードの著者名は、人物 ID の順に並べる (`generator/builder/card.rs`)。URL に使う「最初の著者」(次の節) とは別。
+- 図書カードに載せる人物は、役割ごとに人物 ID の順 (`cards_work_people`)。先頭の著者が「最初の著者」(次の節) になる。
 - 一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、登録順 (`work_people.id`、`work_workers.id`)。
   現行サイトは、人物 ID、耕作員 ID の順で、ここは合わせていない。
 - 現行サイトと同じにならない所が 2 つある。読みも副題読みも同じ作品 (同名の作品) は、旧システムでは順が決まって
@@ -92,14 +92,19 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 ## 「著者」の定義 (図書カードの URL)
 
 図書カードの URL は `/cards/<最初の著者>/card<作品>.html` で、「最初の著者」は、
-`work_people` の `role_id = 1` のうち `id` が最小の人物。この定義は、次の SQL に同じ形で書いてある。
-変えるときは、すべてを一緒に変える。
+`work_people` の `role_id = 1` のうち、人物 ID (`person_id`) が最小の人物。現行サイトと同じ決め方で、
+作品のファイル (`/cards/<最初の著者>/files/`) の置き場所も、これで決まる。
+図書カードは、作品ごとに 1 枚で、最初の著者の下にだけ置く (共著者や翻訳者の下には置かない)。
+
+この定義は、次の所に書いてある。変えるときは、すべてを一緒に変える。Rails 版は `Work#first_author`。
 
 - `export/works_without_author.sql` (著者のいない公開作品で export を止める検査)
-- `export/work_indexes.sql` (`LEFT JOIN LATERAL`)
+- `export/work_indexes.sql`、`export/wip_work_indexes.sql` (`LEFT JOIN LATERAL` の `ORDER BY wp2.person_id`)
 - `export/person_works.sql`
-- `export/top_authors.sql`
 - `export/whatsnew_card_people.sql`
+- `export/cards_work_people.sql` (役割、人物 ID の順。先頭の著者を `export/cards.rs` が使う)
+- `export/top_authors.sql` (登録順に返し、`export/top.rs` が人物 ID の最小を選ぶ)
+- `generate_zip/finished_extended.sql` (CSV に書く図書カードとファイルの URL)
 
 検査だけが先に変わると、検査は通るのにビルドで落ちる。`export/mod.rs` のテスト
 `the_author_check_agrees_with_the_pages_data` が、検査と `work_indexes` の食い違いを検出する。

@@ -12,6 +12,7 @@ description: scalar
 first_appearance: scalar
 first_author_id: scalar
 has_copyright: bool
+has_note: bool
 kana_type: scalar
 note: scalar
 original_books: []{
@@ -25,6 +26,10 @@ original_books: []{
 }
 original_title: scalar
 page_title: scalar
+read_links: []{
+  label: scalar
+  url: scalar
+}
 rodoku_url: scalar
 sites: []{
   name: scalar
@@ -63,4 +68,3 @@ workfiles: []{
   last_updated_on: scalar
   registered_on: scalar
 }
-xhtml_url: scalar?

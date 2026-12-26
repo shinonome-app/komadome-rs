@@ -1,5 +1,11 @@
+-- 図書カードに載せるファイル。
+-- $1: 作品 ID の配列。
+-- 拡張子 (ファイル種別のものと、圧縮形式のもの) は、名前が登録されていないファイルの名前を決めるのに使う
+-- (generator/site_paths.rs の workfile_name)。
 SELECT wf.id, wf.work_id, wf.filename, wf.filesize,
        ft.name AS "filetype_name?", wf.filetype_id,
+       ft.extension AS "filetype_extension?",
+       ct.extension AS "compresstype_extension?",
        COALESCE(ft.is_html, false) AS "is_html!",
        ct.name AS "compresstype_name?",
        cs.name AS "charset_name?",

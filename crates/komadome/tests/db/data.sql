@@ -11,7 +11,18 @@
 --   人物は sortkey、姓読み、sortkey2、名読み、姓、名、id: 107 (伊東), 106 (伊藤)。
 --   図書カードの耕作員は役割ごとに耕作員 ID の順、底本は親本より先、著者名は人物 ID の順 (作品 10, 11)。
 --   一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、これとは別で、登録の順 (作品 10, 14)。
---   作品 11 は、最初の著者 (work_people.id が最小 = 104) と、人物 ID が最小の著者 (101) が違う。
+--   作品 11 は、最初に登録された著者 (104) と、人物 ID が最小の著者 (101) が違う。最初の著者は 101 で、
+--   図書カードは 101 の下にだけ出る (docs/sql.md)。作品 1, 10 の翻訳者 (104, 107) の下にも出ない。
+--
+-- 備考: 作品 1 は本文と link.js のタグ、作品 10 は link.js のタグだけ (備考の欄は出る。中身は空)、
+--   ほかの作品は備考なし (NULL。作品 12 は空文字列。どちらも備考の欄を出さない)。
+--
+-- 関連サイト: 図書カードには、作品のサイトと、作品の人物 (役割を問わない) のサイトを出す (cards_work_sites.sql)。
+--   作品 1 は、自分のサイト 1 (著者 101 のサイトでもある。1 回だけ出す) と、翻訳者 104 のサイト 2。
+--   作品 10 は、自分のサイトがなく、著者 101 のサイト 1 と、翻訳者 104 のサイト 2 (人物のサイトの登録順)。
+--
+-- 名前の登録されていないファイル (作品 10): 名前は、作品 ID と、ファイル種別、圧縮形式の拡張子から決まる
+--   (generator/site_paths.rs の workfile_name)。10.ebk (圧縮なし) と 10_ruby.zip。
 --
 -- 規則 (docs/sql.md): 公開済み = work_status_id が 1 で started_on <= 基準日。
 --                     作業中   = work_status_id が 3〜15、または 1 で started_on > 基準日。
@@ -139,3 +150,20 @@ INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id,
   (18, '受領した作品', 'じゅりょうしたさくひん', NULL, NULL, 1, 14, '2026-05-07', 1, 'しゆりようしたさくひん'),
   (19, '保留の作品', 'ほりゅうのさくひん', NULL, NULL, 1, 15, '2026-05-08', 1, 'ほりゆうのさくひん');
 INSERT INTO work_people (work_id, person_id, role_id) VALUES (17, 104, 1), (18, 104, 1), (19, 104, 1);
+
+-- 名前の登録されていないファイル。filename が NULL のものと、空文字列のもの。
+INSERT INTO compresstypes (id, name, extension) VALUES (2, '圧縮なし', 'none');
+INSERT INTO filetypes (id, name, extension, is_html, is_text, is_rtxt) VALUES
+  (3, 'エキスパンドブックファイル', 'ebk', false, false, false),
+  (4, 'テキストファイル(ルビあり、旧)', 'rtxt', false, true, true);
+INSERT INTO workfiles (work_id, filetype_id, compresstype_id, file_encoding_id, charset_id, filesize, filename, url, registered_on, last_updated_on) VALUES
+  (10, 3, 2, 1, 1, 2345, NULL, NULL, '2026-01-10', NULL),
+  (10, 4, 1, 1, 1, 3456, '', NULL, '2026-01-10', NULL);
+
+-- 翻訳者 (104) の関連サイト。person_sites の登録は、既存の (101, 1) より後。
+INSERT INTO sites (id, name, url) VALUES (2, '鴎外の部屋', 'https://example.com/ogai');
+INSERT INTO person_sites (person_id, site_id) VALUES (104, 2);
+
+-- 備考が link.js のタグだけの作品 (10) と、空文字列の作品 (12)。
+UPDATE works SET note = '<div id=link"></div><script type="text/javascript" src="../link.js"></script>' WHERE id = 10;
+UPDATE works SET note = '' WHERE id = 12;

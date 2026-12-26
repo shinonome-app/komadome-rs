@@ -92,6 +92,9 @@ pub struct CardData {
     pub collection_kana: Option<String>,
     pub kana_type: Option<String>,
     pub started_on: Option<String>,
+    /// The work's note, without the old `link.js` tag. `None` when the work has no note at all:
+    /// the card then has no 備考 row. `Some("")` when the note was only that tag: the row is
+    /// there, with the links alone (as on the published site, where the tag draws them).
     pub note: Option<String>,
     pub first_appearance: Option<String>,
     pub description: Option<String>,
