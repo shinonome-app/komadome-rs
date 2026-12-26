@@ -42,8 +42,9 @@ JSONL 利用 (`generator/builder/`) のペアが直接対応する。
 
 ## 同期維持のための運用メモ
 
-- Rails の view が呼ぶ AR のソート順 (`(:sortkey, :subtitle_kana, :id)` 等) は、
-  Rust 側の `commands/export/*.rs` の SQL `ORDER BY` 句と一致している必要がある。
+- Rails の view が呼ぶ AR のソート順 (`Work.in_reading_order`、`Person.in_reading_order` 等) は、
+  Rust 側の `queries/export/*.sql` の `ORDER BY` 句と一致している必要がある。
+  規則は `docs/sql.md` の「並び順」にある。
   どちらかを変える PR ではもう片方も同時に変える。
 - カナ先頭判定の正規表現 `^[あいうえおか-もやゆよら-ろわをんアイウエオカ-モヤユヨラ-ロワヲンヴ]` は
   Rails 側 (`PersonQueries::KANA_FIRSTCHAR_REGEX`、`Work` の scope) と

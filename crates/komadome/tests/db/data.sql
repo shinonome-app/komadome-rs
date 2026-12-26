@@ -6,8 +6,17 @@
 --   公開日が基準日より後の公開済みの作品 (4, 作業中として扱う)、非公開の作品 (8, どこにも出ない)、
 --   公開日のないお知らせ (3) と、公開日が基準日より後のお知らせ (4)。どちらも、どこにも出ない。
 --
+-- 並び順 (現行サイトと同じ規則。id の順、登録の順とは逆になるように入れてある):
+--   作品は sortkey、作品名読み、副題読み (ないものが先)、id: 公開中の 12, 13, 11, 10 と、作業中の 15, 14。
+--   人物は sortkey、姓読み、sortkey2、名読み、姓、名、id: 107 (伊東), 106 (伊藤)。
+--   図書カードの耕作員は役割ごとに耕作員 ID の順、底本は親本より先、著者名は人物 ID の順 (作品 10, 11)。
+--   一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、これとは別で、登録の順 (作品 10, 14)。
+--   作品 11 は、最初の著者 (work_people.id が最小 = 104) と、人物 ID が最小の著者 (101) が違う。
+--
 -- 規則 (docs/sql.md): 公開済み = work_status_id が 1 で started_on <= 基準日。
---                     作業中   = work_status_id が 3〜11、または 1 で started_on > 基準日。
+--                     作業中   = work_status_id が 3〜15、または 1 で started_on > 基準日。
+--                     12 (入力取り消し) は、現行サイトが作業中の一覧に載せているので、作業中に含める (作品 16)。
+--                     13 (校了(点検前))、14 (校正受領)、15 (公開保留) も作業中 (作品 17, 18, 19)。Rails の Work.unpublished と同じ。
 
 -- schema.sql は pg_dump の先頭で search_path を空にする (接続に残る)。テストの SQL は
 -- スキーマ名なしでテーブルを呼ぶので、戻す。
@@ -93,3 +102,40 @@ INSERT INTO news_entries (id, published_on, title, body, flag) VALUES
   (3, NULL, '日付のないお知らせ', '本文', true),
   (4, '2026-06-16', '基準日より後のお知らせ', '本文', true);
 INSERT INTO editable_contents (area_name, key, value, status) VALUES ('top', 'main', '<p>編集された内容</p>', 'published');
+
+-- 並び順を確かめる行 (先頭のコメントを参照)。
+INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id, work_status_id, started_on, user_id, sortkey) VALUES
+  (10, 'シリーズ', 'しりいず', '02 二話', '02 にわ', 1, 1, '2026-01-10', 1, 'しりいす'),
+  (11, 'シリーズ', 'しりいず', '01 一話', '01 いちわ', 1, 1, '2026-01-11', 1, 'しりいす'),
+  (12, 'しりいす', 'しりいす', NULL, NULL, 1, 1, '2026-01-12', 1, 'しりいす'),
+  (13, 'シリーズ', 'しりいず', NULL, NULL, 1, 1, '2026-01-13', 1, 'しりいす'),
+  (14, '連載', 'れんさい', '下', 'した', 1, 3, '2026-05-03', 1, 'れんさい'),
+  (15, '連載', 'れんさい', '上', 'うえ', 1, 3, '2026-05-04', 1, 'れんさい');
+INSERT INTO work_people (work_id, person_id, role_id) VALUES
+  (10, 101, 1), (10, 107, 2), (10, 104, 2),
+  (11, 104, 1), (11, 101, 1),
+  (12, 101, 1),
+  (13, 101, 1),
+  (14, 101, 1), (14, 107, 2), (14, 104, 2),
+  (15, 101, 1);
+INSERT INTO original_books (work_id, title, publisher, first_pubdate, input_edition, proof_edition, booktype_id) VALUES
+  (10, '親本十', NULL, NULL, NULL, NULL, 2),
+  (10, '底本十', '出版社十', '1960', '初版', NULL, 1);
+INSERT INTO workers (id, name, name_kana, sortkey) VALUES (3, '入力者二', 'にゅうりょくしゃに', 'にゅうりょくしゃに'), (4, '校正者二', 'こうせいしゃに', 'こうせいしゃに');
+INSERT INTO work_workers (work_id, worker_id, worker_role_id) VALUES
+  (10, 4, 2), (10, 2, 2), (10, 3, 1), (10, 1, 1),
+  (14, 4, 2), (14, 2, 2), (14, 3, 1), (14, 1, 1);
+
+-- 入力取り消し (12) の作品。作業中の一覧と、作業中の CSV に出る。
+INSERT INTO work_statuses (id, name, sort_order) VALUES (12, '入力取り消し', 12);
+INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id, work_status_id, started_on, user_id, sortkey) VALUES
+  (16, '取り消した作品', 'とりけしたさくひん', NULL, NULL, 1, 12, '2026-05-05', 1, 'とりけしたさくひん');
+INSERT INTO work_people (work_id, person_id, role_id) VALUES (16, 104, 1);
+
+-- 校了(点検前) (13)、校正受領 (14)、公開保留 (15) の作品。どれも作業中の一覧と、作業中の CSV に出る。
+INSERT INTO work_statuses (id, name, sort_order) VALUES (13, '校了（点検前）', 13), (14, '校正受領', 14), (15, '公開保留', 15);
+INSERT INTO works (id, title, title_kana, subtitle, subtitle_kana, kana_type_id, work_status_id, started_on, user_id, sortkey) VALUES
+  (17, '校了した作品', 'こうりょうしたさくひん', NULL, NULL, 1, 13, '2026-05-06', 1, 'こうりようしたさくひん'),
+  (18, '受領した作品', 'じゅりょうしたさくひん', NULL, NULL, 1, 14, '2026-05-07', 1, 'しゆりようしたさくひん'),
+  (19, '保留の作品', 'ほりゅうのさくひん', NULL, NULL, 1, 15, '2026-05-08', 1, 'ほりゆうのさくひん');
+INSERT INTO work_people (work_id, person_id, role_id) VALUES (17, 104, 1), (18, 104, 1), (19, 104, 1);

@@ -50,7 +50,7 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) ob ON TRUE
 WHERE (($2::bool AND w.work_status_id = 1 AND w.started_on <= $1)
-  OR (NOT $2::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))))
+  OR (NOT $2::bool AND (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $1))))
 -- Ruby: order(:sortkey, :sortkey2, :id, 'people.sortkey')
 -- works has no sortkey2; AR が unqualified にして Postgres が people.sortkey2 に解決する。
 -- collation は固定する (DB のロケール任せだと、たとえば「100…」で始まる sortkey の

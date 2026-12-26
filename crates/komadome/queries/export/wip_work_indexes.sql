@@ -3,6 +3,7 @@
 -- $2: sortkey に当てる正規表現。
 -- $3: true なら $2 に一致するもの (かな列)、false なら一致しないもの ("zz" 列 = かな以外)。
 --     sortkey が NULL の作品は、どちらでも対象外。
+-- 並びは、現行サイトと同じ、読みの順: sortkey、作品名読み、副題読み (副題読みのないものが先)。最後は id で決める。
 -- 翻訳者、入力者、校正者は、登録順 (work_people.id、work_workers.id) に並べてつなぐ。
 SELECT w.id, w.title, w.subtitle AS "subtitle?",
        kt.name AS "kana_type_name?",
@@ -57,6 +58,6 @@ LEFT JOIN LATERAL (
     ORDER BY ob.id
     LIMIT 1
 ) teihon ON true
-WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11) OR (w.work_status_id = 1 AND w.started_on > $1))
+WHERE (w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15) OR (w.work_status_id = 1 AND w.started_on > $1))
   AND (w.sortkey ~ $2) = $3
-ORDER BY w.sortkey, w.id
+ORDER BY w.sortkey, w.title_kana, w.subtitle_kana NULLS FIRST, w.id

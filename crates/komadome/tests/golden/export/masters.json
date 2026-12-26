@@ -34,6 +34,26 @@
       "id": 4,
       "name": "校正中",
       "sort_order": 4
+    },
+    {
+      "id": 12,
+      "name": "入力取り消し",
+      "sort_order": 12
+    },
+    {
+      "id": 13,
+      "name": "校了（点検前）",
+      "sort_order": 13
+    },
+    {
+      "id": 14,
+      "name": "校正受領",
+      "sort_order": 14
+    },
+    {
+      "id": 15,
+      "name": "公開保留",
+      "sort_order": 15
     }
   ],
   "kana_types": [

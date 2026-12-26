@@ -67,6 +67,28 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 - 列が `Option` でも、外部結合も式も通さず、テーブルの列をそのまま選ぶだけなら、`?` は要らない
   (sqlx は、テーブルの NOT NULL から、正しく推定できる)。それ以外は、上のとおり、明示する。
 
+## 並び順
+
+一覧の並びは、現行サイト (www.aozora.gr.jp を作っている旧システム) に合わせる。旧システムの規則のあとに、
+行が一意に決まるように `id` を足してある。Rails 版 (komadome) は、同じ規則を `Work.in_reading_order`、
+`Person.in_reading_order` と、図書カードのコンポーネントに持つ。変えるときは、両方を変える。
+
+| 何の並びか | `ORDER BY` | SQL |
+|---|---|---|
+| 作品の一覧 | `sortkey, title_kana, subtitle_kana NULLS FIRST, id` | `work_indexes` `wip_work_indexes` `person_works` `list_inp_works` |
+| 人物の一覧 | `sortkey, last_name_kana, sortkey2, first_name_kana, last_name, first_name, id` | `person_indexes` `person_all_indexes` `wip_person_indexes` |
+| 図書カードの耕作員 | `worker_role_id, worker_id, id` | `cards_work_workers` |
+| 図書カードの底本 | `booktype_id, id` (底本、底本の親本の順) | `cards_original_books` |
+
+- `subtitle_kana` は、副題のない作品で NULL のものと空文字列のものがある。どちらも、副題のある作品より先に並べる
+  (`NULLS FIRST`)。
+- 図書カードの著者名は、人物 ID の順に並べる (`generator/builder/card.rs`)。URL に使う「最初の著者」(次の節) とは別。
+- 一覧の 1 つの欄につなぐ名前 (翻訳者、入力者、校正者) は、登録順 (`work_people.id`、`work_workers.id`)。
+  現行サイトは、人物 ID、耕作員 ID の順で、ここは合わせていない。
+- 現行サイトと同じにならない所が 2 つある。読みも副題読みも同じ作品 (同名の作品) は、旧システムでは順が決まって
+  いない。また、旧システムの DB は EUC-JP のバイト順で比べるので、全角の記号や数字、長音、漢字が順を決める所は、
+  UTF-8 の順と食い違う。
+
 ## 「著者」の定義 (図書カードの URL)
 
 図書カードの URL は `/cards/<最初の著者>/card<作品>.html` で、「最初の著者」は、
@@ -88,4 +110,8 @@ SQL を変えたら、まず `?` と `!` の印と、このテストの出力の
 実行時の文字列を渡している所は、残っていない)。
 
 「公開済み」「作業中」の規則 (`work_status_id` の述語) は、各 SQL に直接書いてある。
+公開済みは、ステータスが 1 (公開) で、公開日が基準日以前。作業中は、ステータスが 3〜15、または 1 で公開日が基準日より後。
+12 (入力取り消し) は、現行サイトが作業中の一覧と CSV に載せているので、作業中に含める。13 (校了(点検前))、14 (校正受領)、
+15 (公開保留) は、旧システムにないステータスで、これも作業中に含める。2 (非公開) は、どこにも出さない。
+Rails 版は `Work.published` と `Work.unpublished` に同じ規則を持つ。変えるときは両方を変える。
 `export/db_helpers.rs` のテストが、決まった形 (作品の表の別名 `w` を含む) のどれかであることを確かめる。

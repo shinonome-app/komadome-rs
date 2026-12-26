@@ -91,14 +91,6 @@
         <th class="text-left text-red-800 w-1/6">人物について：</th>
         <td class="[&_img]:inline [&_img]:align-middle [&_a]:text-blue-600 [&_a]:underline [&_a]:hover:text-gray-900">
           {[!unsecure description ]}
-          <!--
-              <div class="flex flex-row">
-                <a href="http://ja.wikipedia.org/" target="_blank">
-                  <img align="middle" src="/images/wikipedia-logo.svg" width="48" height="48" border="0" alt="wikipediaアイコン">
-                </a>
-                「<a class="underline text-blue-700" href="http://ja.wikipedia.org/wiki/%E3%82%A2%E3%83%B3%E3%83%88%E3%83%B3%E3%83%BB%E3%83%81%E3%82%A7%E3%83%BC%E3%83%9B%E3%83%95" target="_blank">アントン・チェーホフ</a>」
-              </div>
-              -->
         </td>
       </tr>
     </table>{[-#if copyright_flag]}

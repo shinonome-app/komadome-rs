@@ -57,7 +57,7 @@ mod tests {
         assert_eq!(result[&3].len(), 1);
     }
     /// 「公開済み」「作業中」の規則は、各 `queries/**/*.sql` に直接書かれている。
-    /// 規則 (公開済み = work_status_id 1 で公開日が基準日以前、作業中 = ステータス 3〜11、
+    /// 規則 (公開済み = work_status_id 1 で公開日が基準日以前、作業中 = ステータス 3〜15、
     /// または公開日が基準日より後の 1) を変えるときに、書き換え漏れが残らないよう、
     /// `work_status_id` を使う述語が、決まった形のどれかであることを確かめる。
     ///
@@ -67,7 +67,7 @@ mod tests {
     fn queries_state_the_publication_rule_in_one_of_the_known_forms() {
         const FORMS: [&str; 4] = [
             "w.work_status_id = 1 AND w.started_on <= $",
-            "w.work_status_id IN (3,4,5,6,7,8,9,10,11)",
+            "w.work_status_id IN (3,4,5,6,7,8,9,10,11,12,13,14,15)",
             "w.work_status_id = 1 AND w.started_on > $",
             // 公開日を 1 日に決めて取る (top_new_works.sql)。
             "w.work_status_id = 1 AND w.started_on = $",
