@@ -162,6 +162,17 @@ pub fn soramoyou_year_filename(year: i32) -> String {
     format!("soramoyou{year}.html")
 }
 
+/// The page to link to for the news of `year`, on a site built in `current_year`: the index for
+/// the current year, the page of the year for a past one. The published site links this way
+/// (the old system's update_main.php), and has no page named after the current year.
+pub fn soramoyou_page_filename(year: i32, current_year: i32) -> String {
+    if year == current_year {
+        SORAMOYOU_INDEX_PAGE.to_string()
+    } else {
+        soramoyou_year_filename(year)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,6 +213,14 @@ mod tests {
             let err = result.unwrap_err().to_string();
             assert!(err.contains("work 7 has no author"), "{err}");
         }
+    }
+
+    #[test]
+    fn the_news_of_the_current_year_are_on_the_index_page() {
+        assert_eq!(soramoyou_page_filename(2026, 2026), "soramoyouindex.html");
+        assert_eq!(soramoyou_page_filename(2025, 2026), "soramoyou2025.html");
+        // On January 1 the news of the year that has just ended move to the page of that year.
+        assert_eq!(soramoyou_page_filename(2026, 2027), "soramoyou2026.html");
     }
 
     #[test]

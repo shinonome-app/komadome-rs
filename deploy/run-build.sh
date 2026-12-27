@@ -14,9 +14,17 @@ cd /app
 CONFIG="${KOMADOME_CONFIG:-config/komadome.toml}"
 BUILD_DIR="${KOMADOME_BUILD_DIR:-/app/build}"
 
-# 1回の実行内で日付を固定（深夜跨ぎでも export/build がズレないように）
-KOMADOME_BUILD_DATE="$(date +%F)"
+# 1回の実行内で日付を固定（深夜跨ぎでも export/build がズレないように）。
+# KOMADOME_BUILD_DATE を渡して起動したときは、その日のサイトを作る（公開日より前に確かめるため。
+# preview-build.sh が使う）。公開日を迎えていない作品やお知らせが載るので、今日以外の日付で
+# 作ったものは公開サーバへ転送しない。
+TODAY="$(date +%F)"
+KOMADOME_BUILD_DATE="${KOMADOME_BUILD_DATE:-${TODAY}}"
 export KOMADOME_BUILD_DATE
+if [ "${KOMADOME_BUILD_DATE}" != "${TODAY}" ] && [ "${DO_RSYNC:-0}" = "1" ]; then
+  echo "[run-build] build_date=${KOMADOME_BUILD_DATE} は今日(${TODAY})ではないので、転送しない" >&2
+  DO_RSYNC=0
+fi
 
 # 各段階の所要時間を出す（どこが重いかを本番のログで確かめるため）。失敗時は set -e で止まる。
 stage() {

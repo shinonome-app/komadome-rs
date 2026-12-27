@@ -131,7 +131,7 @@ fn build_site(config: &Config) -> Result<BuildStats> {
     static_pages::build_static_pages_internal(config, &templates)?;
 
     // Build top page (index.html)
-    static_pages::build_top_internal(config, &templates)?;
+    static_pages::build_top_internal(config, exported_date, &templates)?;
 
     // Build WIP pages
     wip::build_wip_work_indexes_internal(config, &templates, &stats, &multi)?;

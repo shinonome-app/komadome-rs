@@ -32,6 +32,8 @@ struct NewWork<'a> {
 #[derive(Serialize)]
 struct Topic<'a> {
     id: i64,
+    /// The file name of the page the entry is on (`site_paths::soramoyou_page_filename`).
+    page: String,
     anchor: String,
     title: &'a str,
     published_on: &'a str,
@@ -39,8 +41,13 @@ struct Topic<'a> {
 }
 
 /// Build context for the top page (index.html). `editable_content_html` is the page's editable
-/// fragment, already rendered (`render_editable_content`), or empty.
-pub fn build_top_context(data: &TopPageData, editable_content_html: &str) -> Result<Value> {
+/// fragment, already rendered (`render_editable_content`), or empty. `current_year` is the year
+/// of the build date: it decides which page a topic links to.
+pub fn build_top_context(
+    data: &TopPageData,
+    editable_content_html: &str,
+    current_year: i32,
+) -> Result<Value> {
     let ctx = TopContext {
         page_title: "青空文庫",
         bgcolor: crate::tailwind::bgcolor::WHITE,
@@ -62,12 +69,16 @@ pub fn build_top_context(data: &TopPageData, editable_content_html: &str) -> Res
         topics: data
             .topics
             .iter()
-            .map(|t| Topic {
-                id: t.id,
-                anchor: site_paths::news_anchor(t.id),
-                title: &t.title,
-                published_on: t.published_on.as_deref().unwrap_or(""),
-                year: t.year.unwrap_or(0),
+            .map(|t| {
+                let year = t.year.unwrap_or(0);
+                Topic {
+                    id: t.id,
+                    page: site_paths::soramoyou_page_filename(year, current_year),
+                    anchor: site_paths::news_anchor(t.id),
+                    title: &t.title,
+                    published_on: t.published_on.as_deref().unwrap_or(""),
+                    year,
+                }
             })
             .collect(),
         works_count: data.works_count,
@@ -85,7 +96,7 @@ pub fn build_top_context(data: &TopPageData, editable_content_html: &str) -> Res
 /// The fragment is parsed without `Partials`, so `{[!include]}` is disabled, as in shinonome's
 /// EditableContentRenderer. It is data edited by people: an error here is to be reported by the
 /// caller, who decides what the page shows instead.
-pub fn render_editable_content(data: &TopPageData) -> Result<Option<String>> {
+pub fn render_editable_content(data: &TopPageData, current_year: i32) -> Result<Option<String>> {
     let Some(src) = data
         .editable_content
         .as_deref()
@@ -93,7 +104,7 @@ pub fn render_editable_content(data: &TopPageData) -> Result<Option<String>> {
     else {
         return Ok(None);
     };
-    let base = build_top_context(data, "")?;
+    let base = build_top_context(data, "", current_year)?;
     let html = natsuzora::Template::parse(src)?.render(&base)?;
     Ok(Some(html))
 }
@@ -110,6 +121,9 @@ mod tests {
         serde_json::from_str(&std::fs::read_to_string(&fixture_path).unwrap()).unwrap()
     }
 
+    /// The year of the build in these tests: the fixture's topic is of 2024.
+    const YEAR: i32 = 2024;
+
     fn validate_contract(ctx: &Value) {
         let contract_source = include_str!("../../../../../contracts/top/index.ntzc");
         let contract = natsuzora_contract::parse(contract_source).unwrap();
@@ -118,7 +132,7 @@ mod tests {
 
     #[test]
     fn top_context_matches_contract() {
-        let ctx = build_top_context(&fixture_data(), "").unwrap();
+        let ctx = build_top_context(&fixture_data(), "", YEAR).unwrap();
         validate_contract(&ctx);
     }
 
@@ -127,25 +141,48 @@ mod tests {
         let mut data = fixture_data();
         data.editable_content = Some("<p>total: {[ works_count ]}</p>".to_string());
 
-        let html = render_editable_content(&data).unwrap().unwrap();
+        let html = render_editable_content(&data, YEAR).unwrap().unwrap();
         assert_eq!(html, format!("<p>total: {}</p>", data.works_count));
 
-        let ctx = build_top_context(&data, &html).unwrap();
+        let ctx = build_top_context(&data, &html, YEAR).unwrap();
         assert_eq!(ctx["editable_content_html"], Value::String(html));
         validate_contract(&ctx);
     }
 
     /// The link to a topic, as the default body (templates/top/_body.ntzr) and the seed of the
-    /// editable content write it: the page of the year, and the entry's anchor on that page.
+    /// editable content write it: the page the entry is on, and its anchor on that page.
+    const TOPIC_LINKS: &str =
+        "{[#each topics as topic]}/soramoyou/{[ topic.page ]}#{[ topic.anchor ]}{[/each]}";
+
+    /// As on the published site: the news of the current year are on the index page.
     #[test]
-    fn a_topic_links_to_its_entry_on_the_page_of_its_year() {
+    fn a_topic_of_the_current_year_links_to_the_index_page() {
+        let mut data = fixture_data();
+        data.editable_content = Some(TOPIC_LINKS.to_string());
+
+        let html = render_editable_content(&data, 2024).unwrap().unwrap();
+        assert_eq!(html, "/soramoyou/soramoyouindex.html#000001");
+    }
+
+    #[test]
+    fn a_topic_of_a_past_year_links_to_the_page_of_its_year() {
+        let mut data = fixture_data();
+        data.editable_content = Some(TOPIC_LINKS.to_string());
+
+        let html = render_editable_content(&data, 2025).unwrap().unwrap();
+        assert_eq!(html, "/soramoyou/soramoyou2024.html#000001");
+    }
+
+    /// An editable content written before `topic.page` existed keeps working.
+    #[test]
+    fn a_fragment_can_still_name_the_page_by_the_year() {
         let mut data = fixture_data();
         data.editable_content = Some(
             "{[#each topics as topic]}/soramoyou/soramoyou{[ topic.year ]}.html#{[ topic.anchor ]}{[/each]}"
                 .to_string(),
         );
 
-        let html = render_editable_content(&data).unwrap().unwrap();
+        let html = render_editable_content(&data, YEAR).unwrap().unwrap();
         assert_eq!(html, "/soramoyou/soramoyou2024.html#000001");
     }
 
@@ -154,7 +191,7 @@ mod tests {
         let mut data = fixture_data();
         for editable in [None, Some(String::new()), Some(" \n".to_string())] {
             data.editable_content = editable;
-            assert_eq!(render_editable_content(&data).unwrap(), None);
+            assert_eq!(render_editable_content(&data, YEAR).unwrap(), None);
         }
     }
 
@@ -162,13 +199,13 @@ mod tests {
     fn an_invalid_fragment_is_an_error_for_the_caller_to_report() {
         let mut data = fixture_data();
         data.editable_content = Some("{[#if".to_string());
-        assert!(render_editable_content(&data).is_err());
+        assert!(render_editable_content(&data, YEAR).is_err());
     }
 
     #[test]
     fn a_fragment_cannot_include_a_partial() {
         let mut data = fixture_data();
         data.editable_content = Some("{[!include /top/body]}".to_string());
-        assert!(render_editable_content(&data).is_err());
+        assert!(render_editable_content(&data, YEAR).is_err());
     }
 }

@@ -146,7 +146,10 @@ fn cases() -> Result<Vec<Case>> {
         ),
         case("indexes/top", static_pages::build_index_top_context()?),
         case("indexes/all", static_pages::build_index_all_context()?),
-        case("top/index", top::build_top_context(&top_data, "")?),
+        case(
+            "top/index",
+            top::build_top_context(&top_data, "", today().year())?,
+        ),
         case(
             "whatsnew/index",
             whatsnew::build_whatsnew_index_context(&whatsnew_index, &today(), &year_links)?,
@@ -287,12 +290,12 @@ fn cases() -> Result<Vec<Case>> {
     let mut top_edited = top_data.clone();
     top_edited.editable_content =
         Some("<p>お知らせ：公開中の作品は {[ works_count ]} 点です。</p>\n".to_string());
-    let edited_html = top::render_editable_content(&top_edited)?
+    let edited_html = top::render_editable_content(&top_edited, today().year())?
         .context("the fixture's editable content is not empty")?;
     cases.push(variant(
         "top/index",
         "editable-content",
-        top::build_top_context(&top_edited, &edited_html)?,
+        top::build_top_context(&top_edited, &edited_html, today().year())?,
     ));
 
     Ok(cases)
