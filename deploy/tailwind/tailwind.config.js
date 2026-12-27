@@ -6,7 +6,8 @@
 //   - 編集可能なトップページ本文の任意クラスは、生成物の index.html(1ファイル)を追加走査
 //     （KOMADOME_TAILWIND_CONTENT=出力先。run-build.sh が BUILD_DIR を渡す）
 // forms / typography / aspect-ratio は Tailwind スタンドアロンCLIに同梱されているので require 可。
-const defaultTheme = require('tailwindcss/defaultTheme')
+//
+// フォントは Tailwind の既定(端末のフォント)のまま。ウェブフォントは配らない。
 
 const buildDir = process.env.KOMADOME_TAILWIND_CONTENT || '/app/build'
 
@@ -30,9 +31,6 @@ module.exports = {
           },
         },
       }),
-      fontFamily: {
-        sans: ['Inter var', ...defaultTheme.fontFamily.sans],
-      },
     },
   },
   plugins: [

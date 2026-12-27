@@ -54,7 +54,7 @@ stage tailwind env KOMADOME_TAILWIND_CONTENT="${BUILD_DIR}" tailwindcss \
 # 公開サーバへ転送。
 # 追加・更新のみ（--delete はしない＝公開サーバ上の既存ファイルは消さない）。
 # 不要になったファイルの削除が必要なときは手動で行う。
-# 別管理の静的アセット(inter-font.css / Inter フォント / images / css)は
+# 別管理の静的ファイル(images / gaiji など、生成しないもの)は
 # komadome-rs の生成物に含まれない＝転送対象にならないため、そのまま残る。
 #
 # 転送は DO_RSYNC=1 のときだけ行う（既定＝転送しない＝安全側）。
