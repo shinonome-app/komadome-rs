@@ -63,8 +63,10 @@ COPY deploy/crontab /app/crontab
 COPY deploy/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY deploy/run-build.sh /usr/local/bin/run-build.sh
 COPY deploy/check-and-build.sh /usr/local/bin/check-and-build.sh
+COPY deploy/preview-build.sh /usr/local/bin/preview-build.sh
 
 RUN chmod +x /usr/local/bin/entrypoint.sh /usr/local/bin/run-build.sh /usr/local/bin/check-and-build.sh \
+      /usr/local/bin/preview-build.sh \
  && mkdir -p /app/build /app/data /app/build-preview /app/data-preview \
  && chown -R app:app /app
 
