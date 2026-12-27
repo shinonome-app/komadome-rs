@@ -62,7 +62,11 @@ pub fn build_static_pages_internal(config: &Config, templates: &TemplateRegistry
     Ok(())
 }
 
-pub fn build_top_internal(config: &Config, templates: &TemplateRegistry) -> Result<()> {
+pub fn build_top_internal(
+    config: &Config,
+    exported_date: time::Date,
+    templates: &TemplateRegistry,
+) -> Result<()> {
     let top_path = config.data.directory.join("top.json");
     if !top_path.exists() {
         println!("top.json not found, skipping top page generation");
@@ -76,14 +80,15 @@ pub fn build_top_internal(config: &Config, templates: &TemplateRegistry) -> Resu
 
     // The fragment edited in the shinonome admin is people's text: if it does not render, say so
     // and let the page show its default body (`/top/body`) rather than fail the whole build.
-    let editable_content_html = match top::render_editable_content(&data) {
+    let current_year = exported_date.year();
+    let editable_content_html = match top::render_editable_content(&data, current_year) {
         Ok(html) => html.unwrap_or_default(),
         Err(e) => {
             eprintln!("WARN: editable_content render failed; falling back to /top/body: {e}");
             String::new()
         }
     };
-    let ctx = top::build_top_context(&data, &editable_content_html)?;
+    let ctx = top::build_top_context(&data, &editable_content_html, current_year)?;
     let html = templates
         .render("top/index", &ctx)
         .with_context(|| "Failed to render top page")?;

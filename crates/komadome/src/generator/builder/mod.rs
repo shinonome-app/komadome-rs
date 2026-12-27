@@ -155,7 +155,7 @@ mod tests {
         );
 
         let top = fixture("top_page_data.json", &["/new_works/0/card_person_id"]);
-        fails(top::build_top_context(&top, ""), "top");
+        fails(top::build_top_context(&top, "", 2024), "top");
 
         let works = fixture(
             "work_index_data.json",
