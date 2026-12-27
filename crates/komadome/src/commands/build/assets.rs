@@ -104,7 +104,7 @@ pub fn copy_assets(config: &Config) -> Result<()> {
 
 /// Strip Rails asset fingerprint from filename.
 /// e.g., "tailwind-ffccb42b.css" -> "tailwind.css"
-///       "inter-font-8c3e82af.css" -> "inter-font.css"
+///       "application-8c3e82af.css.gz" -> "application.css.gz"
 fn strip_fingerprint(filename: &str) -> Option<String> {
     FINGERPRINT_RE
         .captures(filename)
