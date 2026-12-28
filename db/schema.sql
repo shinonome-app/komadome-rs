@@ -529,6 +529,40 @@ ALTER SEQUENCE public.news_entries_id_seq OWNED BY public.news_entries.id;
 
 
 --
+-- Name: operation_logs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.operation_logs (
+    id bigint NOT NULL,
+    user_id bigint,
+    user_email character varying,
+    action character varying NOT NULL,
+    detail text,
+    remote_ip character varying,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: operation_logs_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.operation_logs_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: operation_logs_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.operation_logs_id_seq OWNED BY public.operation_logs.id;
+
+
+--
 -- Name: original_book_secrets; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -974,16 +1008,9 @@ ALTER SEQUENCE public.typesettings_id_seq OWNED BY public.typesettings.id;
 CREATE TABLE public.users (
     id bigint NOT NULL,
     email character varying DEFAULT ''::character varying NOT NULL,
-    encrypted_password character varying DEFAULT ''::character varying NOT NULL,
-    reset_password_token character varying,
-    reset_password_sent_at timestamp without time zone,
-    remember_created_at timestamp without time zone,
     username character varying DEFAULT ''::character varying NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
-    old_password character varying,
-    failed_attempts integer DEFAULT 0 NOT NULL,
-    locked_at timestamp(6) without time zone,
     session_token character varying
 );
 
@@ -1498,6 +1525,13 @@ ALTER TABLE ONLY public.news_entries ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: operation_logs id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.operation_logs ALTER COLUMN id SET DEFAULT nextval('public.operation_logs_id_seq'::regclass);
+
+
+--
 -- Name: original_book_secrets id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1787,6 +1821,14 @@ ALTER TABLE ONLY public.news_entries
 
 
 --
+-- Name: operation_logs operation_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.operation_logs
+    ADD CONSTRAINT operation_logs_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: original_book_secrets original_book_secrets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2042,6 +2084,20 @@ CREATE INDEX index_editable_contents_on_area_name_and_key_and_status ON public.e
 
 
 --
+-- Name: index_operation_logs_on_created_at; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_operation_logs_on_created_at ON public.operation_logs USING btree (created_at);
+
+
+--
+-- Name: index_operation_logs_on_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_operation_logs_on_user_id ON public.operation_logs USING btree (user_id);
+
+
+--
 -- Name: index_original_book_secrets_on_original_book_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2137,13 +2193,6 @@ CREATE INDEX index_typesettings_on_work_id ON public.typesettings USING btree (w
 --
 
 CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email);
-
-
---
--- Name: index_users_on_reset_password_token; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX index_users_on_reset_password_token ON public.users USING btree (reset_password_token);
 
 
 --
